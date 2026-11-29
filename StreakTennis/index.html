@@ -575,7 +575,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.20.4 · 28. november 2026";
+const VERSION = "v5.21.0 · 29. november 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -3386,6 +3386,7 @@ const RUMBUD_URL  = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/rum-b
 // ⭐ v4.19.0 · PORTEN. Serveren afgør, om du er lukket ind — og om du
 // er den, der lukker andre ind. Appen gætter aldrig på nogen af delene.
 const PORT_URL    = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/ejer-port";
+const HJAELP_URL  = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/hjaelp";   /* ⭐ 5.21.0 · Spørg guiden */
 // ⭐ v4.24.0 · BESKEDER. Funktionen holder styr paa, hvem der har sagt ja,
 // og til hvad. Den sender ingenting — det gør `push-puls`.
 const PUSH_URL    = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/push";
@@ -6406,6 +6407,7 @@ const A = {
     } catch (e) { S.gendanBesked = "FEJL"; }
     render();
   },
+  spoergSend: () => { spoergSend(); },   /* ⭐ 5.21.0 · Spørg guiden */
   vaelgHaand: (hd) => { if (hd === "venstre" || hd === "hoejre") { S.haand = hd; lager.gem("sai-haand", hd); render(); } },
   vaelgBenchmark: (b) => { if (BENCHMARKS[b]) { S.benchmark = b; lager.gem("sai-benchmark", b); render(); } },
   sammenlignToggle: (n) => { const i = S.sammenlign.indexOf(n); if (i >= 0) S.sammenlign.splice(i, 1); else { if (S.sammenlign.length >= 2) S.sammenlign.shift(); S.sammenlign.push(n); } render(); },
@@ -11965,6 +11967,85 @@ async function foelgHent() {
   foelgTegn();
 }
 
+/* ⭐ 5.21.0 · SPØRG GUIDEN — flisen i Håndbog og rummet bag den. Motoren svarer KUN det, guiden kan (guide.html ved siden af appen).
+   🔑 spoergHar() er DET ENE STED, der afgør, hvem der har flisen. I denne version: kun ejeren — svaret fra porten, aldrig lageret.
+   Skal alle have den, er det KUN linjen i spoergHar(), der ændres (til: return !!S.spillerNoegle;). Alt andet spørger den.
+   Spørgsmålet og svaret bor kun i skærmens tilstand (S.spoergTekst · S.spoerg): de skrives ikke i lageret, de er ikke med i
+   sikkerhedskopien, og de rejser ikke i noget andet kald. Kroppen er kontraktens fire felter og intet andet.
+   med: "niveau", når tilladelsen til tastningens niveauer står på telefonen — "spoerg" altid (afsnittet om rummet selv). */
+const GUIDE_SIDE = "guide.html";
+function spoergHar() { return !!(S.portStatus && S.portStatus.ejer === true); }
+function spoergTil() { return spoergHar() && !S.spoergLukket; }
+function spoergMed() { return (S.banenLov === true ? ["niveau"] : []).concat(["spoerg"]); }
+function spoergRyd() { S.spoergNr = (S.spoergNr || 0) + 1; S.spoerg = null; S.spoergTekst = ""; S.spoergLukket = false; }
+async function spoergKald(spoergsmaal) {
+  if (!S.spillerNoegle) return { fejl: "adgang" };
+  const st = new AbortController(); const ur = setTimeout(function () { st.abort(); }, 45000);
+  try {
+    const r = await fetch(HJAELP_URL, { method: "POST", signal: st.signal,
+      headers: { "content-type": "application/json", "x-spiller-noegle": S.spillerNoegle },
+      body: JSON.stringify({ handling: "spoerg", sprog: S.sprog === "en" ? "en" : "da", spoergsmaal: spoergsmaal, med: spoergMed() }) });
+    let d; try { d = await r.json(); } catch (_j) { d = st.signal.aborted ? null : {}; }
+    clearTimeout(ur);   /* uret slukkes først, når kroppen er læst */
+    if (d === null) return { fejl: "tid" };
+    return r.ok ? d : { fejl: d.kode || (r.status >= 500 ? "server" : "ukendt"), status: r.status, loft: d.loft };
+  } catch (e) { clearTimeout(ur); return { fejl: (e && e.name === "AbortError") ? "tid" : "netvaerk" }; }
+}
+/* hvert udfald sin egen sætning, på skærmens sprog — «ingen forbindelse» kun om netværket */
+function spoergFejltekst(sp, EN) {
+  const k = sp && sp.fejl;
+  if (k === "netvaerk") return EN ? "No connection \u2014 check the network and try again." : "Ingen forbindelse \u2014 tjek netv\u00e6rket og pr\u00f8v igen.";
+  if (k === "loft") { const n = (typeof sp.loft === "number" && sp.loft > 0) ? sp.loft : 10; return EN ? "You have asked the guide " + n + " times today \u2014 try again tomorrow." : "Du har spurgt guiden " + n + " gange i dag \u2014 pr\u00f8v igen i morgen."; }
+  if (k === "for-lang") return EN ? "The question is too long \u2014 300 characters at most." : "Sp\u00f8rgsm\u00e5let er for langt \u2014 h\u00f8jst 300 tegn.";
+  if (k === "format") return EN ? "Write a question first." : "Skriv et sp\u00f8rgsm\u00e5l f\u00f8rst.";
+  if (k === "udbyder" || k === "guide" || k === "server" || k === "ikke-aabnet") return EN ? "The guide can\u2019t be asked right now \u2014 try again shortly." : "Guiden kan ikke sp\u00f8rges lige nu \u2014 pr\u00f8v igen om lidt.";
+  if (k === "tid") return EN ? "The guide took too long to answer \u2014 try again." : "Guiden var for l\u00e6nge om at svare \u2014 pr\u00f8v igen.";
+  if (k === "afventer-godkendelse") return EN ? "The guide opens when you have been let in." : "Guiden \u00e5bner, n\u00e5r du er lukket ind.";
+  return EN ? "Something went wrong \u2014 try again." : "Noget gik galt \u2014 pr\u00f8v igen.";
+}
+/* guidens stempel, når guiden er NYERE end appen (App Store-appen kommer efter web) — ellers "" */
+function spoergGuideNyere(gv) {
+  const g = /(\d+)\.(\d+)\.(\d+)/.exec(String(gv || "")), a = /(\d+)\.(\d+)\.(\d+)/.exec(VERSION);
+  if (!g || !a) return "";
+  for (let i = 1; i <= 3; i++) { if (+g[i] > +a[i]) return g[1] + "." + g[2] + "." + g[3]; if (+g[i] < +a[i]) return ""; }
+  return "";
+}
+function spoergSend() {
+  if (!spoergTil() || (S.spoerg || {}).henter) return;   /* Enter og knappen deler låsen */
+  const spg = String(S.spoergTekst || "").replace(/[\u00AD\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g, "").replace(/\s+/g, " ").trim();   /* usynlige tegn tæller ikke */
+  if (spg.length < 3) { S.spoerg = { fejl: "format" }; render(); return; }
+  if (spg.length > 300) { S.spoerg = { fejl: "for-lang" }; render(); return; }
+  S.spoerg = { henter: true }; render();
+  const nr = S.spoergNr = (S.spoergNr || 0) + 1;
+  spoergKald(spg).then(function (r) {
+    if (nr !== S.spoergNr) return;   /* et svar på et ældre spørgsmål overskriver aldrig et nyere */
+    if (r && !r.fejl && typeof r.svar === "string" && r.svar.trim()) S.spoerg = { svar: r.svar, kilde: r.kilde === "guide" ? "guide" : "udenfor", brugt: r.brugt, loft: r.loft, gv: r.guide_version };
+    else { if (r && r.fejl === "ikke-aabnet") S.spoergLukket = true; S.spoerg = { fejl: (r && r.fejl) || "ukendt", loft: r && r.loft }; }
+    render();
+  });
+}
+/* rummet: ét felt, én knap, ét svar — appens egne klasser. Er døren lukket hos motoren, står kun sætningen og linket */
+function spoergRumHtml(EN) {
+  const sp = S.spoerg || {};
+  let h = '<div class="kort" data-sg="rum" style="--tone:var(--is)">';
+  if (!S.spoergLukket) {
+    h += '<p class="lille" data-sg="ord" style="margin:0 0 8px">' + (EN ? "Ask about the app \u2014 leave names out." : "Sp\u00f8rg om appen \u2014 uden navne.") + '</p>' +
+      '<input data-felt="spoergTekst" data-sg="felt" value="' + esc(S.spoergTekst || "") + '" placeholder="' + (EN ? "E.g.: how do I share a match live?" : "Fx: hvordan deler jeg en kamp live?") + '" aria-label="' + (EN ? "Ask the guide" : "Sp\u00f8rg guiden") + '" autocapitalize="sentences" enterkeyhint="send">' +
+      '<button class="knap" style="width:100%;min-height:46px;background:var(--grus)"' + (sp.henter ? " disabled" : "") + ' data-a="spoergSend" data-sg="knap">' + (sp.henter ? "\u23f3 " + (EN ? "asking the guide \u2026" : "sp\u00f8rger guiden \u2026") : "\u2753 " + (EN ? "Ask the guide" : "Sp\u00f8rg guiden")) + '</button>';
+  }
+  if (sp.fejl) h += '<p class="lille" data-sg="fejl" data-sg-kode="' + esc(sp.fejl) + '" style="margin:' + (S.spoergLukket ? "0" : "10px 0 0;color:var(--tabt)") + '">' + esc(spoergFejltekst(sp, EN)) + '</p>';   /* den lukkede dør siges roligt: appens almindelige lille skrift */
+  if (sp.svar) {
+    const fra = sp.kilde === "guide", ny = spoergGuideNyere(sp.gv), min = /(\d+\.\d+\.\d+)/.exec(VERSION);
+    h += '<div data-sg="svar" data-sg-kilde="' + (fra ? "guide" : "udenfor") + '" style="margin-top:12px;padding:10px 12px;border-radius:14px;border:1.5px solid ' + (fra ? "var(--is)" : "var(--guld)") + '">' +
+      '<b style="font-size:11px;letter-spacing:.06em;color:' + (fra ? "var(--is)" : "var(--guld)") + '">' + (fra ? "\ud83d\udcd6 " + (EN ? "FROM THE GUIDE" : "FRA GUIDEN") : "\u26a0\ufe0f " + (EN ? "NOT IN THE GUIDE" : "IKKE I GUIDEN")) + '</b>' +
+      '<p class="lille" data-sg="tekst" style="margin:6px 0 0;white-space:pre-wrap;color:var(--kridt);max-height:max(96px,calc(100dvh - 670px));overflow-y:auto">' + esc(sp.svar) + '</p></div>';
+    if (typeof sp.brugt === "number") h += '<p class="lille" data-sg="taeller" style="margin:8px 0 0">' + sp.brugt + (EN ? " of " : " af ") + (typeof sp.loft === "number" ? sp.loft : 10) + (EN ? " questions used today" : " sp\u00f8rgsm\u00e5l brugt i dag") + '</p>';
+    if (ny && min) h += '<p class="lille" data-sg="version" style="margin:4px 0 0;color:var(--guld)">' + (EN ? "The guide matches v" + ny + ". Your app is v" + min[1] + "." : "Guiden passer til v" + ny + ". Din app er v" + min[1] + ".") + '</p>';
+  }
+  /* linket er appens egen knap-som-link (som postkassen under HJÆLP) og åbner siden ved siden af appen i et nyt vindue (som appens andre vejledninger) */
+  h += '<a class="knap valg" href="' + GUIDE_SIDE + '" target="_blank" rel="noopener" data-sg="link" style="display:block;text-align:center;text-decoration:none;min-height:44px;line-height:44px;padding:0 8px;margin-top:10px">' + (EN ? "Read the whole guide \u2197" : "L\u00e6s hele guiden \u2197") + '</a></div>';
+  return h;
+}
 /* ⭐ 5.20.4 · MATCH-TIEBREAKEN HOS DEM, DER FØLGER MED (ejeren 28/11) — den samme stilling som på spillerens egen tavle (11-9).
    Fra denne version sender appen stillingen selv (liveStilling). En kamp sendt fra en ældre version har match-tiebreaken som «1-0» — og
    et «1-0» kan ikke være andet: et sæt slutter ellers aldrig sådan. Dér regnes stillingen af kampens egne bolde, som følger med:
@@ -12292,6 +12373,7 @@ try {
 // i SAMME opgave, saa telefonen aldrig naar at lukke tastaturet.
 function render() {
   if (S.tab === "rutiner") S.tab = "hb-hjem";   /* ⭐ 5.20.3 · fanen er taget ud (ejeren 28/11): den, der husker den, lander i Håndbog */
+  if (!spoergHar()) { if (S.spoerg || S.spoergTekst || S.spoergLukket) spoergRyd(); if (S.tab === "spoerg") S.tab = "hb-hjem"; }   /* ⭐ 5.21.0 · uden flisen: rummet findes ikke, og intet bliver liggende */
   const a = document.activeElement;
   const f = a && a.dataset ? a.dataset.felt : "";
   let m0 = null, m1 = null;
@@ -16014,12 +16096,13 @@ function _tegn() {
       h += '<div class="dev-grid">' +
         _flise("tab","guide","ℹ️",(EN?"GUIDE":"GUIDE"),(EN?"how the app works":"sådan virker appen"),"dev-kant-is") +
         _flise("tab","stil","🎯",(EN?"STYLE":"STIL"),(EN?"your weapons and game style":"dine våben og spillestil"),"dev-kant-guld") +
+        (spoergTil() ? _flise("tab","spoerg","❓",(EN?"ASK THE GUIDE":"SPØRG GUIDEN"),((S.spoerg && S.spoerg.svar)?(EN?"the answer is in the room":"svaret står i rummet"):(EN?"answers only what the guide can":"svarer kun det, guiden kan")),"dev-kant-is") : "") +   /* ⭐ 5.21.0 · Spørg guiden — flisen findes kun, når spoergTil() siger ja */
         '</div>';
     } else {
-      const _tilbage = ["guide","stil"].indexOf(S.tab) >= 0 ? "hb-hjem"
+      const _tilbage = ["guide","stil","spoerg"].indexOf(S.tab) >= 0 ? "hb-hjem"   /* ⭐ 5.21.0 */
         : (S.tab === "anbefal" ? "historik" : "hjem");   // v3.0.15: ind ad og ud ad samme doer
       h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 8px">' + _hjempil(_tilbage) +
-        '<b style="font-size:16px">' + _fn(S.tab) + '</b></div>';
+        '<b style="font-size:16px">' + (S.tab === "spoerg" ? "❓ " + (EN ? "Ask the guide" : "Spørg guiden") : _fn(S.tab)) + '</b></div>';   /* ⭐ 5.21.0 */
     }
   } else {
     const _sfn = function(id){ const f = FANER.find(function(x){ return x[0]===id; }); return f ? f[1] : id; };
@@ -16371,6 +16454,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
     }
   }
 
+  if (S.tab === "spoerg") h += spoergRumHtml(EN);   /* ⭐ 5.21.0 · Spørg guiden */
   if (S.tab === "guide") h += '<p class="lille">'+(EN?'How StreakTennis works — built for one thumb and bright sun.':'Sådan virker StreakTennis — bygget til én tommelfinger og skarp sol.')+'</p>' + (EN?GUIDE_EN:GUIDE).filter(g => !(PLATFORM.app && /^\ud83d\udcf2/.test(g[0]))).map(g => '<div class="kort"><h3 style="color:var(--is)">'+esc(g[0])+'</h3><p>'+esc(g[1])+'</p></div>').join("");
   if (!LAAST && S.tab === "stil") {
     const B = BENCHMARKS[S.benchmark] || BENCHMARKS.sinner;
@@ -17801,6 +17885,7 @@ window.__oskarInit = function(){
     if (!S._udskudt) return;
     setTimeout(function(){ if (!_skriver()) { S._udskudt = false; render(); } }, 60);
   });
+  rod.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.felt === "spoergTekst") { e.preventDefault(); spoergSend(); } });   /* ⭐ 5.21.0 · Enter spørger */
   rod.addEventListener("change", function(e){
     if (e.target.dataset.felt === "nyMod") render();
     if (e.target.dataset.felt === "logoFil") A.logoValgt(e.target);

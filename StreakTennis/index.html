@@ -575,7 +575,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.20.3 · 28. november 2026";
+const VERSION = "v5.20.4 · 28. november 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -3805,7 +3805,7 @@ function liveStilling() {
     bolde: p.length, balance: skabt - foraeret,
     // hist er [[gO, gM, note], ...] — gøres til "6-4" så det kan læses direkte
     saetHistorik: (st.hist || []).slice(0, 5).map(function(x){
-      return Array.isArray(x) ? (x[0] + "-" + x[1]) : String(x).slice(0, 8); }),
+      return Array.isArray(x) ? nvSaetNavn(x) : String(x).slice(0, 8); }),   /* ⭐ 5.20.4 · match-tiebreaken rejser med sin stilling (11-9), som på tavlen */
   };
 }
 
@@ -11965,13 +11965,38 @@ async function foelgHent() {
   foelgTegn();
 }
 
+/* ⭐ 5.20.4 · MATCH-TIEBREAKEN HOS DEM, DER FØLGER MED (ejeren 28/11) — den samme stilling som på spillerens egen tavle (11-9).
+   Fra denne version sender appen stillingen selv (liveStilling). En kamp sendt fra en ældre version har match-tiebreaken som «1-0» — og
+   et «1-0» kan ikke være andet: et sæt slutter ellers aldrig sådan. Dér regnes stillingen af kampens egne bolde, som følger med:
+   de spilles igennem med husets ene regnemaskine (beregnStilling) i de fire formater, en kamp kan have, og tallet bruges kun, når alle sæt
+   bliver præcis dem, der blev sendt, og formaterne er enige. Mangler der bolde, eller er stillingen sat med hånden, står der, hvad der blev sendt. */
+function nvLiveStilling(k) {
+  const st = (k && k.stilling) || {};
+  const sh = Array.isArray(st.saetHistorik) ? st.saetHistorik.map(function (x) { return String(x); }) : [];
+  const sidst = sh.length ? sh[sh.length - 1] : "";
+  const fl = (k && Array.isArray(k.forloeb)) ? k.forloeb : [];
+  if ((sidst !== "1-0" && sidst !== "0-1") || !fl.length || (typeof st.bolde === "number" && st.bolde !== fl.length)) return st;
+  const pts = fl.map(function (p) { return { r: (p && p.r === "V") ? "V" : "T" }; });
+  const fund = {};
+  [[6, false], [6, true], [4, false], [4, true]].forEach(function (o) {
+    try {
+      const b = beregnStilling(pts, true, true, [], o[0], o[1]);
+      if (!b.done || b.hist.length !== sh.length) return;
+      for (let i = 0; i < sh.length; i++) if (b.hist[i][0] + "-" + b.hist[i][1] !== sh[i]) return;
+      fund[nvSaetNavn(b.hist[b.hist.length - 1])] = 1;
+    } catch (_e) {}
+  });
+  const navne = Object.keys(fund);
+  if (navne.length !== 1 || !/^\d{1,3}-\d{1,3}$/.test(navne[0])) return st;
+  return Object.assign({}, st, { saetHistorik: sh.slice(0, -1).concat(navne) });
+}
 /* ⭐⭐ v5.14.3 · KAMPTAVLEN — én tegning til følge-linket OG tribunen (Nicolai 15/10: «Helt det samme som live visningen for eksterne»).
    Skåret ud af foelgTegn ved måling. Delene: tavle · fodspor · kurve · bolde · status — hver skærm stiller dem op selv. */
 function kampTavle(k, EN) {
   const P = ["0","15","30","40"];
   const D = {};
   let h = "";
-    const st = k.stilling || {};
+    const st = nvLiveStilling(k);   /* ⭐ 5.20.4 · en ældre versions «1-0» står som match-tiebreakens stilling, når boldene kan vise den */
     const modst = k.modstander || (EN?"opponent":"modspiller");
     const tb = st.tiebreak;
     const pv = function(a, b){

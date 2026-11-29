@@ -1,0 +1,325 @@
+# Sådan virker StreakTennis
+
+Passer til: StreakTennis v5.21.0
+
+Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
+
+---
+
+## 1 · De fire faner og HJEM
+
+### Sådan finder du rundt
+Nederst på skærmen står fire faner: **HJEM**, **KAMP**, **TRÆN** og **STATS**. HJEM er din dag, KAMP er banen, TRÆN er din log, og STATS er alt, du har spillet.
+
+### Det står der på HJEM
+Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Derunder otte fliser: **Live nu**, **Streak Zone**, **Træn**, **Statistik**, **Modstandere**, **Sæsonen**, **Håndbog** og **Indstillinger**.
+
+### Sådan skifter du sprog
+Tryk **English** øverst på skærmen. Hele appen skifter til engelsk, og analyserne følger skærmens sprog.
+
+### Sådan ser du, hvilken version du har
+Versionen står nederst på skærmen.
+
+---
+
+## 2 · Kom ind: konto, log ind og invitation
+
+### Sådan opretter du dig
+På forsiden trykker du **Ny her? Start her** og derefter **Opret spilleren**. Du skriver dit fulde navn, et brugernavn, et kodeord og en mail. Dit fulde navn ser kun din træner; venner ser dit fornavn.
+
+### Sådan logger du ind
+Skriv dit brugernavn (eller mailen på kontoen) og dit kodeord, og tryk **Log ind**. Du kan logge ind med samme brugernavn på en hvilken som helst telefon — alt følger med.
+
+### Har du glemt kodeordet?
+Tryk **Glemt kodeord** ved log ind.
+
+### StreakTennis er med invitation
+Alle herinde er nogen, man kender. Åbn **KAMP**, skriv dit fornavn og gerne en linje om, hvem du er, og tryk **Bed om at komme ind**. Én person får dit fornavn og din linje og siger ja. Imens står der «Du står på listen», og dine træninger og din streak tæller allerede. Tryk **Tjek igen** for at se, om du er lukket ind.
+
+### Er du i en klub?
+Så inviterer klubben dig på dit brugernavn — se kapitel 10.
+
+---
+
+## 3 · KAMP — sådan taster du en kamp
+
+### Sådan starter du en kamp
+Tryk **START KAMP** på HJEM (eller fanen **KAMP**).
+1. «Hvem spiller du mod?» — skriv modstander og turnering. Du kan også vælge en modstander-type; den driver kampplanen. Tryk **Videre**.
+2. «Format — forudfyldt» — vælg **Sæt til 6 (standard)** eller **Sæt til 4 (NextGen)**, **3. sæt = match-tiebreak (10)** eller **Fuldt 3. sæt**, og **Med fordelspoint** eller **Afgørende point ved lige (no-ad)**. Tryk **Start kamp**.
+3. På banen spørger tavlen **HVEM SERVER FØRST?** Vælg, når lodtrækningen er taget — så åbner tavlen. Det kan rettes på første bold.
+
+### Sådan taster du et point — to tryk
+Først hvem der vandt pointet: knappen med dit navn og «vandt», eller **Tabt**. Så «Hvordan endte bolden?»:
+- Vandt du: **Vinderslag**, **Serve-es**, **Modst. gratis fejl**, **Modst. presset til fejl** eller **Modst. dobbeltfejl**.
+- Tabte du: gratis fejl, presset til fejl, **Modst. vinderslag**, **Dobbeltfejl** eller **Returneringsfejl**.
+
+Tavlen regner selv point, partier, sæt og tiebreak, og den viser, hvem der server. Hver bold sætter et fodspor, som analysen læser bagefter.
+
+### Match-tiebreaken
+Afgøres kampen i en match-tiebreak, står dens stilling som den blev spillet — fx 11-9 — på tavlen og på kortet **KAMP VUNDET** eller **KAMP TABT**.
+
+### Sådan taster du en 2. serv
+Fejler førsteserven, trykker du **2. serv (førsteserv fejlet)**, før bolden tastes.
+
+### Forhånd, baghånd og zoner
+På kampskærmen står tre kontakter: **FH/BH TIL**, **Zoner TIL** og **Net TIL** (de står som FRA, når de er slået fra). Med FH/BH til spørger appen «Forhånd eller baghånd?» — tryk **Forhånd** eller **Baghånd**. Med zoner til spørger den «Hvor røg bolden?» på dine egne fejl — tryk **Net**, **Ud lang** eller **Ud bred**. Du kan altid trykke **Spring over — gem bare pointet**.
+
+### Var du ved nettet?
+Med Net til står knappen **Ved nettet · gælder næste bold**. Tryk den før pointet, og vælg bagefter, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte.
+
+### Sådan fortryder du
+**Fortryd seneste** ruller den sidste bold tilbage. Har du trykket 2. serv, tager det første tryk den tilbage, og pointene står.
+
+### Sådan retter du kampen undervejs
+Tryk **Ret kampen**. Under **KAMPENS OPSÆTNING** retter du 3. sæt, sæt til 6 eller 4, fordelspoint og hvem der servede først — hele kampen regnes om ud af boldene. Under **STILLINGEN** sætter du den aktuelle stilling, hvis du kom ind midt i kampen, eller et parti røg; tryk **Anvend justeringen**, og registreringen fortsætter derfra.
+
+### Sådan ser du tal under kampen
+Tryk **Analyse** på kampskærmen: serve, retur, vindere, gratis fejl og breakbolde for kampen indtil nu.
+
+### Sådan skriver du en note
+Tryk **Note** på kampskærmen.
+
+### Sådan afslutter du
+Tryk **Afslut & gem kampen**. Kampen flytter til STATS. Vil du smide kampen væk, trykker du **Afslut uden at gemme** og bekræfter med **Ja, slet kampen**.
+
+---
+
+## 4 · Live — sådan deler du en kamp, og sådan følger man med
+
+### Sådan deler du en kamp live
+Du kan slå **Del kampen live** til, før du trykker Start kamp. Eller under kampen: tryk **FØLG FRA SOFAEN** og derefter **Del kampen**. Du får en kode; tryk **Del link** for at sende linket. Alle med koden kan følge kampen bold for bold; en match-tiebreak står bagefter med sin stilling, fx 11-9. Intet andet deles.
+
+### Sådan stopper du delingen
+Tryk **Stop**. Så holder koden op med at virke.
+
+### Én kamp ad gangen
+Der kan kun være én kamp live på en spiller. Starter du en ny, stopper den anden.
+
+### Sådan følger du en ven
+Flisen **Live nu** på HJEM viser de venner, der spiller lige nu. Tryk på kampen for at åbne tavlen. Under **SENEST SPILLET** står de kampe, der lige er spillet. I **Streak Zone** står knappen **Se med** ud for en ven, der spiller.
+
+### Tribunen
+På en live-kamp kan venner sende en reaktion eller skrive en linje om kampen. Tribunen låses, når kampen slutter. Venner kan se resultatet og det, der blev sagt, i 7 dage — og du kan slette den når som helst med **Slet kampen og tribunen**.
+
+### Hvor mange live-kampe har du?
+Det står under **Indstillinger** → **DIN KONTO** → **LIVE-KAMPE**. Se også kapitel 11 om planer.
+
+---
+
+## 5 · STATS — dine kampe, analysen og udviklingen
+
+### Det står der i STATS
+Fliserne **SENESTE KAMP**, **KAMPENE**, **UDVIKLING** og **ARBEJDSPUNKTER** — og en flise med dit forbillede, hvor du ser dine tal ved siden af de bedste.
+
+### Sådan læser du et kampkort
+Åbn **KAMPENE** og tryk på en kamp. Kortet viser kampens nøgletal: vindere og gaver, 1. serv i spil, vundet på 1. og 2. serv, returpoint og breakbolde. Guldstregen er dit forbilledes niveau.
+
+### Sådan henter du en analyse
+Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, hvad der virkede, og hvad næste skridt er. Der er én analyse pr. kamp. Er analysen på engelsk, kan du trykke **Vis på dansk**.
+
+### Sådan sender du analysen til din træner
+Er du i en klub, står **Send til træneren** på kampkortet. Klubbens trænere kan læse den, til du trækker den tilbage.
+
+### Mere på kampkortet
+Tryk **Mere**:
+- **Ret opsætningen** — var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**.
+- **Slå sammen med…** — to kampe, der i virkeligheden var én, bliver til én.
+- **Send til en spiller** — skriv brugernavnet fra spillerens profil, og tryk **Send kampen**. Kampen lander i spillerens app, næste gang den åbnes.
+- **Slet** — fjerner kampen.
+
+### Udviklingen
+Under **UDVIKLING** ser du kamp for kamp, om gratis fejl, vindere, 1. serv og breakbolde går den rigtige vej. Fra tre kampe med bolde kan du trykke **Skriv udviklingen** og få ét brev over dine seneste kampe. Brevet skriver sig selv efter hver femte kamp.
+
+### Arbejdspunkter
+Under **ARBEJDSPUNKTER** står det, du har fokus på nu, og det, der virker. De kommer af sig selv fra to kampe og opdateres ved hver ny kamp.
+
+### Indtil din første kamp
+Indtil din første kamp viser STATS et eksempel-kort med opdigtede tal. Det forsvinder, når den første rigtige kamp er gemt.
+
+---
+
+## 6 · Modstandere — kampplanen til næste møde
+
+### Det står der
+Flisen **Modstandere** på HJEM samler hver modstander, du har spillet mod, under **DINE MODSTANDERE** — hvad hver især kræver af dig, kamp for kamp.
+
+### Sådan får du en kampplan
+Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på alle dine registrerede kampe mod spilleren og bliver skarpere med flere.
+
+### Sådan sammenligner du to
+Vælg to modstandere under **Sammenlign to modstandere** og se side om side, hvad hver især kræver. **Sammenlign med AI** skriver forskellen ud.
+
+---
+
+## 7 · TRÆN — træningsloggen, ugen og sæsonen
+
+### Det står der i TRÆN
+Fliserne **TENNIS**, **FYSISK**, **UGEN** og **SÆSONEN** — og **DIN TRÆNER**, når du er i en klub.
+
+### Sådan logger du en tennistræning
+Åbn **TENNIS**. Sæt varigheden, giv træningen din egen bedømmelse på trænernes skala 1-10, vælg **Selv-træning** eller **Med træner**, og tryk **Gem træningen**.
+
+### Sådan logger du fysisk træning
+Åbn **FYSISK**, sæt varighed og indsats på samme skala, og tryk **Gem passet**.
+
+### Sådan lægger du din uge
+Åbn **UGEN**. Under **MIN UGE** trykker du **Tilføj et fast pas**, vælger dag og tid, og trykker **Gem i min uge**. Så står dagens pas øverst i TRÆN, og ét tryk lægger det i loggen. **UGENS MÅL** viser, hvor mange pas du har nået i denne uge.
+
+### Træner du i en klub?
+Så står klubbens program for dig under **DIN TRÆNING** i UGEN, og et pas, du er mødt til, kan klubben skrive i din log. Beskeder om et pas — aflyst, flyttet eller en besked — står under **FRA TRÆNEREN**, øverst i **DIN TRÆNER**.
+
+### Er du skadet?
+Tryk **Jeg er skadet** i TRÆN. Styrke tæller i din streak, præcis som tennis, så streaken løber videre, mens du bliver rask.
+
+### Sådan lægger du din sæson
+Åbn **SÆSONEN** (også som flise på HJEM). Tryk **Tilføj**, vælg Turnering, Holdkamp, Fri uge eller Ferie, og tryk **Gem**. Fristerne står øverst. Til en turnering svarer du **Den tager jeg** eller **Ikke denne gang**. Tilmeldingen sker hos DTF: tryk **Tilmeld hos DTF**, og tryk **Jeg er tilmeldt**, når du står på deltagerlisten. Din træner kan foreslå turneringer; de står under **TRÆNEREN ANBEFALER**, og du bestemmer selv.
+
+---
+
+## 8 · Streak Zone — streaken, venner og rum
+
+### Sådan virker streaken
+Streaken tæller **TRÆNINGER I TRÆK** — tennis eller fysisk, hver træning tæller. Går der mere end ti dage mellem to træninger, starter den forfra. Streak Zone viser, hvor mange dage du har til næste træning.
+
+### Sådan tilføjer du en ven
+Åbn **Streak Zone** → **VENNER** → **TILFØJ EN VEN**. Skriv vennens brugernavn og tryk **Tilføj**. Vennen ser anmodningen og bestemmer selv; der deles ingenting, før der er sagt ja. Dit eget brugernavn vælger du under **Indstillinger** → **DIN PROFIL**.
+
+### Sådan svarer du på en anmodning
+Tryk **Acceptér** eller **Afvis**.
+
+### Hvad ser en ven?
+Dit kaldenavn, din streak og din kamp, mens den spilles. Tryk **Hvad ser en ven?** i Streak Zone for hele listen.
+
+### Sådan skriver du med en ven
+Tryk på vennen under **DINE VENNER** og skriv.
+
+### Sådan fjerner eller blokerer du
+Ud for en ven står **Fjern ven** og **Blokér**. Blokerede står under **Blokerede**, hvor **Fjern blokering** åbner igen.
+
+### Rum
+Et rum er en flok venner samme sted. Under **RUM** trykker du **Lav et rum**, giver det et navn og trykker **Åbn rummet**. Tryk **Invitér** for at invitere venner; de svarer **Acceptér** eller **Afvis**. Alle i rummet ser hinandens fornavn, streak og kampe. **Gå ind i rummet** åbner rummets chat og stige. **Forlad rummet** tager dig ud.
+
+### Sådan får en ven appen
+Tryk **Del StreakTennis** i Streak Zone.
+
+---
+
+## 9 · Teamet omkring spilleren
+
+### Sådan inviterer du en fra dit team
+Åbn **Indstillinger** → **TEAMET**. Skriv brugernavnet fra personens StreakTennis-profil, vælg **Ser alt** eller **Ser kun streaks**, skriv dit kodeord én gang, og tryk **Inviter**. Personen siger ja i sin egen app.
+
+### Hvad ser teamet?
+Med **Ser alt** ser de dine kampe, din træning og dine analyser — og det, de taster, lander hos dig. Med **Ser kun streaks** ser de dine streaks og kan taste kampe, som lander hos dig. Teamet ser alt undtagen dine beskeder.
+
+### Sådan taster teamet en kamp
+En fra teamet åbner sin egen app, starter kampen som i kapitel 3, og kampen lander hos spilleren, næste gang spilleren åbner sin app.
+
+### Sådan ser du, hvem der er på teamet
+Tryk **Vis teamet**. **Fjern** tager en person af teamet, og **Træk tilbage** fortryder en invitation, der venter.
+
+### Er du selv med på en spillers team?
+Under **TEAMET** står **Forlad teamet**.
+
+---
+
+## 10 · Din klub
+
+### Sådan kommer du med i din klub
+Klubben inviterer dig på dit brugernavn. Invitationen dukker op i appen under **Indstillinger** → **DIN KLUB**: tryk **Tag imod** eller **Nej tak**. Siger du ja, kører træning, kampe og analyser på klubbens adgang.
+
+### Hvad ser klubben?
+Klubbens trænere ser dine egne kampe og din træning og det fulde navn fra din profil. Hele listen står under **Betingelser & privatliv** (kapitel 12).
+
+### Holdets stige
+Under **DIN KLUB** står **HOLDETS STIGE**. Slår du den til, deles din træningsstreak på holdets stige — fornavn og ét tal. Den er slået fra, til du selv vælger den.
+
+### Fra din træner
+Under **TRÆN** → **DIN TRÆNER** ser du trænerens fokus for dig, og under **FRA TRÆNEREN** de beskeder, klubben har sendt om dine pas.
+
+### Sådan forlader du klubben
+Tryk **Fjern klub** under DIN KLUB.
+
+---
+
+## 11 · Konto, plan og betaling
+
+### Det står der under DIN KONTO
+Åbn **Indstillinger** → **DIN KONTO**: **PLAN**, **LIVE-KAMPE**, **KODEORD** og **DINE DATA**.
+
+### De tre planer og priserne
+Priserne er dem, appen viser i denne version:
+- **BASIS** — gratis: 3 AI-analyser og 3 live-kampe i alt. Derefter kan én kamp købes for 20 kr (live og AI-analyse).
+- **FULD ADGANG** — 49 kr om måneden: 40 AI-analyser om måneden og 3 live-kampe om måneden. En ekstra live-kamp koster 15 kr.
+- **FULD + FRI STREAMING** — 99 kr om måneden: live uden loft.
+
+Er du i en klub, betaler klubben for fuld adgang, og fri streaming kan lægges oven på for 49 kr om måneden.
+
+### Sådan skifter du plan
+Tryk **Skift plan** (eller **Få fuld adgang**) under PLAN og vælg. På nettet betales med MobilePay; i appen fra App Store købes gennem App Store, hvor **Administrér abonnement** og **Gendan køb** også står.
+
+### Sådan fortryder du et køb
+Inden for 14 dage fra købet kan du fortryde og få hele beløbet tilbage: tryk **Fortryd aftale**.
+
+### Sådan skifter du kodeord
+Tryk **Skift kodeord**, skriv det nuværende og det nye (mindst 8 tegn), og tryk **Gem**. Husk dit kodeord: modstandernes navne og dine noter er låst med det.
+
+### Dine data
+Dine kampe, din træning og dine analyser gemmes automatisk og kommer tilbage, når du logger ind på en ny telefon. Under **DINE DATA** henter **Hent dine data** alt, der ligger på telefonen, og **Hent navnene** åbner modstandernes navne med dit kodeord.
+
+### Sådan logger du ud
+Tryk **Log ud**. Alt gemmes på din konto først, og derefter ryddes telefonen. Log ind igen, og dine kampe, din træning og dine analyser kommer tilbage.
+
+### Sådan sletter du din konto
+Tryk **Slet min konto** under DIN KONTO, skriv dit kodeord og bekræft. Alt om dig slettes med det samme, og det kan ikke fortrydes. Et abonnement købt i App Store opsiger du først under Administrér abonnement.
+
+---
+
+## 12 · Profil, notifikationer, håndbog og hjælp
+
+### Din profil
+Under **Indstillinger** → **DIN PROFIL** står dine navne, din avatar og et par ord om dig. Kaldenavnet er det, venner ser; brugernavnet er din faste adresse.
+
+### Notifikationer
+Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. På iPhone på nettet kommer de, når appen ligger på hjemmeskærmen (del-knappen → «Føj til hjemmeskærm»).
+
+### Håndbogen
+Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet**, og mønstrene på siden tilpasser sig.
+
+<!-- KUN:spoerg START -->
+### Spørg guiden — kun når det er åbnet
+Står flisen **SPØRG GUIDEN** i Håndbog, kan du spørge guiden: skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
+<!-- KUN:spoerg SLUT -->
+
+### Hjælp
+Under **Indstillinger** → **HJÆLP** står **Sådan virker appen**, **Åbn postkassen** — her skriver du en idé eller noget, der driller — og **Betingelser & privatliv**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
+
+---
+
+<!-- KUN:niveau START -->
+## 13 · Niveauer og banen — kun når det er åbnet
+
+Dette kapitel gælder kun, når funktionen er åbnet for dig: så står flisen **NIVEAU** under Indstillinger, og kampstarten spørger **Hvor meget vil du taste?** Står flisen der ikke, taster du kampen som i kapitel 3.
+
+### Tre niveauer
+**Simpel** — hvem vandt pointet, ét tryk pr. point. **Basis** — hvordan pointet endte, som i kapitel 3. **Pro** — også hvor på banen. Du vælger niveauet ved kampstart, under NIVEAU i Indstillinger, eller midt i kampen under **Ret kampen**; det gælder fra næste point.
+
+### Kontakterne bor ved niveauet
+Med niveauerne åbnet står kontakterne under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. I Simpel er der ingen.
+
+### Modstanderens fejl på banen
+Kontakten står til fra start: så sætter du også modstanderens fejl på banen. Slår du den fra, gemmes modstanderens fejl uden tryk på banen — straks efter årsagen. Er FH / BH til, spørger appen først om forhånd eller baghånd, når modstanderen blev presset til fejl. Modstanderens vinderslag og serve-es sættes stadig på banen.
+
+### Sådan taster du i Pro
+Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren stod, så svarer du på **Hvor landede bolden?** **Fortryd hele pointet** øverst sletter pointet igen. På en fejlet førsteserv spørger appen **Hvor røg 1. serven hen?** — tryk på stedet, eller **2. serv · ved ikke hvor**. Du kan sætte duellens længde: **Kort duel**, **Mellem duel** eller **Lang duel**.
+
+### Stopbold
+Med FH / BH til kan du slå **Stopbold** til på forhånd/baghånd-trinet. En stopbold, der vinder pointet, lander kort — foran servelinjen. En stopbold, der bliver din egen fejl, ryger i nettet eller bred: tryk «I nettet» eller «Bred».
+
+### Ketcherhånd
+Hånden sætter du under Håndbog → STIL → **Din ketcherhånd**, eller under DIN PROFIL med fliserne **Højre hånd** og **Venstre hånd**. Den følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen. Har du valgt Pro, og er hånden ikke valgt, spørger appen ved kampstart.
+
+### Eksport fra kampkortet
+På kampkortet i STATS står **Eksport**: **CSV · point for point** gemmer en fil med hvert point, og **Rapport** åbner en side, du kan sende videre med **Udskriv / gem som PDF**. Filen laves på telefonen, og dine noter kommer ikke med.
+<!-- KUN:niveau SLUT -->

@@ -575,7 +575,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.21.0 · 29. november 2026";
+const VERSION = "v5.21.1 · 29. november 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -2218,21 +2218,54 @@ function noteListeHtml(k, plads, EN) {
   }).join("");
 }
 /* feltet på kampskærmen: stillingen · teksten · mikroteksten · Gem / Fortryd · kampens noter indtil nu */
-function noteFeltHtml(EN) {
-  if (!S.aktiv || !S.noteAaben || noterSkjult()) return "";
+function noteFeltHtml(EN, efter) {   /* ⭐ 5.21.1 · efter = { k }: det samme felt på en afsluttet kamp — egne Gem og Fortryd, og listen står på kortet */
+  if (efter ? (!efter.k || noterSkjult()) : (!S.aktiv || !S.noteAaben || noterSkjult())) return "";
+  const _k = efter ? efter.k : S.aktiv;
   return '<div class="kort dev-kant dev-kant-guld" data-kampnote="felt" style="padding:12px 12px 10px;margin:0 0 8px;--tone:var(--guld)">' +
-    '<div data-kampnote="ved" style="font-size:13px;font-weight:800;color:var(--guld);margin-bottom:8px">\ud83d\udcdd ' + (EN ? "Note at " : "Note ved ") + esc(noteStilling(S.aktiv)) + '</div>' +
+    '<div data-kampnote="ved" style="font-size:13px;font-weight:800;color:var(--guld);margin-bottom:8px">\ud83d\udcdd ' + (EN ? "Note at " : "Note ved ") + esc(noteStilling(_k)) + '</div>' +
     '<textarea data-felt="noteUdkast" maxlength="' + NOTE_TEGN + '" placeholder="' + (EN ? "Write \u2014 or use the microphone on the keyboard" : "Skriv \u2014 eller brug mikrofonen p\u00e5 tastaturet") + '" style="height:84px;font-family:inherit;color:var(--kridt)">' + esc(S.noteUdkast || "") + '</textarea>' +
     '<p class="lille" data-kampnote="mikro" style="margin:6px 0 8px;opacity:.75">' + (EN ? "Do not write health or personal information in a note." : "Skriv ikke helbreds- eller personoplysninger i en note.") + '</p>' +
     (S.noteBesked ? '<p class="lille" data-kampnote="besked" style="margin:0 0 8px;color:var(--tabt)">' + esc(S.noteBesked.t) + '</p>' : '') +
-    '<div class="raekke" style="margin-bottom:0"><button class="knap" style="min-height:44px;background:var(--grus)" data-a="noteGem">' + (EN ? "Save" : "Gem") + '</button>' +
-    '<button class="knap valg" style="min-height:44px" data-a="noteFortryd">' + (EN ? "Cancel" : "Fortryd") + '</button></div>' +
-    noteListeHtml(S.aktiv, "a", EN) + '</div>';
+    '<div class="raekke" style="margin-bottom:0"><button class="knap" style="min-height:44px;background:var(--grus)" data-a="' + (efter ? "noteEfterGem" : "noteGem") + '">' + (EN ? "Save" : "Gem") + '</button>' +
+    '<button class="knap valg" style="min-height:44px" data-a="' + (efter ? "noteEfterFortryd" : "noteFortryd") + '">' + (EN ? "Cancel" : "Fortryd") + '</button></div>' +
+    (efter ? "" : noteListeHtml(S.aktiv, "a", EN)) + '</div>';
 }
+/* ⭐ 5.21.1 · NOTER EFTER KAMPEN — for alle. I et døgn fra «Afslut & gem kampen» kan der lægges en note mere på kampen; så lukker
+   den, og knappen er der ikke mere. Noterne, der står, kan læses og slettes som før. Reglen for, hvem der ser noterne (noterSkjult),
+   er den samme som under kampen — også i team-visningen.
+   TIDSPUNKTET: kampen bærer kun sin dato (dagen, den blev startet), intet klokkeslæt. Derfor huskes øjeblikket for «Afslut» i sin
+   egen nøgle på telefonen (sai-note-slut) — ALDRIG på kampen, så det rejser i ingen krop (analysen, arkivet, boksen, live, teamet).
+   Nøglen er kampens dato og boldrække (udledtKampId uden resultatet), så en rettet opsætning ikke lukker døgnet. Den holder kun
+   tidspunkter, der er yngre end et døgn. En kamp uden tidspunkt — gemt af en ældre version, hentet fra arkivet eller boksen, slået
+   sammen eller kopieret — får ingen ny note. Et ur, der er stillet tilbage, lukker også. */
+function _noteSlutNoegle(k) { return udledtKampId({ dato: k && k.dato, resultat: "", point: (k && Array.isArray(k.point)) ? k.point : [] }); }
+function _noteSlutListe() {
+  try { const o = JSON.parse(lager.hent("sai-note-slut") || "{}"); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch (_e) { return {}; }
+}
+function noteSlutSaet(k) {
+  try {
+    const nu = Date.now(), o = _noteSlutListe(), ud = {};
+    Object.keys(o).forEach(function (n) { const t = o[n]; if (typeof t === "number" && nu - t >= 0 && nu - t < 86400000) ud[n] = t; });
+    ud[_noteSlutNoegle(k)] = nu;
+    lager.gem("sai-note-slut", JSON.stringify(ud));
+  } catch (_e) {}
+}
+function noteEfterKan(k) {
+  if (!k || k.afsluttet !== true || !Array.isArray(k.point) || noterSkjult() || nvErKopi(k)) return false;   /* en kopi med Pro-tryk har ingen afslutning */
+  const t = _noteSlutListe()[_noteSlutNoegle(k)];
+  return typeof t === "number" && Date.now() - t >= 0 && Date.now() - t < 86400000;
+}
+/* «📝 Note» i rækken med kampens knapper — appens egen knap, samme ord som under kampen */
+function noteEfterKnapHtml(k, i, EN) {
+  if (!noteEfterKan(k)) return "";
+  return '<button class="knap valg' + (S.noteEfter === k ? " til" : "") + '" style="flex:none;padding:8px 14px;font-size:12px" data-a="noteEfterAabn" data-v="' + i + '" data-kampnote="efter-knap">\ud83d\udcdd ' + (EN ? "Note" : "Note") + '</button>';
+}
+function noteEfterFeltHtml(k, i, EN) { return (S.noteEfter === k && noteEfterKan(k)) ? noteFeltHtml(EN, { k: k }) : ""; }
 /* efter kampen, under analysen på kampens side — lokalt, ingen AI */
 function kampNoterHtml(k, i, EN) {
-  if (noterSkjult() || !k || !Array.isArray(k.kampNoter) || !k.kampNoter.length) return "";
-  return '<div data-kampnote="kort" style="border:1.5px solid var(--kant);border-radius:10px;padding:10px 12px 4px;margin:10px 0 4px">' +
+  const _felt = noteEfterFeltHtml(k, i, EN);   /* ⭐ 5.21.1 · feltet til en ny note, når det er åbnet — ellers tomt */
+  if (noterSkjult() || !k || !Array.isArray(k.kampNoter) || !k.kampNoter.length) return _felt;
+  return _felt + '<div data-kampnote="kort" style="border:1.5px solid var(--kant);border-radius:10px;padding:10px 12px 4px;margin:10px 0 4px">' +
     '<b style="color:var(--is);font-size:12px;letter-spacing:.04em;display:block;margin-bottom:6px">\ud83d\udcdd ' + (teamKunStreaks() ? (EN ? "Notes from the match" : "Noter fra kampen") : (EN ? "Your notes from the match" : "Dine noter fra kampen")) + '</b>' +
     noteListeHtml(k, i, EN) + '</div>';
 }
@@ -5198,6 +5231,151 @@ function nvSaetTal(k) {
   });
   return { st: st, alle: alle, saet: saet };
 }
+/* ⭐ 5.21.1 · TALLENE FRA DEN TEGNEDE BANE TIL KAMPANALYSEN (analyse-kamp v45 · feltet pro, version 1).
+   Regnes på telefonen af boldrækken med appens EGNE regler — bnSted (fire bånd), bnZone (dybde og sidelinje), beregnStilling
+   (server, sæt og side, også match-tiebreak og justeringer), servNr, nvKendt og _NET_IKKE. Ét sæt definitioner. Kun hele tal
+   forlader telefonen: ingen steder, ingen tekst, ingen navne — og aldrig en note. Kun steder sat med fingeren tæller: et sted fra en
+   hurtigknap ([x, y, 1]) og et sted, _bnPar ikke kan læse, er «uden sted». Punkter tastet efter kampens sidste point tæller ikke.
+   Returnerer null, når kampen intet har fra den tegnede bane. Bruges KUN i kaldet til analyse-kamp (hentAnalyse), KUN med tilladelsen,
+   og til at afgøre, om en kamp har noget fra banen (knappen «Kopiér med Pro-tryk»). */
+function nvProTal(k) {
+  const pt = Array.isArray(k && k.point) ? k.point : [];
+  if (!pt.length) return null;
+  let har = false;
+  for (let i = 0; i < pt.length && !har; i++) {
+    const p = pt[i];
+    har = !!(_bnPar(p.sp) || _bnPar(p.lb) || p.fz === 1 || p.fz === 2 || p.fz === 3 || p.st === 1 || p.dl === 1 || p.dl === 2 || p.dl === 3);
+  }
+  if (!har) return null;
+  const finger = function (v) { const q = _bnPar(v); return q && q[2] !== 1 ? q : null; };
+  const st = beregnStilling(pt, k.oskarFirst, k.mtb, k.justeringer, k.saetTil, k.noAd), F = st.flags;
+  const ud = { v: 1, bolde: pt.length,
+    stod: { net: [0, 0], midt: [0, 0], bag: [0, 0], bagved: [0, 0] },   /* [point med sted, vundet] pr. bånd */
+    vinder: { fh: [0, 0], bh: [0, 0] },                                  /* [vinderslag med sted, slået ved baglinjen eller længere fremme] */
+    fejl: { fh: [0, 0], bh: [0, 0] },                                    /* [fejl i duel (gratis + presset) med sted, slået bag baglinjen] */
+    landet: { n: 0, dyb: 0, midt: 0, kort: 0, kant: 0 },                 /* vinderslag med landingssted: dybde (kort + midt + dyb = n) og tæt ved sidelinjen */
+    serv: { hoejre: [0, 0, 0], venstre: [0, 0, 0], andenServ: 0, medZone: 0 },   /* egne fejlede 1. server [net, lang, bred] pr. side */
+    duel: { kort: [0, 0], mellem: [0, 0], lang: [0, 0], mulig: 0 },     /* [point, vundet] pr. kasse · mulig = point, hvor længden kan sættes */
+    stop: { n: 0, vundet: 0, vinder: 0, pres: 0 },                      /* stopbolde, der afsluttede pointet */
+    saet: [] };                                                          /* pr. sæt: [point med sted, stod ved baglinjen eller længere fremme] */
+  for (let i = 0; i < pt.length; i++) {
+    const p = pt[i], fl = F[i] || {};
+    if (fl.ekstra) continue;   /* tastet efter kampens sidste point: tæller ingen steder */
+    const a = p["å"], V = p.r === "V", sn = fl.saet || 1, sp = finger(p.sp), lb = finger(p.lb);
+    while (ud.saet.length < sn) ud.saet.push([0, 0]);
+    if (sp) {
+      const b = bnSted(sp[1]), frem = b !== "bagved";
+      ud.stod[b][0]++; if (V) ud.stod[b][1]++;
+      ud.saet[sn - 1][0]++; if (frem) ud.saet[sn - 1][1]++;
+      if (V && a === "vinder" && (p.h === 1 || p.h === 2)) { const o = ud.vinder[p.h === 1 ? "fh" : "bh"]; o[0]++; if (frem) o[1]++; }
+      if (!V && (a === "uf" || a === "tvunget") && (p.h === 1 || p.h === 2)) { const o = ud.fejl[p.h === 1 ? "fh" : "bh"]; o[0]++; if (!frem) o[1]++; }
+    }
+    if (lb && V && a === "vinder") {
+      const z = bnZone(lb[0], lb[1], false);
+      if (z.zone === "ind") { ud.landet.n++; if (z.d < 130) ud.landet.kort++; else if (z.d < 190) ud.landet.midt++; else ud.landet.dyb++; if (z.kant < 28) ud.landet.kant++; }
+    }
+    if (fl.server === true && servNr(p) === 2) {
+      ud.serv.andenServ++;
+      if (p.fz === 1 || p.fz === 2 || p.fz === 3) {
+        /* siden af stillingen FØR pointet, som CSV'en regner den: lige antal point i partiet (eller tiebreaken) = højre side */
+        const foer = beregnStilling(pt.slice(0, i), k.oskarFirst, k.mtb, k.justeringer, k.saetTil, k.noAd);
+        ud.serv[(foer.pO + foer.pM) % 2 === 0 ? "hoejre" : "venstre"][p.fz - 1]++; ud.serv.medZone++;
+      }
+    }
+    if (nvKendt(a) && !_NET_IKKE[a]) {
+      ud.duel.mulig++;
+      if (p.dl === 1 || p.dl === 2 || p.dl === 3) { const o = ud.duel[p.dl === 1 ? "kort" : p.dl === 2 ? "mellem" : "lang"]; o[0]++; if (V) o[1]++; }
+    }
+    if (p.st === 1) { ud.stop.n++; if (V) { ud.stop.vundet++; if (a === "vinder") ud.stop.vinder++; else if (a === "mod_tvunget") ud.stop.pres++; } }
+  }
+  if (!ud.saet.length) ud.saet.push([0, 0]);
+  return ud;
+}
+/* ⭐ 5.21.1 · «KOPIÉR MED PRO-TRYK» — ejerens prøvebænk: kun med tilladelsen, kun på en afsluttet kamp uden noget fra banen.
+   Ét tryk lægger en NY kamp på telefonen: samme point, stilling og dato — turneringen hedder «Simulering» — hvor hvert
+   point har fået de tryk, Pro ville have givet det, efter appens egne regler:
+   · hånden, hvor årsagen har en (_HAAND_AARSAG) · hvor spilleren stod, undtagen på serv og retur (_NET_IKKE); «ved nettet» følger
+     pointets eget mærke (vn), og siden følger hånden · hvor bolden landede, i den halvdel, banen viser, og dømt af bnBoldDom, så banen
+     ville have godtaget stedet · zonen på en egen fejl, som _bnGem sætter den af stedet · duellens længde, hvor den kan sættes ·
+     en stopbold af og til (kun hvor hånd-trinet findes; vinderen lander kort, en egen fejl i nettet eller bred) · på et 2. serv-point
+     hvor 1. serven røg hen, i modtagerens halvdel, dømt af nvFejlDom.
+   Kampens hånd er den gemte hånd. Frøet er kampens egne data: samme kamp giver samme kopi. Noter og analyse kommer ikke med.
+   KOPIEN ER SIN EGEN KAMP (ejerens valg 29/11):
+   · modstanderen står med 🧪 foran. Aftrykket (kampAftryk: dato | modstander | antal bolde — appen og motoren regner det ens) og
+     nøglen til billederne (_kampNoegle: dato | modstander | resultat) bygger begge på navnet: kopien får sit eget aftryk og sine
+     egne billeder, og ingen af de to regnes om for nogen anden kamp. 🧪 er ikke et bogstav, så navnemasken tager kun navnet.
+   · sit eget id efter appens mønster — et bogstav for slags og kampens indhold: s + udledtKampId (nvKopiId). Arkivet og en sletning
+     rører aldrig kampen, den er kopieret fra, og «Ret opsætningen» beholder s.
+   · ingen «📝 Note»: en kopi har ingen afslutning (noteEfterKan). Selve kopieringen sender intet. */
+function nvKopiId(k) { return "s" + udledtKampId(k).slice(1); }
+function nvErKopi(k) { return /^s[0-9a-f]{8}-[0-9a-z]+$/.test(String((k && k.id) || "")); }
+function nvProKopi(k, EN) {
+  const pt = Array.isArray(k && k.point) ? k.point : [];
+  const raa = JSON.stringify([String(k.dato || ""), String(k.resultat || ""), k.oskarFirst !== false, k.mtb !== false, k.saetTil === 4 ? 4 : 6,
+    pt.map(function (p) { return [p.r, p["\u00e5"], p.f, p.h || 0, p.z || 0, p.vn || 0]; })]);
+  let s = 2166136261;
+  for (let n = 0; n < raa.length; n++) { s ^= raa.charCodeAt(n); s = Math.imul(s, 16777619) >>> 0; }
+  const tal = function () { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const mel = function (a, b) { return a + Math.floor(tal() * (b - a + 1)); };   /* et helt tal fra a til og med b */
+  const vaegt = function (l) { let r = tal() * l.reduce(function (x, y) { return x + y[1]; }, 0); for (let n = 0; n < l.length; n++) { r -= l[n][1]; if (r < 0) return l[n][0]; } return l[l.length - 1][0]; };
+  const haand = bnHaand(), F = beregnStilling(pt, k.oskarFirst, k.mtb, k.justeringer, k.saetTil, k.noAd).flags;
+  /* et sted i den halvdel, banen viser: oppe = modstanderens halvdel. d er afstanden fra nettet */
+  const sted = function (zone, oppe, serv, kort) {
+    let x, d;
+    if (zone === "net") { x = mel(70, 288); d = mel(0, 12); }
+    else if (zone === "bred") { x = tal() < 0.5 ? mel(30, 72) : mel(286, 328); d = mel(24, serv ? 126 : 230); }
+    else if (zone === "lang") { if (serv) { x = mel(84, 274); d = mel(136, 236); } else { x = mel(70, 288); d = mel(246, 298); } }
+    else { x = mel(84, 274); const dyb = (serv || kort) ? "kort" : vaegt([["kort", 4], ["midt", 3], ["dyb", 3]]); d = dyb === "kort" ? mel(20, 125) : dyb === "midt" ? mel(132, 186) : mel(192, 236); }
+    return [x, oppe ? 280 - d : 280 + d];
+  };
+  /* banens egen dom over stedet — med stopbolden sat, som på bold-trinet */
+  const dom = function (lb, a, stop) {
+    const foer = S.nvSt; S.nvSt = stop === true;
+    try { return bnBoldDom({ x: lb[0], y: lb[1] }, a, EN); } catch (_e) { return { ok: false }; } finally { S.nvSt = foer; }
+  };
+  const ny = pt.map(function (p, i) {
+    const q = JSON.parse(JSON.stringify(p)), a = q["\u00e5"], fl = F[i] || {};
+    ["lb", "sp", "fz", "fb", "st", "dl"].forEach(function (n) { delete q[n]; });
+    if (!nvKendt(a)) return q;   /* et point uden årsag har intet at sætte */
+    const V = q.r === "V", oppe = !_BN_MOD[a], serv = !!_BN_SERV[a];
+    if (_HAAND_AARSAG[a] && q.h !== 1 && q.h !== 2) q.h = tal() < 0.58 ? 1 : 2;
+    let stop = !!({ vinder: 1, uf: 1, tvunget: 1, mod_tvunget: 1 })[a] && tal() < 0.07;
+    let zone = "ind";
+    if (!_BN_VINDER[a]) {
+      zone = (_ZONE_AARSAG[a] && (q.z === 1 || q.z === 2 || q.z === 3)) ? ["net", "lang", "bred"][q.z - 1] : vaegt([["net", 3], ["lang", 4], ["bred", 2]]);
+      if (stop && zone === "lang" && (a === "uf" || a === "tvunget")) stop = false;
+    }
+    if (!_NET_IKKE[a]) {
+      const baand = q.vn === 1 ? "net" : vaegt(V ? (a === "vinder" ? [["midt", 7], ["bag", 9], ["bagved", 4]] : [["midt", 5], ["bag", 10], ["bagved", 5]])
+        : (a === "mod_vinder" ? [["midt", 3], ["bag", 9], ["bagved", 8]] : [["midt", 2], ["bag", 8], ["bagved", 10]]));
+      const y = baand === "net" ? mel(296, 358) : baand === "midt" ? mel(362, 448) : baand === "bag" ? mel(452, 533) : mel(538, 578);
+      const fh = haand === "v" ? [58, 142] : [216, 300], bh = haand === "v" ? [216, 300] : [58, 142];
+      q.sp = [q.h === 1 ? mel(fh[0], fh[1]) : q.h === 2 ? mel(bh[0], bh[1]) : mel(70, 288), y];
+    }
+    let lb = null;
+    for (let n = 0; n < 8 && !lb; n++) { const f = sted(zone, oppe, serv, stop && a === "vinder"); const d = dom(f, a, stop); if (d.ok && d.zone === zone) lb = f; }
+    if (lb) { q.lb = lb; if (_ZONE_AARSAG[a] && !V) q.z = zone === "net" ? 1 : zone === "lang" ? 2 : 3; } else stop = false;
+    if (stop) q.st = 1;
+    if (!_NET_IKKE[a]) q.dl = vaegt(V ? [[1, 10], [2, 6], [3, 4]] : [[1, 7], [2, 7], [3, 6]]);
+    if (servNr(q) === 2) {
+      const fz = vaegt([[1, 8], [2, 8], [3, 4]]), z1 = ["net", "lang", "bred"][fz - 1];
+      for (let n = 0; n < 8 && q.fz === undefined; n++) { const f = sted(z1, fl.server === true, true, false); const d = nvFejlDom({ x: f[0], y: f[1] }, EN); if (d.ok && d.zone === z1) { q.fz = fz; q.fb = f; } }
+    }
+    return q;
+  });
+  const ud = { modstander: "\ud83e\uddea " + String(k.modstander || ""), turnering: EN ? "Simulation" : "Simulering", dato: k.dato, oskarFirst: k.oskarFirst,
+    ...(k.serverValgt === false ? { serverValgt: false } : {}), mtb: k.mtb, saetTil: k.saetTil, noAd: k.noAd, afsluttet: true, facitVandt: k.facitVandt,
+    resultat: k.resultat || "", justeringer: JSON.parse(JSON.stringify(Array.isArray(k.justeringer) ? k.justeringer : [])),
+    haand: haand, modHaand: k.modHaand === "v" ? "v" : "h", point: ny };
+  ud.id = nvKopiId(ud);
+  return ud;
+}
+/* knappen bag «⋯ Mere» i en udfoldet afsluttet kamp under KAMPENE — sidst, i de andre punkters stil; kun med tilladelsen,
+   kun på en kamp uden noget fra banen, aldrig på en kopi */
+function nvKopiKnapHtml(k, i, paaListen, EN) {
+  if (!paaListen || S.banenLov !== true || !k || k.afsluttet !== true || nvErKopi(k) || nvProTal(k)) return "";
+  return '<button class="knap valg" style="flex:none;padding:8px 12px;font-size:12px" data-a="nvKopi" data-v="' + i + '" data-nv="kopi">\ud83e\uddea ' + (EN ? "Copy with court taps" : "Kopiér med Pro-tryk") + '</button>';
+}
 function nvKanUdskrive() { return typeof window.print === "function" && !PLATFORM.app; }
 function nvRapportHtml(k, EN) {
   const d = nvSaetTal(k), s = statistik(k), kol = d.saet.concat([d.alle]), pt = k.point || [];
@@ -6498,6 +6676,36 @@ const A = {
     if (d[0] === "a") gemAktiv(); else gemAlle();
     render();
   },
+  /* ⭐ 5.21.1 · NOTER EFTER KAMPEN — samme felt, samme Gem og Fortryd som under kampen; noten får sin plads efter kampens sidste point */
+  noteEfterAabn: (v) => {
+    const k = (S.gemte || [])[+v];
+    if (!noteEfterKan(k)) { S.noteEfter = null; render(); return; }
+    S.noteEfter = S.noteEfter === k ? null : k; S.noteAaben = false; S.noteUdkast = ""; S.noteBesked = null; S.noteSletter = null; render();
+    if (S.noteEfter) setTimeout(function () { try { const f = document.querySelector('[data-felt="noteUdkast"]'); if (f) f.focus(); } catch (_e) {} }, 60);
+  },
+  noteEfterFortryd: () => { S.noteEfter = null; S.noteUdkast = ""; S.noteBesked = null; S.noteSletter = null; render(); },
+  noteEfterGem: () => {
+    const k = S.noteEfter, EN = S.sprog === "en";
+    if (!k || (S.gemte || []).indexOf(k) < 0 || !noteEfterKan(k)) { S.noteEfter = null; S.noteUdkast = ""; S.noteBesked = null; render(); return; }   /* døgnet er gået, mens feltet stod åbent */
+    const t = String(S.noteUdkast || "").replace(/[\u0000-\u001F\u007F]+/g, " ").trim().slice(0, NOTE_TEGN);
+    if (!t) { S.noteBesked = { fejl: true, t: EN ? "Write the note first." : "Skriv noten f\u00f8rst." }; render(); return; }
+    const l = Array.isArray(k.kampNoter) ? k.kampNoter : [];
+    if (l.length >= NOTE_MAKS) { S.noteBesked = { fejl: true, t: EN ? "This match has " + NOTE_MAKS + " notes \u2014 delete one first." : "Kampen har " + NOTE_MAKS + " noter \u2014 slet en f\u00f8rst." }; render(); return; }
+    k.kampNoter = l.concat([{ i: k.point.length, s: noteStilling(k), t: t }]);
+    S.noteEfter = null; S.noteUdkast = ""; S.noteBesked = null; gemAlle(); render();
+  },
+  /* ⭐ 5.21.1 · «Kopiér med Pro-tryk» — kopien lægges lige efter kampen og åbnes. Findes kopien allerede (samme id, eller samme dato,
+     modstander og antal bolde = samme aftryk), åbnes den: aldrig to kampe med ét aftryk */
+  nvKopi: (v) => {
+    const i = +v, k = (S.gemte || [])[i];
+    if (S.banenLov !== true || !k || k.afsluttet !== true || nvErKopi(k) || nvProTal(k) || S.henter !== null || S.kortLaver !== null) return;
+    const ny = rensKamp(nvProKopi(k, S.sprog === "en")); if (!ny) return;
+    S.sletBekraeft = null; S.retKamp = null; S.flettKamp = null; S.flytKamp = null; S.nvEks = null; S.noteEfter = null; S.noteSletter = null; S.hentBesked = null; S.kampMere = null; S.redigerA = null;
+    let j = S.gemte.findIndex(function (x) { return x && (x.id === ny.id || (x.dato === ny.dato && x.modstander === ny.modstander && Array.isArray(x.point) && x.point.length === ny.point.length)); });
+    if (j < 0) { S.gemte.splice(i + 1, 0, ny); j = i + 1; gemAlle(); }
+    S.kampAaben = {}; S.kampAaben[j] = true; render();
+    try { window.scrollTo(0, 0); const q = document.getElementById("rum-skaerm"); if (q) q.scrollTop = 0; } catch (_e) {}   /* kopien vises fra toppen: navnet og «Simulering» */
+  },
   wiz: (v) => { S.wiz = +v; render(); },
   scoutStil: (v) => { const p = v.split("|"); S.scout = S.scout || {}; const sc = S.scout[p[0]] = S.scout[p[0]] || {}; sc.stil = sc.stil === p[1] ? "" : p[1]; gemScout(); render(); },
   scoutEgn: (v) => { const p = v.split("|"); S.scout = S.scout || {}; const sc = S.scout[p[0]] = S.scout[p[0]] || {}; const l = sc[p[1]] = sc[p[1]] || []; const i = l.indexOf(p[2]); if (i >= 0) l.splice(i, 1); else l.push(p[2]); gemScout(); render(); },
@@ -6601,6 +6809,7 @@ const A = {
       forloeb: liveForloeb(),
       aktiv: false,
     } : null;
+    noteSlutSaet(S.aktiv);   /* ⭐ 5.21.1 · tidspunktet for «Afslut» huskes KUN på telefonen (sai-note-slut, ikke på kampen): et døgn med noter efter kampen */
     S.gemte.unshift(S.aktiv); gemAlle();
     // ⭐⭐ v4.105.0 · ORMEHULLET: teamet uden spejl sender kampen hjem.
     if (teamKunStreaks() && !lager.hent("sai-sky-noegle") && lager.hent("sai-post-til")) { try { A.postSend(S.aktiv); } catch (_e) {} }
@@ -10985,6 +11194,7 @@ const A = {
     if (S.henter !== null) return;
     S.henter = n; S.hentBesked = null; render(); analysePulsStart();
     const nyttelast = byggAnalysePayload(k);
+    if (S.banenLov === true) { const _pro = nvProTal(k); if (_pro) nyttelast.pro = _pro; }   /* ⭐ 5.21.1 · tallene fra den tegnede bane — KUN i kaldet til analyse-kamp, KUN med tilladelsen. byggAnalysePayload er urørt (brevet og frigiv får intet nyt); aftrykket regnes af dato, modstander og antal bolde og er det samme */
     const styring = new AbortController();
     const ur = setTimeout(function(){ styring.abort(); }, 120000);
     let _medToken = false;   /* ⭐ v4.145.0 */
@@ -11210,7 +11420,7 @@ const A = {
     k.oskarFirst = S.retFirst !== false;
     k.resultat = String(S.retResultat || (m ? m.res : "") || "").slice(0, 40);
     k.facitVandt = S.retVandt === true;
-    k.id = udledtKampId(k);
+    k.id = nvErKopi(k) ? nvKopiId(k) : udledtKampId(k);   /* ⭐ 5.21.1 · en kopi med Pro-tryk beholder sit eget id (s…); for alle andre kampe som før */
     // ⛔⭐⭐ v4.128.0 · ANALYSEN FØLGER KAMPEN. Nicolai 11/9: analysen sagde
     //   «SEJR 6-4, 4-6» på en kamp, kortet kaldte tabt. Teksten var frossen
     //   fra dengang kampen stod som vundet — `flettKoer` ryddede den, `retGem`
@@ -17260,6 +17470,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         (k.analyse && S.henter!==i ? '' :
           '<button class="knap" style="flex:none;padding:8px 14px;background:var(--grus);font-size:12px'+(S.henter!==null&&S.henter!==i?';opacity:.45':'')+'" data-a="hentAnalyse" data-v="'+i+'">'+(S.henter===i?(EN?"⏳ Analysing…":"⏳ Analyserer…"):(EN?"🧠 Get analysis":"🧠 Hent analyse"))+'</button>') +
+        noteEfterKnapHtml(k, i, EN) +   /* ⭐ 5.21.1 · «📝 Note» i et døgn efter kampen (alle) */
         (S.henter===i ? '<div id="analyse-puls" style="width:100%;margin:9px 0 2px"></div>' : '') +
 
         (_kampMere(i) ? ((S.sletBekraeft === i
@@ -17283,7 +17494,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
         // ⭐⭐ v4.28.0 · KAMPKORTET. Billedet laves paa telefonen og gaar
         // ingen steder, foer barnet selv vaelger hvorhen.
         '<button class="knap valg" style="flex:none;padding:8px 12px;font-size:12px" data-a="kortDel" data-v="'+i+'">' +
-          (S.kortLaver === i ? '\u23f3 \u2026' : '\ud83d\udce4 ' + (EN?"Match card":"Kampkort")) + '</button>')
+          (S.kortLaver === i ? '\u23f3 \u2026' : '\ud83d\udce4 ' + (EN?"Match card":"Kampkort")) + '</button>' + nvKopiKnapHtml(k, i, _sp === "kampe", EN))   /* ⭐ 5.21.1 · «Kopiér med Pro-tryk» bag «⋯ Mere», sidst (kun med tilladelsen, kun under KAMPENE) */
           : '<button class="knap valg" style="flex:none;padding:8px 14px;font-size:12px" data-a="kampMere" data-v="'+i+'">\u22ef ' + (EN?"More":"Mere") + '</button>') +   /* v5.13.0 · værktøjerne bag «⋯ Mere» */
         '</div>' +
         // ⭐⭐⭐ v4.117.0 · SAMMENLÆGNINGS-PANELET. Begge kampe står med

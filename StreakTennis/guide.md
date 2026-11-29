@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.21.0
+Passer til: StreakTennis v5.21.1
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -120,6 +120,9 @@ Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, 
 
 ### Sådan sender du analysen til din træner
 Er du i en klub, står **Send til træneren** på kampkortet. Klubbens trænere kan læse den, til du trækker den tilbage.
+
+### Sådan skriver du en note efter kampen
+I et døgn efter, at du har trykket **Afslut & gem kampen**, står **Note** på kampkortet. Tryk, skriv, og tryk **Gem**. Noten står under **Dine noter fra kampen**, efter kampens sidste point. Efter et døgn står knappen der ikke mere; noterne kan stadig læses og slettes.
 
 ### Mere på kampkortet
 Tryk **Mere**:
@@ -322,4 +325,10 @@ Hånden sætter du under Håndbog → STIL → **Din ketcherhånd**, eller under
 
 ### Eksport fra kampkortet
 På kampkortet i STATS står **Eksport**: **CSV · point for point** gemmer en fil med hvert point, og **Rapport** åbner en side, du kan sende videre med **Udskriv / gem som PDF**. Filen laves på telefonen, og dine noter kommer ikke med.
+
+### Analysen bruger stederne
+Henter du en analyse på en kamp med tryk på banen, får analysen også tallene fra banen: hvor du stod, da pointet sluttede, hvor dine vinderslag landede, duellens længde, stopbolde, og hvor 1. serven røg hen. Det er kun tal — stederne selv og dine noter kommer ikke med.
+
+### Kopiér en kamp med Pro-tryk
+På en afsluttet kamp uden tryk på banen står **Kopiér med Pro-tryk** under **Mere** på kampkortet under **KAMPENE**. Et tryk lægger en ny kamp lige efter: de samme point, samme stilling og dato — og på hvert point de tryk, Pro ville have givet det. Modstanderen står med 🧪 foran, og turneringen hedder «Simulering». Kopien er sin egen kamp med sin egen analyse og sine egne billeder, og den slettes som enhver kamp, under **Mere**.
 <!-- KUN:niveau SLUT -->

@@ -1390,7 +1390,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.35.0 \u00b7 30. november 2026";
+const VERSION = "v6.35.1 \u00b7 30. november 2026";
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -5495,6 +5495,65 @@ function analyseSet() { var x = lager.hent("analyse-set", []); return Array.isAr
 function analyseNye() { var set = analyseSet(); var trup = (lager.hent("truppen", []) || []).map(function(x){ return x && x.noegle; });
   return (S.analyser || []).filter(function(a){ return trup.indexOf(a.spiller) >= 0 && set.indexOf(a.kamp_id + "|" + a.delt) < 0; }).length; }
 function analyseTekst(t, EN) { return String(t || "").split("⟦M⟧").join(EN ? "the opponent" : "modstanderen"); }
+/* ⭐ 5.21.4 · v6.35.1 · UDVIKLINGSBREVET I AFSNIT OG MED LÆSBARE DATOER (ejeren 30/11). Motoren skriver brevet med faste etiketter i
+   versaler («OVERSKRIFT:», «PERIODEN:» …). Ét tolke-trin læser dem — det samme i spillerens app og på trænerens kort: overskriften
+   bliver brevets fede linje, de andre kendte etiketter små mellemrubrikker, og en linje uden kendt etiket står, som den står. Et brev
+   uden én kendt etiket (et gammelt brev) vises tegn for tegn som før. Motoren og brevet selv er urørt — kun visningen er ny.
+   De engelske etiketter vælger modellen selv (motoren beder kun om engelske overskrifter): listen er de nærmeste oversættelser.
+   Datoerne: «20.–28. nov.» · «28. okt.–3. nov.» · året kun, når det ikke er i år · EN «20–28 Nov». */
+var BREV_ETIKETTER = { "OVERSKRIFT": "#", "PERIODEN": "Perioden", "HVAD HOLDT": "Hvad holdt", "HVAD FLYTTEDE SIG": "Hvad flyttede sig",
+  "HVAD STÅR STADIG": "Hvad står stadig", "TRÆNINGENS FOKUS": "Træningens fokus", "NÆSTE PERIODE": "Næste periode", "AFSLUTNING": "",
+  "HEADLINE": "#", "TITLE": "#", "THE PERIOD": "The period", "PERIOD": "The period", "WHAT HELD": "What held", "WHAT MOVED": "What moved",
+  "WHAT MOVED FORWARD": "What moved", "WHAT STILL STANDS": "What still stands", "WHAT STILL REMAINS": "What still stands",
+  "TRAINING FOCUS": "Training focus", "THE TRAINING FOCUS": "Training focus", "NEXT PERIOD": "Next period", "CLOSING": "" };
+function brevDele(tekst) {
+  var ud = { titel: "", dele: [], kendt: false }, venter = false;
+  String(tekst || "").split(/\r?\n/).forEach(function(l){
+    var s = l.trim(); if (!s) return;
+    var m = /^([A-ZÆØÅ][A-ZÆØÅ' ]{1,30}?)\s*:\s*(.*)$/.exec(s);
+    var e = (m && Object.prototype.hasOwnProperty.call(BREV_ETIKETTER, m[1])) ? BREV_ETIKETTER[m[1]] : null;
+    if (e !== null) ud.kendt = true;
+    if (e === "#" && !ud.titel && !venter) { if (m[2]) ud.titel = m[2]; else venter = true; return; }
+    if (venter && e === null) { ud.titel = s; venter = false; return; }
+    venter = false;
+    if (e === null) ud.dele.push({ r: "", t: s });
+    else ud.dele.push({ r: e === "#" ? "" : e, t: m[2] });
+  });
+  return ud;
+}
+var BREV_MD = { da: ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
+function brevDag(x) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x || "")), md = m ? +m[2] : 0, d = m ? +m[3] : 0;
+  return (m && md >= 1 && md <= 12 && d >= 1 && d <= 31) ? { a: +m[1], m: md - 1, d: d } : null;
+}
+function brevPeriode(fra, til, EN) {
+  var a = brevDag(fra), b = brevDag(til), iaar = new Date(Date.now()).getFullYear(), L = BREV_MD[EN ? "en" : "da"];
+  if (!a || !b) return [String(fra || "").slice(0, 10), String(til || "").slice(0, 10)].filter(function(x){ return x; }).join(" → ");
+  var dag = function(x, medMd, medAar){ return x.d + (EN ? "" : ".") + (medMd ? " " + L[x.m] : "") + (medAar && x.a !== iaar ? " " + x.a : ""); };
+  if (a.a === b.a && a.m === b.m && a.d === b.d) return dag(a, true, true);
+  if (a.a === b.a && a.m === b.m) return dag(a, false, false) + "–" + dag(b, true, true);
+  if (a.a === b.a) return dag(a, true, false) + "–" + dag(b, true, true);
+  return dag(a, true, true) + "–" + dag(b, true, true);
+}
+function brevDato(x, EN) { return brevDag(x) ? brevPeriode(x, x, EN) : String(x || "").slice(0, 10); }
+/* ⭐ v6.35.1 · brevet på trænerens kort: overskrift, mellemrubrikker og læsbare datoer — samme tolke-trin som spillerens app.
+   Brevet står stadig i data-raa (oversætteren rører det ikke); et brev uden kendt etiket står tegn for tegn som i v6.35.0. */
+function brevScLinje(b) {
+  var EN = SPROG === "en", nw = function(t){ return '<span style="white-space:nowrap">' + esc(t) + '</span>'; };
+  return (EN ? "written " : "skrevet ") + nw(brevDato(b.dato, EN)) + (EN ? " · sent " : " · sendt ") + nw(brevDato(b.delt, EN));
+}
+function brevScHtml(tekst) {
+  var b = brevDele(tekst), h;
+  if (!b.kendt) return '<p data-brev-tekst="1" data-raa="1" style="margin:8px 2px 0;white-space:pre-wrap;font-size:13px;line-height:1.45">' + esc(tekst) + '</p>';
+  h = '<div data-brev-tekst="1" data-raa="1" style="margin:8px 2px 0">';
+  if (b.titel) h += '<p data-brev-titel="1" style="margin:0 0 2px;font-size:14.5px;font-weight:800;line-height:1.3">' + esc(b.titel) + '</p>';
+  b.dele.forEach(function(d){
+    if (d.r) h += '<div class="lille" data-brev-rubrik="1" style="margin:10px 0 0;font-weight:800">' + esc(d.r) + '</div>';
+    if (d.t) h += '<p style="margin:2px 0 0;white-space:pre-wrap;font-size:13px;line-height:1.45">' + esc(d.t) + '</p>';
+  });
+  return h + '</div>';
+}
 /* ⭐⭐ v6.31.1 · OVERSÆTTELSEN HUSKES PÅ DENNE TELEFON — og kun her: lageret «analyse-oversat» (kamp + delt-tid + sprog → tekst,
    de 60 nyeste). Det ligger ikke i boksen (BOKS_TING), rejser ikke med en kamp og fjernes ved log ud og ved klubskifte.
    `sprog` på analysen er serverens mærke, når den en dag sender det (da/en); uden mærke kender appen ikke kildesproget. */
@@ -7172,10 +7231,10 @@ function spillerDetalje(navn){
       '<p class="lille" style="margin:0 0 4px">Sendt af spilleren selv — modstanderens navn er taget ud.</p>' +
       '<div style="border-top:1px solid var(--kant);padding:7px 0">' +
       '<button class="knap valg" style="width:100%;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px" data-act="brev-aabn" data-v="' + esc(mitB.spiller) + '">' +
-      '<span style="flex:1;min-width:0"><b style="font-size:13px">' + (Number(mitB.kampe) || 0) + ' kampe</b><br><span class="lille">skrevet ' + esc(String(mitB.dato || "").slice(0, 10)) + ' · sendt ' + esc(String(mitB.delt || "").slice(0, 10)) + '</span></span>' +
+      '<span style="flex:1;min-width:0"><b style="font-size:13px">' + (Number(mitB.kampe) || 0) + ' kampe</b><br><span class="lille">' + brevScLinje(mitB) + '</span></span>' +
       '<span style="flex:none">' + (aabenB ? '▲' : '▼') + '</span></button>';
     /* modstanderen (⟦M⟧) på brevets eget sprog: et dansk brev har æ, ø eller å */
-    if (aabenB) h += '<p data-brev-tekst="1" data-raa="1" style="margin:8px 2px 0;white-space:pre-wrap;font-size:13px;line-height:1.45">' + esc(analyseTekst(tB, !/[æøåÆØÅ]/.test(tB))) + '</p>';
+    if (aabenB) h += brevScHtml(analyseTekst(tB, !/[æøåÆØÅ]/.test(tB)));   /* ⭐ v6.35.1 · overskrift, mellemrubrikker — et gammelt brev som før */
     h += '</div></div>';
   })();
 

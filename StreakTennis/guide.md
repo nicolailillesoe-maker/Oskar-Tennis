@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.21.3
+Passer til: StreakTennis v5.21.4
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -119,7 +119,7 @@ Fliserne **SENESTE KAMP**, **KAMPENE**, **UDVIKLING** og **ARBEJDSPUNKTER** — 
 Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, hvad der virkede, og hvad næste skridt er. Der er én analyse pr. kamp. Er analysen på engelsk, kan du trykke **Vis på dansk**.
 
 ### Sådan sender du analysen til din træner
-Er du i en klub, står **Send til træneren** på kampkortet. Klubbens trænere kan læse den, til du trækker den tilbage.
+Er du i en klub, står **Send til klubbens trænere** på kampkortet. De kan læse den, til du trækker den tilbage.
 
 ### Sådan skriver du en note efter kampen
 I et døgn efter, at du har trykket **Afslut & gem kampen**, står **Note** på kampkortet. Tryk, skriv, og tryk **Gem**. Noten står under **Dine noter fra kampen**, efter kampens sidste point. Efter et døgn står knappen der ikke mere; noterne kan stadig læses og slettes.
@@ -135,7 +135,7 @@ Tryk **Mere**:
 Under **UDVIKLING** ser du kamp for kamp, om gratis fejl, vindere, 1. serv og breakbolde går den rigtige vej. Fra tre kampe med bolde kan du trykke **Skriv udviklingen** og få ét brev over dine seneste kampe. Brevet skriver sig selv efter hver femte kamp.
 
 ### Sådan sender du brevet til din træner
-Er du i en klub, står **Send til træneren** under brevet. Klubbens trænere kan læse det brev, du sendte, til du trækker det tilbage med **Træk tilbage**. Har klubbens trænere valgt fokuspunkter til dig, ser brevet også efter, om kampene flytter sig i retning af dem.
+Er du i en klub, står **Send til klubbens trænere** under brevet. De kan læse det brev, du sendte, til du trækker det tilbage med **Træk tilbage**. Har klubbens trænere valgt fokuspunkter til dig, ser brevet også efter, om kampene flytter sig i retning af dem.
 
 ### Arbejdspunkter
 Under **ARBEJDSPUNKTER** står det, du har fokus på nu, og det, der virker. De kommer af sig selv fra to kampe og opdateres ved hver ny kamp.

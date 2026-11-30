@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.21.1
+Passer til: StreakTennis v5.21.2
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -284,11 +284,14 @@ Tryk **Slet min konto** under DIN KONTO, skriv dit kodeord og bekræft. Alt om d
 ### Din profil
 Under **Indstillinger** → **DIN PROFIL** står dine navne, din avatar og et par ord om dig. Kaldenavnet er det, venner ser; brugernavnet er din faste adresse.
 
+### Din hånd
+Nederst under **DIN PROFIL** vælger du hånden med fliserne **Højre hånd** og **Venstre hånd**. Appen husker valget, også når den er lukket helt. Hånden følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen.
+
 ### Notifikationer
 Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. På iPhone på nettet kommer de, når appen ligger på hjemmeskærmen (del-knappen → «Føj til hjemmeskærm»).
 
 ### Håndbogen
-Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet**, og mønstrene på siden tilpasser sig.
+Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
 
 <!-- KUN:spoerg START -->
 ### Spørg guiden — kun når det er åbnet
@@ -296,7 +299,7 @@ Står flisen **SPØRG GUIDEN** i Håndbog, kan du spørge guiden: skriv et spør
 <!-- KUN:spoerg SLUT -->
 
 ### Hjælp
-Under **Indstillinger** → **HJÆLP** står **Sådan virker appen**, **Åbn postkassen** — her skriver du en idé eller noget, der driller — og **Betingelser & privatliv**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
+Under **Indstillinger** → **HJÆLP** står tre fliser: **GUIDE** — sådan virker appen —, **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
 
 ---
 
@@ -321,7 +324,7 @@ Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren sto
 Med FH / BH til kan du slå **Stopbold** til på forhånd/baghånd-trinet. En stopbold, der vinder pointet, lander kort — foran servelinjen. En stopbold, der bliver din egen fejl, ryger i nettet eller bred: tryk «I nettet» eller «Bred».
 
 ### Ketcherhånd
-Hånden sætter du under Håndbog → STIL → **Din ketcherhånd**, eller under DIN PROFIL med fliserne **Højre hånd** og **Venstre hånd**. Den følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen. Har du valgt Pro, og er hånden ikke valgt, spørger appen ved kampstart.
+Pro bruger den hånd, du har valgt på DIN PROFIL eller i STIL (kapitel 12). Har du valgt Pro, og er hånden ikke valgt, spørger appen ved kampstart.
 
 ### Eksport fra kampkortet
 På kampkortet i STATS står **Eksport**: **CSV · point for point** gemmer en fil med hvert point, og **Rapport** åbner en side, du kan sende videre med **Udskriv / gem som PDF**. Filen laves på telefonen, og dine noter kommer ikke med.

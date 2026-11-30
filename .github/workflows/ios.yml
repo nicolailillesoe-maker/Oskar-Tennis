@@ -1,6 +1,11 @@
 # StreakTennis · iOS-skallen bygges og sendes til TestFlight fra en Mac i skyen.
 # Kører KUN, når man trykker «Run workflow» under Actions (aldrig af sig selv ved upload).
 #
+# v10 (30/11-2026) — TOPPEN. Ejerens skærmbillede 28/11 (App Store-appen 5.18.1): hilsenen på HJEM gled ind under uret og batteriet.
+#   Skallen viser nu siden uden eget indryk (capacitor.config.json · ios.contentInset "never"), og appen tegner selv toppen fra
+#   StreakTennis v5.21.5 (viewport-fit=cover og en fast stribe over statusbjælken — kun i skallen). De to hører sammen: «never» uden
+#   appens top lægger alt under uret, og appens top med «automatic» rykker toppen dobbelt ned. Det nye trin «Toppen» måler begge.
+#
 # v9 (24/10-2026) — APP-IKONET. Målt 22/10: ingen af trinnene rørte ikonet, så TestFlight viste Capacitors blå X — en
 #   App Store-blokering. Nu: appens eget ikon (StreakTennis/ikon-512.png, det hjemmeskærmen allerede viser) skaleres til
 #   1024×1024 med sips og bliver det eneste billede i AppIcon.appiconset (Xcodes én-størrelse-form). Vagter: størrelsen,
@@ -163,6 +168,19 @@ jobs:
           grep -q "CapacitorPluginCdvPurchase" ios/App/Podfile || { echo "⛔ købs-pluginet (CapacitorPluginCdvPurchase) kom ikke med i Podfile"; exit 1; }   # v8
           grep -q '"PurchasePlugin"' ios/App/App/capacitor.config.json || { echo "⛔ PurchasePlugin står ikke i appens packageClassList"; exit 1; }   # v8
           echo "⭐ Apples køb: CapacitorPluginCdvPurchase i Podfile · PurchasePlugin i packageClassList"   # v8
+      - name: Toppen · skallen og appen siger det samme (v10 · contentInset never + viewport-fit=cover)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          for sti in ("capacitor.config.json", "ios/App/App/capacitor.config.json"):
+              v = (json.load(open(sti, encoding="utf-8")).get("ios") or {}).get("contentInset")
+              if v != "never":
+                  sys.exit("⛔ %s: ios.contentInset er %r — skal være \"never\" (appen tegner selv toppen fra v5.21.5)" % (sti, v))
+          app = open("StreakTennis/index.html", encoding="utf-8").read()
+          if "viewport-fit=cover" not in app or "data-skal-top" not in app:
+              sys.exit("⛔ appen tegner ikke selv toppen (viewport-fit=cover og data-skal-top mangler) — kræver StreakTennis v5.21.5 eller nyere")
+          print("⭐ Toppen: contentInset never i repoets og appens capacitor.config.json · appen sætter viewport-fit=cover og striben i skallen")
+          PY
       - name: App-ikonet (v9 · appens eget ikon, 1024×1024, ingen alfakanal)
         run: |
           SETT=ios/App/App/Assets.xcassets/AppIcon.appiconset

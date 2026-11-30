@@ -1390,7 +1390,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.34.0 \u00b7 22. november 2026";
+const VERSION = "v6.35.0 \u00b7 30. november 2026";
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -2291,6 +2291,9 @@ Object.assign(EN, {   /* ⭐ v6.17.0 · WEEKENDEN */
   "Ingen forbindelse lige nu — prøv igen.": "No connection right now — try again.", "Forbind telefonen med din klub først.": "Connect the phone with your club first.",
   "Kun klubbens trænere kan se truppens sæson.": "Only the club's coaches can see the squad's season.", "Det gik ikke lige nu — prøv igen.": "That didn't work right now — try again.",
   "UGE {n}": "WEEK {n}"
+});
+Object.assign(EN, {   /* ⭐ v6.35.0 · udviklingsbrevet fra spilleren */
+  "📖 UDVIKLINGSBREVET FRA SPILLEREN": "📖 THE PLAYER'S DEVELOPMENT LETTER", "{n} kampe": "{n} matches", "skrevet {x} · sendt {x}": "written {x} · sent {x}",
 });
 Object.assign(EN, {   /* ⭐ v6.20.2 · de uden app */
   "{n} uden app": "{n} without the app", "+{n} uden app": "+{n} without the app",
@@ -5466,6 +5469,27 @@ async function analyseHent(tvang) {
   else { S.analyseFejl = (r && r.fejl) || "ukendt"; if (!S.analyser) S.analyser = []; }
   if (JSON.stringify([S.analyser || null, S.analyseFejl || null]) !== foer) render();
 }
+/* ⭐ v6.35.0 · UDVIKLINGSBREVET FRA SPILLEREN (ejeren 29/11: «udviklingsbrevet - det skal man kunne sende til træneren»). klub-live v3
+   `breve` med klubbens nøgle — kun det brev, spilleren selv har sendt til DENNE klub, og kun når motoren siger, at klubben er åben.
+   En fejl (også en motor, der ikke kender brevet) = intet brev på kortet. Ét brev pr. spiller: det seneste, spilleren sendte. */
+async function brevHent(tvang) {
+  if (S.brevHenter) return;
+  if (!tvang && Date.now() - (S.brevTid || 0) < 300000) return;
+  var kn = lager.hent("klubkode", ""); if (!kn) return;
+  S.brevHenter = true; S.brevTid = Date.now();
+  var r = null;
+  try {
+    var st = new AbortController(); var ur = setTimeout(function(){ st.abort(); }, 20000);
+    var f = await fetch(LIVE_URL, { method: "POST", signal: st.signal, headers: { "content-type": "application/json", "x-klub-noegle": kn }, body: JSON.stringify({ handling: "breve" }) });
+    clearTimeout(ur);
+    var d = await f.json().catch(function(){ return {}; });
+    r = f.ok ? d : { fejl: (d && d.kode) || ("http-" + f.status) };
+  } catch (_e) { r = { fejl: "netvaerk" }; }
+  S.brevHenter = false;
+  var foer = JSON.stringify(S.breve || null);
+  S.breve = (r && !r.fejl && r.aaben === true && Array.isArray(r.breve)) ? r.breve : [];
+  if (JSON.stringify(S.breve) !== foer) render();
+}
 function analyseSet() { var x = lager.hent("analyse-set", []); return Array.isArray(x) ? x : []; }
 /* flisens tal er et løfte (70): kun analyser fra spillere i trænerens trup — dem, der har et kort, hvor analysen kan åbnes */
 function analyseNye() { var set = analyseSet(); var trup = (lager.hent("truppen", []) || []).map(function(x){ return x && x.noegle; });
@@ -7138,6 +7162,23 @@ function spillerDetalje(navn){
 
   h += blstKort(navn, s);   /* ⭐ v6.31.0 · træning og kampe over tid */
 
+  // ⭐ v6.35.0 · UDVIKLINGSBREVET FRA SPILLEREN — det brev, spilleren selv har sendt til klubben (klub-live v3 `breve`). Lukket som standard.
+  (function(){
+    if (S.breve === undefined && !S.brevHenter) setTimeout(function(){ brevHent(true); }, 0);
+    var mitB = (S.breve || []).filter(function(x){ try { return navnFor(x.spiller, x.fornavn) === navn; } catch (_e) { return false; } })[0];
+    if (!mitB) return;
+    var aabenB = S.brevAaben === mitB.spiller, tB = String(mitB.brev || "");
+    h += '<div class="kort" data-brev-fra-spiller="1"><div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--guld);margin-bottom:2px">📖 UDVIKLINGSBREVET FRA SPILLEREN</div>' +
+      '<p class="lille" style="margin:0 0 4px">Sendt af spilleren selv — modstanderens navn er taget ud.</p>' +
+      '<div style="border-top:1px solid var(--kant);padding:7px 0">' +
+      '<button class="knap valg" style="width:100%;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px" data-act="brev-aabn" data-v="' + esc(mitB.spiller) + '">' +
+      '<span style="flex:1;min-width:0"><b style="font-size:13px">' + (Number(mitB.kampe) || 0) + ' kampe</b><br><span class="lille">skrevet ' + esc(String(mitB.dato || "").slice(0, 10)) + ' · sendt ' + esc(String(mitB.delt || "").slice(0, 10)) + '</span></span>' +
+      '<span style="flex:none">' + (aabenB ? '▲' : '▼') + '</span></button>';
+    /* modstanderen (⟦M⟧) på brevets eget sprog: et dansk brev har æ, ø eller å */
+    if (aabenB) h += '<p data-brev-tekst="1" data-raa="1" style="margin:8px 2px 0;white-space:pre-wrap;font-size:13px;line-height:1.45">' + esc(analyseTekst(tB, !/[æøåÆØÅ]/.test(tB))) + '</p>';
+    h += '</div></div>';
+  })();
+
   // ⭐⭐ v6.20.0 · ANALYSER FRA SPILLEREN — kun det, spilleren selv har sendt til klubben (klub-live v2 `analyser`)
   (function(){
     if (S.analyser === undefined && !S.analyseHenter) setTimeout(function(){ analyseHent(true); }, 0);
@@ -8103,6 +8144,7 @@ document.addEventListener("click", function(e){
     if (S.analyseAaben) { var _a = (S.analyser || []).filter(function(x){ return x.kamp_id === v; })[0];
       if (_a) { var _set = analyseSet(); var _k = _a.kamp_id + "|" + _a.delt; if (_set.indexOf(_k) < 0) { _set.push(_k); lager.gem("analyse-set", _set.slice(-200)); } } }
     render(); }
+  else if (act==="brev-aabn"){ S.brevAaben = (S.brevAaben === v ? null : v); render(); }   /* ⭐ v6.35.0 · udviklingsbrevet fra spilleren */
   else if (act==="analyse-oversaet"){ analyseOversaet(v); }   /* ⭐ v6.20.0 */
   else if (act==="wk-ny"){ S.wkNy = !S.wkNy; S.wkBesked = null; render(); }
   else if (act==="wk-gem"){ wkGem(); }

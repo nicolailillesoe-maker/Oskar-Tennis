@@ -118,7 +118,7 @@ textarea{width:100%;background:var(--dyb);border:1px solid var(--kant);border-ra
 /* ⭐ FLUEBENENE. Feltet svarer, MENS der skrives — grøn kant og et ✓,
    rød kant og en grund. Samme aftale som fordøren i StreakTennis. */
 .felt.ja{border-color:var(--vundet);background:rgba(34,153,90,.09)}
-.felt.nej{border-color:var(--tabt);background:rgba(210,72,78,.07)}
+.felt.nej,textarea.nej{border-color:var(--tabt);background:rgba(210,72,78,.07)}   /* ⭐ v6.35.2 · evalueringens felt bærer samme fejlstil */
 .fbmrk{font-size:12.5px;margin:5px 2px 0;line-height:1.4}
 .fbmrk.ja{color:var(--vundet)} .fbmrk.nej{color:var(--tabt)}
 
@@ -782,6 +782,7 @@ async function oversaetEvaluering(tekst, n, til) {
   var fornavn = String(n || "").split(" ")[0]; var masket = String(tekst);
   if (n) masket = masket.split(String(n)).join("\u27e6N\u27e7");
   if (fornavn) masket = masket.split(fornavn).join("\u27e6M\u27e7");
+  masket = evalUdenNavn(masket, til);   /* ⭐ v6.35.2 · trænerens navn rejser heller ikke: det står som motorens pladsholder og sættes på igen nedenfor */
   var st = new AbortController(); var ur = setTimeout(function(){ st.abort(); }, 60000);
   try {
     var r = await fetch(OVERSAET_URL, { method: "POST", headers: { "content-type": "application/json", "x-klub-noegle": klub },
@@ -790,6 +791,7 @@ async function oversaetEvaluering(tekst, n, til) {
     var d = await r.json().catch(function(){ return {}; });
     if (!r.ok || !d || !d.tekst) return { fejl: (d && d.kode) || ("http-" + r.status) };
     var ud = String(d.tekst).split("\u27e6N\u27e7").join(String(n || fornavn)).split("\u27e6M\u27e7").join(fornavn);
+    ud = evalMedNavn(ud);   /* ⭐ v6.35.2 · trænerens navn sættes på igen her */
     ud += "\n\n" + (til === "en" ? "Translated from Danish." : "Oversat fra engelsk.");
     return { tekst: ud };
   } catch (_e) { clearTimeout(ur); return { fejl: "netvaerk" }; }
@@ -998,7 +1000,7 @@ async function sendVurdering(spillerNavn, opt) {   /* ⭐ v6.24.1 · opt.stille 
 // udkastet kommer tilbage. Ingen fritekst sendes; teksten SKABES af kaldet.
 // Fejler noget som helst, falder vi tilbage til den lokale skabelon.
 async function hentEvalUdkast(n) {
-  S.kvartalUdkast = n; S.kvartalAI = null; S.kvartalNote = null;
+  S.kvartalUdkast = n; S.kvartalAI = null; S.kvartalNote = null; S.evalVagt = null;   /* ⭐ v6.35.2 · et nyt udkast starter uden vagt */
   const klub = lager.hent("klubkode", "");
   const noegle = (S.noegler || {})[n];
   if (!klub) { S.kvartalNote = "Ingen klub på denne telefon — skabelonen vises."; render(); return; }
@@ -1037,7 +1039,7 @@ async function hentEvalUdkast(n) {
     });
     clearTimeout(ur);
     const svar = await r.json().catch(function(){ return {}; });
-    if (r.ok && svar && svar.evaluering) S.kvartalAI = svar.evaluering;
+    if (r.ok && svar && svar.evaluering) S.kvartalAI = evalMedNavn(svar.evaluering);   /* ⭐ v6.35.2 · motorens pladsholder får trænerens navn HER — kaldet ovenfor er urørt */
     else S.kvartalNote = "AI-udkastet kunne ikke hentes (" + fejlOrd(svar.kode) + ") — skabelonen vises.";
   } catch (e) {
     S.kvartalNote = "Ingen forbindelse — skabelonen vises.";
@@ -1390,7 +1392,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.35.1 \u00b7 30. november 2026";
+const VERSION = "v6.35.2 \u00b7 30. november 2026";
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -2291,6 +2293,11 @@ Object.assign(EN, {   /* ⭐ v6.17.0 · WEEKENDEN */
   "Ingen forbindelse lige nu — prøv igen.": "No connection right now — try again.", "Forbind telefonen med din klub først.": "Connect the phone with your club first.",
   "Kun klubbens trænere kan se truppens sæson.": "Only the club's coaches can see the squad's season.", "Det gik ikke lige nu — prøv igen.": "That didn't work right now — try again.",
   "UGE {n}": "WEEK {n}"
+});
+Object.assign(EN, {   /* ⭐ v6.35.2 · trænerens navn i evalueringen · vagten før afsendelse */
+  "✕ Skriv dit navn, hvor der står {x}.": "✕ Write your name where it says {x}.", "✕ Skriv teksten, hvor der står {x}.": "✕ Write the text where it says {x}.",
+  "Tryk Ny, og skriv dit navn, hvor der står {x}.": "Tap New and write your name where it says {x}.", "Tryk Ny, og skriv teksten, hvor der står {x}.": "Tap New and write the text where it says {x}.",
+  "Navnet faldt ud i oversættelsen — intet er sendt. Prøv Godkend & send igen.": "The name dropped out in the translation — nothing was sent. Try Approve & send again.",
 });
 Object.assign(EN, {   /* ⭐ v6.35.0 · udviklingsbrevet fra spilleren */
   "📖 UDVIKLINGSBREVET FRA SPILLEREN": "📖 THE PLAYER'S DEVELOPMENT LETTER", "{n} kampe": "{n} matches", "skrevet {x} · sendt {x}": "written {x} · sent {x}",
@@ -7481,6 +7488,83 @@ function skalaForklaring(){
   return h;
 }
 
+/* ⭐ v6.35.2 · TRÆNERENS NAVN I EVALUERINGEN (30/11: en evaluering nåede en spiller med pladsholderen stående).
+   analyse-evaluering får ikke trænerens navn — kaldet er urørt, intet nyt felt. Så skriver motoren sin egen pladsholder
+   «[dit navn]» efter «Træner:» og under «Bh» (på engelsk kan den hedde «[your name]»). Navnet sættes på HER, fra S.traener —
+   det fulde navn efter «Træner:», fornavnet under «Bh», når fornavnet kan læses sikkert — ellers det samme navn begge steder.
+   VAGTEN: står en af motorens kantede pladsholdere i teksten, går den ingen steder — hverken til spillerens app, til
+   oversættelsen eller ud med 📤. Almindelig tekst mellem ( ) eller [ ] sendes som før.
+   Oversættelsen får heller ikke trænerens navn: det står som pladsholderen på vejen ud og sættes på igen her. */
+var EVAL_PH_FULD = ["dit fulde navn", "your full name", "trænerens fulde navn", "coach's full name", "the coach's full name"];
+var EVAL_PH_FOR = ["dit fornavn", "your first name", "trænerens fornavn", "coach's first name", "the coach's first name", "coach first name"];
+var EVAL_PH_NAVN = ["dit navn", "your name", "trænerens navn", "træners navn", "coach's name", "the coach's name", "coach name", "trainer's name", "trainer name"];
+var EVAL_PH_HEL = ["navn", "name", "fornavn", "first name", "måned år", "month and year", "month year"];   /* motorens egne — kun til vagten */
+var EVAL_PH_START = ["fornavn, og gruppen", "måned år —", "skalablokken gengives", "bånd-åbning +", "samme form.", "én sæsonhilsen-linje"];   /* promptens skabelon, ordret */
+var EVAL_HILSEN = /^(bh|mvh|vh|kh|hilsen|med venlig hilsen|venlig hilsen|mange hilsner|bedste hilsner|de bedste hilsner|sportslig hilsen|sportslige hilsner|best regards|kind regards|warm regards|regards|best wishes|all the best|cheers|best)[\s,.!]*$/i;
+var EVAL_TRAENERLINJE = /^\s*(træner|coach|trainer)\s*:/i;
+function evalPhArt(ind) {   /* "fuld" · "for" · "navn" (efter stedet) · "motor" (kun vagten) · "" = almindelig tekst */
+  var s = String(ind || "").toLowerCase().replace(/[\u2018\u2019\u00b4`]/g, "'").replace(/\s+/g, " ").trim();
+  if (EVAL_PH_FULD.indexOf(s) >= 0 || s.indexOf("træner-linjen fra") === 0) return "fuld";
+  if (EVAL_PH_FOR.indexOf(s) >= 0 || s.indexOf("trænerens fornavn fra") === 0) return "for";
+  if (EVAL_PH_NAVN.indexOf(s) >= 0) return "navn";
+  if (EVAL_PH_HEL.indexOf(s) >= 0) return "motor";
+  for (var i = 0; i < EVAL_PH_START.length; i++) if (s.indexOf(EVAL_PH_START[i]) === 0) return "motor";
+  return "";
+}
+function evalNavne() {   /* { fuld, forn } fra S.traener — null, når appen ikke kender trænerens navn: så står pladsholderen, og vagten fanger den */
+  var fuld = String(S.traener || "").replace(/\s+/g, " ").trim(), f = fuld.split(" ")[0];
+  if (!fuld || fuld === "Cheftræneren" || fuld === "Ungdomstræneren" || /[\[\]\u27e6\u27e7]/.test(fuld)) return null;
+  var sikker = f !== fuld && f.length >= 2 && f.charAt(0) !== f.charAt(0).toLowerCase() && /^[A-Za-z\u00c0-\u024f'\u2019-]+$/.test(f) && !/[-'\u2019]$/.test(f);
+  return { fuld: fuld, forn: sikker ? f : fuld };
+}
+function evalMedNavn(tekst) {   /* motorens pladsholdere bliver trænerens navn; alt andet står tegn for tegn */
+  var nv = evalNavne(); if (typeof tekst !== "string" || !nv) return tekst;
+  var forrige = "";
+  return tekst.split("\n").map(function(l){
+    var efterHilsen = EVAL_HILSEN.test(forrige.trim()), traenerLinje = EVAL_TRAENERLINJE.test(l);
+    var ny = l.replace(/\[([^\[\]\n]{1,400})\]/g, function(hel, ind, pos){
+      var art = evalPhArt(ind);
+      if (art === "fuld") return nv.fuld;
+      if (art === "for") return nv.forn;
+      if (art !== "navn") return hel;
+      if (traenerLinje) return nv.fuld;
+      return (efterHilsen || EVAL_HILSEN.test(l.slice(0, pos).trim())) ? nv.forn : nv.fuld;
+    });
+    if (l.trim()) forrige = l;
+    return ny;
+  }).join("\n");
+}
+function evalHeleOrd(t, ord, med) {   /* «ord» skiftes ud, hvor det står som et helt ord — også i genitiv (et s bagefter); intet bogstav eller tal lige før eller efter */
+  var B = /[0-9A-Za-z\u00c0-\u024f]/, ud = "", i = 0, j, e;
+  if (!ord) return t;
+  while ((j = t.indexOf(ord, i)) !== -1) {
+    e = t.charAt(j + ord.length); if (e === "s") e = t.charAt(j + ord.length + 1);
+    ud += t.slice(i, j) + ((!B.test(t.charAt(j - 1)) && !B.test(e)) ? med : ord);
+    i = j + ord.length;
+  }
+  return ud + t.slice(i);
+}
+function evalUdenNavn(tekst, til) {   /* til oversættelsen: trænerens navn står som pladsholderen og sættes på igen af evalMedNavn() */
+  var nv = evalNavne(), da = til === "en"; if (!nv) return tekst;
+  if (nv.forn === nv.fuld) return evalHeleOrd(tekst, nv.fuld, da ? "[dit navn]" : "[your name]");
+  return evalHeleOrd(evalHeleOrd(tekst, nv.fuld, da ? "[dit fulde navn]" : "[your full name]"), nv.forn, da ? "[dit fornavn]" : "[your first name]");
+}
+function evalPladsholder(tekst) {   /* den første af motorens pladsholdere, som den står i teksten — "" når der ingen er */
+  var s = String(tekst || ""), re = /\[([^\[\]\n]{1,400})\]/g, m;
+  while ((m = re.exec(s))) if (evalPhArt(m[1])) return m[0];
+  return "";
+}
+function evalKantede(tekst) { return (String(tekst || "").match(/\[[^\[\]\n]{1,400}\]/g) || []).length; }
+function evalVagtLinje(ph, fraListen) {   /* én linje — skærmens sprog kommer fra ordbogen */
+  var vis = ph.length > 42 ? ph.slice(0, 40) + "…]" : ph, navn = /^(fuld|for|navn)$/.test(evalPhArt(ph.slice(1, -1)));
+  return (fraListen ? "Tryk Ny, og skriv " : "✕ Skriv ") + (navn ? "dit navn" : "teksten") + ", hvor der står " + vis + ".";
+}
+document.addEventListener("input", function(e){   /* vagten svarer, mens der skrives — feltet og linjen, ingen ny tegning (princip 38) */
+  var ta = e.target; if (!ta || ta.id !== "evalTekst" || !S.evalVagt) return;
+  S.evalVagt.tekst = ta.value; S.evalVagt.ph = evalPladsholder(ta.value);
+  ta.classList.toggle("nej", !!S.evalVagt.ph);
+  var m = el("evalVagt"); if (m) { m.className = "fbmrk" + (S.evalVagt.ph ? " nej" : ""); m.textContent = S.evalVagt.ph ? T(evalVagtLinje(S.evalVagt.ph)) : ""; }
+});
 // ---------- EVALUERING (kvartals, mail-format) ----------
 function traenerKvartal(t){
   const alleSp = []; t.grupper.forEach(g => DATA.grupper[g].spillere.forEach(n => alleSp.push(n)));
@@ -7526,6 +7610,7 @@ function traenerKvartal(t){
       tekst += "\n"+T(o.navn)+"\n"+b.emoji+" "+b.min+"-"+b.max+" = "+T(b.label)+". "+T(v.tekst)+"\n";   /* v6.16.5 · skabelonen på skærmens sprog */
     });
   }
+  var _vagt = (S.evalVagt && S.evalVagt.n === n) ? S.evalVagt : null; if (_vagt) tekst = _vagt.tekst;   /* ⭐ v6.35.2 · teksten står, som træneren skrev den */
   S.kvartalTekst = tekst;
   let h = '<button class="knap valg" style="margin-bottom:10px;flex:none;padding:8px 14px" data-act="luk-kvartal">‹ Alle spillere</button>';
   h += '<div class="kort"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="badge-ai">' + (S.kvartalAI ? 'AI-UDKAST' : 'SKABELON') + '</span><h3 style="margin:0">'+esc(n)+'</h3></div>' +
@@ -7533,7 +7618,8 @@ function traenerKvartal(t){
     '<p class="lille">' + (S.kvartalAI
       ? 'Bygget af rundens pas-scores, kampe og træningstal. Det er DIT udkast — ret frit, godkend derefter.'
       : 'Samlet fra scores + noter i klubbens format. Ret frit, godkend derefter.') + '</p>' +
-    '<textarea id="evalTekst" rows="16">'+esc(tekst)+'</textarea>' +
+    '<textarea id="evalTekst" rows="16"' + (_vagt && _vagt.ph ? ' class="nej"' : '') + '>'+esc(tekst)+'</textarea>' +
+    (_vagt && _vagt.ph ? '<p class="fbmrk nej" id="evalVagt">' + esc(evalVagtLinje(_vagt.ph)) + '</p>' : '') +   /* ⭐ v6.35.2 · feltets fejlstil og én linje */
     '<div class="raekke" style="margin-top:10px"><button class="knap valg" data-act="luk-kvartal">Kassér</button>' +
     '<button class="knap til" data-act="kvartal-godkend">✓ Godkend & send</button></div></div>';
   return h;
@@ -7972,6 +8058,8 @@ document.addEventListener("click", function(e){
   else if (act==="kvartal-gen"){ hentEvalUdkast(v); }
   else if (act==="luk-kvartal"){ S.kvartalUdkast=null; render(); }
   else if (act==="kvartal-godkend"){ const n=S.kvartalUdkast; const ta=el("evalTekst"); const tekstRaa=(ta&&ta.value)||S.kvartalTekst||"";
+    var _evPh = evalPladsholder(tekstRaa); S.evalVagt = { n: n, tekst: tekstRaa, ph: _evPh };   /* ⭐ v6.35.2 · VAGTEN før alt andet — før oversættelsen, gem og afsendelse */
+    if (_evPh) { S.kvartalOversat = null; render(); return; }
     /* ⭐ v6.16.5 · spillernes sprog er et andet end skærmens → oversæt FØRST; fejler det, sendes intet, og udkastet står */
     if (EVALSPROG !== SPROG && (S.noegler||{})[n] && !S.kvartalOversat) {
       if (S.kvartalSender) return; S.kvartalSender = true; S.syncBesked = null; render();
@@ -7983,6 +8071,8 @@ document.addEventListener("click", function(e){
       return;
     }
     const tekst = S.kvartalOversat || tekstRaa; S.kvartalOversat = null;
+    if (tekst !== tekstRaa && (evalPladsholder(tekst) || evalKantede(tekst) > evalKantede(tekstRaa))) { S.kvartalNote = "Navnet faldt ud i oversættelsen — intet er sendt. Prøv Godkend & send igen."; render(); return; }   /* ⭐ v6.35.2 · vagten også på den oversatte tekst */
+    S.evalVagt = null;
     const d=DATA.spillere[n]; if(d){ d.evalSendt=tekst; d.evalNy=true; } S.evalueringer=S.evalueringer||{}; S.evalueringer[n]={tekst:tekst,dato:new Date().toISOString().slice(0,10)}; lager.gem("evalueringer", S.evalueringer);
     // v2.5 (18/8): har spilleren en NØGLE, sendes evalueringen RIGTIGT til
     // spillerens app via evaluering-gem. Uden nøgle er det demo-flowet som før.
@@ -8444,6 +8534,7 @@ document.addEventListener("click", function(e){
     render(); }
   else if (act==="eval-del"){
     var ev = (S.evalueringer||{})[v]; if (!ev || !ev.tekst) return;
+    var _evPhD = evalPladsholder(ev.tekst); if (_evPhD) { S.syncBesked = { fejl: true, t: evalVagtLinje(_evPhD, true) }; render(); return; }   /* ⭐ v6.35.2 · vagten også på 📤 */
     var txt = ev.tekst;
     if (navigator.share) { navigator.share({ text: txt }).catch(function(){}); }
     else if (navigator.clipboard && navigator.clipboard.writeText) {

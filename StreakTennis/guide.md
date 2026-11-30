@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.21.2
+Passer til: StreakTennis v5.21.3
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -133,6 +133,9 @@ Tryk **Mere**:
 
 ### Udviklingen
 Under **UDVIKLING** ser du kamp for kamp, om gratis fejl, vindere, 1. serv og breakbolde går den rigtige vej. Fra tre kampe med bolde kan du trykke **Skriv udviklingen** og få ét brev over dine seneste kampe. Brevet skriver sig selv efter hver femte kamp.
+
+### Sådan sender du brevet til din træner
+Er du i en klub, står **Send til træneren** under brevet. Klubbens trænere kan læse det brev, du sendte, til du trækker det tilbage med **Træk tilbage**. Har klubbens trænere valgt fokuspunkter til dig, ser brevet også efter, om kampene flytter sig i retning af dem.
 
 ### Arbejdspunkter
 Under **ARBEJDSPUNKTER** står det, du har fokus på nu, og det, der virker. De kommer af sig selv fra to kampe og opdateres ved hver ny kamp.

@@ -45,6 +45,9 @@ a{color:var(--is)}a:hover{color:#C6EAF5}
    praecis det, der skubbede VALGET 24px over kanten. */
 body.doer .wrap{padding:8px 16px 12px}
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;position:sticky;top:0;z-index:60;background:rgba(12,20,40,.94);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);margin:0 -14px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+/* ⭐ 5.21.5 · SKALLENS TOP — kun i skallen (attributten data-skal-top sættes i opstarten): en fast stribe i toppens farve over
+   statusbjælken, så intet ruller ind under uret. Uden for skallen findes attributten ikke, og striben tegnes aldrig. */
+html[data-skal-top] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0C1428;z-index:1000;pointer-events:none}
 /* ⭐ v5.0.5 · den bløde kant: uden den blev kortene skåret tvært over ved headerens underkant. */
 .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:16px;pointer-events:none;background:linear-gradient(180deg,rgba(11,18,32,.78),rgba(11,18,32,0))}
 .brand{display:flex;align-items:center;gap:10px}
@@ -575,7 +578,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.21.4 · 30. november 2026";
+const VERSION = "v5.21.5 · 30. november 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -641,6 +644,18 @@ const PLATFORM = Object.freeze({
   linksUd: I_SKALLEN ? "intern" : "fane"
 });
 const SKAL = PLATFORM.app ? " \u00b7 app" : "";
+/* ⭐ 5.21.5 · SKALLENS TOP (ejerens skærmbillede 28/11: i App Store-appen gled hilsenen på HJEM ind under uret og batteriet).
+   Kun i skallen: siden tegnes helt op under statusbjælken (viewport-fit=cover), så env(safe-area-inset-top) bærer telefonens
+   rigtige højde — og striben (html[data-skal-top] body::before) ligger øverst i toppens farve, så intet ruller ind under uret.
+   Skallen viser siden uden eget indryk (capacitor.config.json · ios.contentInset "never"). De to hører sammen.
+   På web sker intet: meta-linjen i filen står som før, og attributten sættes ikke. */
+if (PLATFORM.app) {
+  try {
+    const _vp = document.querySelector('meta[name="viewport"]');
+    if (_vp && String(_vp.getAttribute("content") || "").indexOf("viewport-fit") < 0) _vp.setAttribute("content", _vp.getAttribute("content") + ", viewport-fit=cover");
+    document.documentElement.setAttribute("data-skal-top", "1");
+  } catch (_e) {}
+}
 /* \u26d4\u2b50\u2b50\u2b50 v5.0.6 \u00b7 ADRESSEN, ANDRE KAN NAA.
    MAALT 16/9 kl. 21.23: et delt link lod capacitor://localhost/#ven=nikke og var doedt hos modtageren.
    location.origin er appens EGEN adresse - den findes kun inde i skallen. Alt, der forlader telefonen,

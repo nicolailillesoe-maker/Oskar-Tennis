@@ -578,7 +578,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.21.5 · 30. november 2026";
+const VERSION = "v5.21.6 · 4. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -4806,23 +4806,30 @@ function _bnPaaBold(b, aarsag) {
   const e = _bnVent; _bnVent = null;
   const fj = S.serv === 2 ? S.nvFejl : null; S.nvFejl = null; S.nvTrin = null;   /* ⭐ 5.20.0 · 1. serv-fejlen holdes kun, til pointet er gemt */
   if (!e) return;
-  if (e.sp) { b.sp = e.sp; if (!_NET_IKKE[aarsag] && bnSted(e.sp[1]) === "net") b.vn = 1; }
+  if (e.sp) { b.sp = e.sp; if (!_NET_IKKE[aarsag] && bnSted(e.sp[1]) === "net") { b.vn = 1; if ((b.r === "V" ? [1,2] : [3,4,5]).indexOf(e.nt) >= 0) b.nt = e.nt; } }   /* ⭐ 5.21.6 · Pro: slaget ved nettet */
   if (e.lb) b.lb = e.lb;
   if (S.aktiv) { S.aktiv.haand = bnHaand(); S.aktiv.modHaand = bnModHaand(); }
   _nvPaaBold(b, aarsag, fj);   /* ⭐ 5.20.0 · fz/fb · st · dl — kun på telefonen */
   _bnNulstil();
 }
+/* ⭐ 5.21.6 · SLAGET VED NETTET I PRO (ejeren 4/12 efter en rigtig semifinale: «Så fik slet ikke smash eller noget med»).
+   Stod spilleren ved nettet, spørger Pro til sidst — efter «Hvor landede bolden?» — hvordan bolden sluttede, med Basis' eget
+   spørgsmål: vandt → Flugtning · Smash · Andet · tabte → Passeret · Lob · Egen fejl. Kun ved nettet, så andre bolde koster ingen
+   tryk mere; serv og retur (_NET_IKKE) spørges aldrig. Svaret følger med til bolden som `nt` — samme felt og værdier som Basis. */
+function _bnNetSpoerg() { return banenTil() && S.efterTryk === "bn-bold" && !!S.bnStod && bnSted(S.bnStod[1]) === "net" && !_NET_IKKE[S.aarsagValgt]; }
 function _bnGem() {
   const id = S.aarsagValgt, lb = S.bnBold || null, sp = S.bnStod || null;
+  if (_bnNetSpoerg()) { _bnFinger = null; S.netSlag = null; S.efterTryk = "netslag"; render(); return; }   /* ⭐ 5.21.6 · ét trin mere ved nettet */
   let z = 0;
   if (lb && S.afventer !== "vundet" && _ZONE_AARSAG[id]) { const zn = bnZone(lb[0], lb[1], !!_BN_SERV[id]).zone; z = zn === "net" ? 1 : zn === "lang" ? 2 : zn === "bred" ? 3 : 0; }
-  _bnVent = { lb: lb, sp: sp };
+  _bnVent = { lb: lb, sp: sp, nt: S.netSlag };   /* ⭐ 5.21.6 · slaget følger med til bolden (S.netSlag ryddes i _gemBold, før banen lægges på) */
   _gemBold(id, S.bnH || 0, z);
   _bnVent = null;
 }
 /* ét trin tilbage: bold → stod → hånd → årsag. Mærkerne fra et langt tryk (angrebsfejl, tvungen returfejl) står, til årsagen vælges om */
 function _bnTilbage() {
   const t = S.efterTryk, id = S.aarsagValgt;
+  if (t === "netslag" && banenTil() && S.bnStod) { _bnFinger = null; S.bnBold = undefined; S.netSlag = null; S.efterTryk = "bn-bold"; render(); return true; }   /* ⭐ 5.21.6 · tilbage til «Hvor landede bolden?» */
   if (t !== "bn-bold" && t !== "bn-stod") return false;
   _bnFinger = null; S.bnBold = undefined;
   if (t === "bn-bold" && !_NET_IKKE[id]) { S.bnStod = undefined; S.efterTryk = "bn-stod"; }
@@ -5120,9 +5127,13 @@ function nvKunRaekkeHtml(EN) {
 /* ── BANEN · «Hvor røg 1. serven hen?» ── */
 function _nvServerNu() { const k = S.aktiv; return !!(k && beregnStilling(k.point, k.oskarFirst, k.mtb, k.justeringer, k.saetTil, k.noAd).server); }
 function _nvFejlAaben() { return banenTil() && S.nvTrin === "fejl1" && S.serv === 2 && !!S.aktiv && _nvServKan(); }   /* ⭐ 5.20.3 · også på hånd-trinet */
+/* ⭐ 5.21.6 · MODSTANDERENS SERV (ejeren 4/12: «Når man har slået modstanderens fejl fra gør den det ikke på serven.»).
+   En fejlet 1. serv fra modstanderen er modstanderens fejl: med «Modstanderens fejl på banen» FRA spørges der ikke om, hvor den
+   røg hen, og kvitteringen «1. serven: …» står ikke. Spillerens egen serv er som før, og med indstillingen TIL er alt som før. */
+function _nvServSpoerg() { return _nvServerNu() || nvModBane(); }
 function _nvServ() {
   S.nvFejl = null; _nvFinger = null;
-  S.nvTrin = (S.serv === 2 && banenTil() && !!S.aktiv && S.aktiv.serverValgt !== false && _nvServKan()) ? "fejl1" : null;   /* ⭐ 5.20.3 */
+  S.nvTrin = (S.serv === 2 && banenTil() && !!S.aktiv && S.aktiv.serverValgt !== false && _nvServKan() && _nvServSpoerg()) ? "fejl1" : null;   /* ⭐ 5.20.3 · 5.21.6 */
 }
 function nvFzNavn(z, EN) { return z === 1 ? (EN ? "in the net" : "i nettet") : z === 2 ? (EN ? "long" : "lang") : z === 3 ? (EN ? "wide" : "bred") : ""; }
 /* en fejlet 1. serv lander i nettet eller ude — sat i servefeltet afvises den (som en fejl sat «inde» på Banens bold-trin) */
@@ -5148,7 +5159,7 @@ function nvFejlTrinHtml(EN) {
 }
 /* den lille kvittering under serv-rækken, mens 2. serv er tændt: hvad der holdes, til pointet gemmes */
 function nvFejlHoldtHtml(EN) {
-  if (!banenTil() || S.serv !== 2 || S.nvTrin === "fejl1" || !_nvServKan()) return "";
+  if (!banenTil() || S.serv !== 2 || S.nvTrin === "fejl1" || !_nvServKan() || !_nvServSpoerg()) return "";   /* ⭐ 5.21.6 */
   const fj = S.nvFejl;
   /* ⭐ 5.20.3 · står i rækken med niveauets mærke, til højre ved Note — tager ingen højde, så intet under den flytter sig */
   return '<p class="lille" data-nv="fejl-holdt" data-nv-fz="' + (fj ? fj.fz : 0) + '" style="margin:0 8px 0 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (EN ? "1st serve: " : "1. serven: ") +
@@ -6915,6 +6926,7 @@ const A = {
   netslag: (v) => {
     if (!S.aktiv || !S.afventer || !S.aarsagValgt || S.efterTryk !== "netslag") return;
     S.netSlag = (S.afventer === "vundet" ? [1,2] : [3,4,5]).indexOf(+v) >= 0 ? +v : 0;
+    if (banenTil()) { _bnGem(); return; }   /* ⭐ 5.21.6 · Pro: slaget ved nettet er sidste trin — pointet gemmes med banen */
     const naeste = _efterSkaerm(S.aarsagValgt, S.afventer === "vundet");
     if (naeste) { S.efterTryk = naeste; render(); return; }
     _gemBold(S.aarsagValgt, 0, 0);

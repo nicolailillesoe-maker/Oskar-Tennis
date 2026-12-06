@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.21.6
+Passer til: StreakTennis v5.21.7
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -318,7 +318,7 @@ Dette kapitel gælder kun, når funktionen er åbnet for dig: så står flisen *
 Med niveauerne åbnet står kontakterne under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. I Simpel er der ingen.
 
 ### Modstanderens fejl på banen
-Kontakten står til fra start: så sætter du også modstanderens fejl på banen. Slår du den fra, gemmes modstanderens fejl uden tryk på banen — straks efter årsagen. Er FH / BH til, spørger appen først om forhånd eller baghånd, når modstanderen blev presset til fejl. Modstanderens vinderslag og serve-es sættes stadig på banen. På modstanderens serv spørger appen heller ikke om, hvor 1. serven røg hen.
+Som standard står kontakten på **FRA**: modstanderens fejl gemmes uden tryk på banen — straks efter årsagen. Er FH / BH til, spørger appen først om forhånd eller baghånd, når modstanderen blev presset til fejl. Modstanderens vinderslag og serve-es sættes stadig på banen. På modstanderens serv spørger appen heller ikke om, hvor 1. serven røg hen. Slår du den til, sætter du også modstanderens fejl på banen.
 
 ### Sådan taster du i Pro
 Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren stod, så svarer du på **Hvor landede bolden?** Stod spilleren ved nettet, spørger appen til sidst, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte. **Fortryd hele pointet** øverst sletter pointet igen. På en fejlet førsteserv spørger appen **Hvor røg 1. serven hen?** — tryk på stedet, eller **2. serv · ved ikke hvor**. Du kan sætte duellens længde: **Kort duel**, **Mellem duel** eller **Lang duel**.

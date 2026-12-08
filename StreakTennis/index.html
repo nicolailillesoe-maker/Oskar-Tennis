@@ -578,7 +578,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.21.7 · 5. december 2026";
+const VERSION = "v5.22.0 · 8. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -644,6 +644,18 @@ const PLATFORM = Object.freeze({
   linksUd: I_SKALLEN ? "intern" : "fane"
 });
 const SKAL = PLATFORM.app ? " \u00b7 app" : "";
+/* ⭐⭐ 5.22.0 · SKIFTET TIL STREAKCOACH (ejerens valg 7/12). Trænersiden ligger på samme adresse som StreakTennis, én mappe oppe.
+   Adressen er tom i appen fra App Store, som kun pakker mappen StreakTennis/ — og i hjemmesidens demo, hvor demo-værktøjet skifter
+   linjen ud. Er adressen tom, tegnes hverken knappen på døren eller flisen under Indstillinger. */
+const STREAKCOACH_URL = PLATFORM.app ? "" : "../trainer-platform.html";
+/* ⭐⭐ 5.22.0 · TRÆNERSIDENS NØGLER FORLADER ALDRIG LAGERET — vi mister aldrig data. StreakCoach gemmer på samme adresse: hver nøgle,
+   der begynder med «tp-», og nøglen «coach-notifep». Når en spiller logger ud, skifter spiller eller sletter sin konto, fjernes alle
+   ANDRE nøgler én ad gangen: navnene samles først, og så fjernes de. Lageret ryddes aldrig i ét hug, og trænersidens nøgler røres ikke. */
+function spillerLagerRyd() {
+  const vaek = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (typeof k === "string" && k.indexOf("tp-") !== 0 && k !== "coach-notifep") vaek.push(k); }
+  vaek.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+}
 /* ⭐ 5.21.5 · SKALLENS TOP (ejerens skærmbillede 28/11: i App Store-appen gled hilsenen på HJEM ind under uret og batteriet).
    Kun i skallen: siden tegnes helt op under statusbjælken (viewport-fit=cover), så env(safe-area-inset-top) bærer telefonens
    rigtige højde — og striben (html[data-skal-top] body::before) ligger øverst i toppens farve, så intet ruller ind under uret.
@@ -8092,7 +8104,7 @@ const A = {
     try {
       const gem = {};
       BLIVER.forEach(function(k){ try { const v = localStorage.getItem(k); if (v !== null) gem[k] = v; } catch (e) {} });
-      localStorage.clear();
+      spillerLagerRyd();   /* ⭐ 5.22.0 · alt andet end trænersidens nøgler fjernes, én nøgle ad gangen — lageret ryddes aldrig i ét hug */
       Object.keys(gem).forEach(function(k){ try { localStorage.setItem(k, gem[k]); } catch (e) {} });
     } catch (e) {}
     location.reload();
@@ -8166,7 +8178,7 @@ const A = {
       try {
         const gem = {};
         BLIVER.forEach(function(k){ try { const v = localStorage.getItem(k); if (v !== null) gem[k] = v; } catch (e) {} });
-        localStorage.clear();
+        spillerLagerRyd();   /* ⭐ 5.22.0 · alt andet end trænersidens nøgler fjernes, én nøgle ad gangen — lageret ryddes aldrig i ét hug */
         Object.keys(gem).forEach(function(k){ try { localStorage.setItem(k, gem[k]); } catch (e) {} });
         localStorage.setItem("sai-konto-slettet", "1");
       } catch (e) {}
@@ -8196,7 +8208,7 @@ const A = {
     try {
       const gem = {};
       BLIVER.forEach(function(k){ try { const v = localStorage.getItem(k); if (v !== null) gem[k] = v; } catch (e) {} });
-      localStorage.clear();
+      spillerLagerRyd();   /* ⭐ 5.22.0 · alt andet end trænersidens nøgler fjernes, én nøgle ad gangen — lageret ryddes aldrig i ét hug */
       Object.keys(gem).forEach(function(k){ try { localStorage.setItem(k, gem[k]); } catch (e) {} });
     } catch (e) {}
     location.reload();
@@ -11300,6 +11312,7 @@ const A = {
   indLuk: () => { S.indAaben = false; S.indBesked = null; render(); },
   betingelser: () => { S.betingelser = !S.betingelser; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
   postkasseAabn: () => { location.href = "./forbedringer.html"; },   /* ⭐ 5.21.2 · flisen POSTKASSEN under HJÆLP: samme side i samme vindue som linket før */
+  tilStreakCoach: () => { if (STREAKCOACH_URL) location.href = STREAKCOACH_URL; },   /* ⭐ 5.22.0 · den ene vej til trænersiden: knappen på døren og flisen under Indstillinger går begge herigennem (samme vindue) */
   // ── Klubbens identitet: navn + logo. Begge kun lokalt, begge kan fjernes igen.
   klubAabn: () => { S.klubAaben = !S.klubAaben; S.klubUdkast = KLUB; S.klubBesked = null; render(); },
   klubNavnGem: () => {
@@ -14165,6 +14178,9 @@ function _tegn() {
             '<p class="lille sai-op" style="animation-delay:.28s;margin:14px auto 0">' +
             '<a href="' + GUIDE_URL + '" target="_blank" rel="noopener" style="color:var(--is);font-weight:700">' +
             (S.sprog === "en" ? "How does this work? \u2197" : "Hvordan virker det? \u2197") + '</a></p>') +
+          /* ⭐ 5.22.0 · trænerens vej ind: ét tryk til StreakCoach. Rækken og knappen er naboens («Glemt kodeord» i _loginKort). Tegnes kun, når adressen findes — og ikke, mens døren siger «Din konto er slettet» (dér ville døren rulle) */
+          (STREAKCOACH_URL && !S.kontoSlettetVist ? '<div class="raekke sai-op" style="animation-delay:.29s;margin:10px 0 0"><button class="knap valg" style="min-height:44px;font-size:12px" data-a="tilStreakCoach">' +
+            (S.sprog === "en" ? "Are you a coach? Open StreakCoach" : "Er du træner? Åbn StreakCoach") + '</button></div>' : '') +
           '<p class="lille sai-op" style="animation-delay:.3s;margin:10px auto 0;opacity:.45;font-size:10.5px">' + VERSION + SKAL + '</p>' +
         '</div>';
       return;
@@ -16479,6 +16495,12 @@ function _tegn() {
         _flise("betingelser","","\ud83d\udcc4",(EN?"TERMS & PRIVACY":"BETINGELSER & PRIVATLIV"),(EN?"what we keep and who sees what":"hvad vi gemmer, og hvem der ser hvad"),"dev-kant-grus") +
         '</div>');
       h += [_kort.spillerprofil, _kort.konto, _kort.klub, _kort.familie, _kort.beskeder, nvFliseHtml(_opsKort, EN), _kort.hjaelp].filter(Boolean).join("");   /* ⭐ 5.19.0 · Banen — flisen findes kun med lov · ⭐ 5.20.0 · flisen bærer niveau-vælgeren */
+      /* ⭐ 5.22.0 · sidst i gitteret: skiftet til StreakCoach. Flisen er _opsKort's egen (samme klasser og stil som naboerne); trykket går til A.tilStreakCoach og åbner intet rum */
+      if (STREAKCOACH_URL) h += '<button class="dev-flise dev-kant dev-kant-grus" data-a="tilStreakCoach" style="min-height:96px">' +
+          '<span class="dev-ikon">\ud83e\uddd1\u200d\ud83c\udfeb</span>' +
+          '<b style="font-size:11px;letter-spacing:1.4px;color:var(--grus)">' + (EN ? "ARE YOU A COACH?" : "ER DU TRÆNER?") + '</b>' +
+          '<small style="margin:0;color:var(--is)">' + (EN ? "Switch to StreakCoach" : "Skift til StreakCoach") + '</small>' +
+        '</button>';
       h += '</div>';   // ⭐ v4.83.0 · indstillings-gitteret lukkes
       /* v4.160.0 · «kun fliser» (Nicolai 13/9): betingelses-knappen bor nu i HJÆLP-kortet — intet under gitteret ud over synk-linjen */
       if (S.syncBesked) h += '<p class="lille" style="margin:6px 2px;color:' +

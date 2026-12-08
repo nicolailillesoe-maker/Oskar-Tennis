@@ -1392,7 +1392,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.35.2 \u00b7 30. november 2026";
+const VERSION = "v6.36.0 \u00b7 8. december 2026";
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -1425,7 +1425,7 @@ var EN = {
 "Ugens fokus": "Focus of the week",
 "Ét punkt, hele holdet arbejder med. Det står i spillerens app.": "One point the whole squad works on. It shows in the player's app.",
 "Du inviterer selv. Vi er ikke inde over — det er klubbens rum.": "You invite them yourself. We are not involved — it is the club's space.",
-"Spillerne har deres egen app. Her er der kun trænere.": "The players have their own app. Coaches only in here.",
+"Spillerne bruger StreakTennis. Her er trænernes side.": "Players use StreakTennis. This is the coaches' side.",
 "Videre →": "Next →",
 "← Tilbage": "← Back",
 "Videre": "Next",
@@ -2293,6 +2293,9 @@ Object.assign(EN, {   /* ⭐ v6.17.0 · WEEKENDEN */
   "Ingen forbindelse lige nu — prøv igen.": "No connection right now — try again.", "Forbind telefonen med din klub først.": "Connect the phone with your club first.",
   "Kun klubbens trænere kan se truppens sæson.": "Only the club's coaches can see the squad's season.", "Det gik ikke lige nu — prøv igen.": "That didn't work right now — try again.",
   "UGE {n}": "WEEK {n}"
+});
+Object.assign(EN, {   /* ⭐ v6.36.0 · skiftet til spillerens app */
+  "Er du spiller? Åbn StreakTennis": "Are you a player? Open StreakTennis", "🎾 Skift til spiller · åbn StreakTennis": "🎾 Switch to player · open StreakTennis", "logget ind som {x} · skift til spiller": "logged in as {x} · switch to player",
 });
 Object.assign(EN, {   /* ⭐ v6.35.2 · trænerens navn i evalueringen · vagten før afsendelse */
   "✕ Skriv dit navn, hvor der står {x}.": "✕ Write your name where it says {x}.", "✕ Skriv teksten, hvor der står {x}.": "✕ Write the text where it says {x}.",
@@ -3236,6 +3239,10 @@ function renderLukket(){
   return h + '</div>';
 }
 
+/* ⭐ v6.36.0 · SKIFTET TIL SPILLERENS APP (7/12-2026). Trænernes side og spillerens app ligger ved siden af hinanden på
+   samme adresse: trainer-platform.html og mappen StreakTennis/. Dørens knap og knappen under Din konto går samme vej —
+   herigennem. Adressen er relativ. Her gemmes intet, ryddes intet og sendes intet. */
+function tilSpiller(){ try { window.location.href = "StreakTennis/"; } catch (_e) {} }
 function renderRejse(){
   var h = '<div class="rejse">';
 
@@ -3286,6 +3293,7 @@ function renderRejse(){
 
     h += '<button class="knap sc-op" style="animation-delay:.24s;background:var(--guld);color:#12203a;width:100%;height:54px;min-height:54px;font-size:16px;font-weight:800" data-act="doer-frem">Ny træner? Start her →</button>';
     h += '<p class="lille sc-op" style="animation-delay:.28s;text-align:center;margin:14px 0 0"><a href="' + GUIDE_URL + '" target="_blank" rel="noopener" style="color:var(--is);font-weight:700;text-decoration:none">\ud83d\udcd6 S\u00e5dan virker StreakCoach</a></p>';   /* v6.7.0 */
+    h += '<div class="sc-op" style="animation-delay:.3s;margin-top:14px"><div style="display:flex;gap:6px;max-width:250px;margin:0 auto 4px"><button class="knap valg" style="flex:1;min-height:40px;padding:6px 10px;font-size:12.5px" data-act="til-spiller">Er du spiller? Åbn StreakTennis</button></div></div>';   /* ⭐ v6.36.0 · rækken og knappen er sprogknappernes — én knap på én linje */
     return h + '</div>';
   }
 
@@ -3306,7 +3314,7 @@ function renderRejse(){
       h += '<div class="sc-flise sc-op" style="animation-delay:' + (.12 + i * .05).toFixed(2) + 's">' +
         '<span class="ik">' + _fl[i][0] + '</span><div><b>' + _fl[i][1] + '</b><span>' + _fl[i][2] + '</span></div></div>';
     }
-    h += '<p class="lille sc-op" style="animation-delay:.34s;margin:10px 2px 0;color:var(--daempet)">Spillerne har deres egen app. Her er der kun trænere.</p>';
+    h += '<p class="lille sc-op" style="animation-delay:.34s;margin:10px 2px 0;color:var(--daempet)">Spillerne bruger StreakTennis. Her er trænernes side.</p>';   /* ⭐ v6.36.0 */
     h += '<button class="knap sc-op" style="animation-delay:.38s;background:var(--grus)" data-act="doer-frem">Videre →</button>';
     h += '<button class="knap valg sc-op" style="animation-delay:.42s;margin-top:9px;background:none;border-color:var(--kant);color:var(--daempet)" data-act="doer-tilbage">← Tilbage</button>';
     return h + '</div>';
@@ -6422,6 +6430,7 @@ function indstKonto(){   /* v6.8.0 · 👤 din konto — log ud · skift klub ·
         '<button class="knap valg' + (S.skiftAaben ? ' til' : '') + '" style="flex:none;padding:8px 12px;font-size:12.5px" data-act="skift-aabn">' +
         (S.skiftAaben ? '\u2715 Luk' : '\ud83d\udd04 Skift klub') + '</button></div>' +
         skiftKlubKort(_k);
+      h += '<div class="raekke" style="margin-top:9px"><button class="knap valg" style="flex:none;padding:8px 12px;font-size:12.5px" data-act="til-spiller">🎾 Skift til spiller · åbn StreakTennis</button></div>';   /* ⭐ v6.36.0 · gitteret i ⚙ Indstillinger er urørt */
     } else {
       h += '<p class="lille" style="margin:7px 0 0">Der er ingen konto p\u00e5 denne telefon. Alt, du laver her, bliver p\u00e5 enheden \u2014 og forsvinder, hvis browseren ryddes.</p>';
     }
@@ -6603,7 +6612,7 @@ function indstOversigt(){   /* v6.8.0 · fliserne — hver bærer sin status, s�
     prgFlise("indst-vis", "spoerg", "❓", T("Spørg guiden"), (S.hj && S.hj.svar) ? T("svaret står i rummet") : T("svarer kun det, guiden kan"), "dev-kant-is") +   /* v6.22.2 */
     prgFlise("indst-vis", "adgang", "📲", "Invitér og adgang", "spillere og trænere — på brugernavn", "dev-kant-staal") +   /* v6.16.0 · nøglefri */
     prgFlise("indst-vis", "konto", "👤", "Din konto",
-      _k ? ((_bs.fejl || _bs.konflikt) ? '<span style="color:var(--guld);font-weight:800">noget skal ordnes — åbn</span>' : 'logget ind som ' + esc(_k.brugernavn)) : '<span style="color:var(--guld);font-weight:800">ikke logget ind</span>',
+      _k ? ((_bs.fejl || _bs.konflikt) ? '<span style="color:var(--guld);font-weight:800">noget skal ordnes — åbn</span>' : 'logget ind som ' + esc(_k.brugernavn) + ' · skift til spiller') : '<span style="color:var(--guld);font-weight:800">ikke logget ind</span>',   /* ⭐ v6.36.0 · vinket: kontakten bor i rummet */
       (_k && !(_bs.fejl || _bs.konflikt)) ? "dev-kant-staal" : "dev-kant-guld") +   /* v6.9.0 */
     prgFlise("indst-vis", "sprog", "🌐", "Sprog",
       T('skærmen: ' + T(SPROG === "en" ? "engelsk" : "dansk") + ' · evalueringer: ' + T(EVALSPROG === "en" ? "engelsk" : "dansk")), "dev-kant-staal") +   /* v6.14.1 · ordene gennem T() */
@@ -7686,6 +7695,7 @@ document.addEventListener("click", function(e){
   if (e.target && e.target.tagName === "SELECT") return;   // v5.0.0 · et select i en række åbner ikke rækken
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, v = t.dataset.v;
+  if (act==="til-spiller"){ tilSpiller(); return; }   /* ⭐ v6.36.0 · skiftet til spillerens app — dørens knap og knappen under Din konto */
   if (t.dataset.goerNu !== undefined) S.vejTilbage = S.tab;   /* ⭐ v6.25.4 · døren: en knap fra HJEM eller Gør nu husker, hvor den stod — ← går dertil */
   else if (act === "tab") S.vejTilbage = null;   /* bundbaren, fliserne og ← selv starter forfra — ← går til HJEM som før */
   S.livePlusDoer = (act === "live-plus-aftale");   /* ⭐ v6.32.0 · døren fra «Live nu» til «Klubbens aftale» gælder kun, til det næste tryk */

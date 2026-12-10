@@ -1392,7 +1392,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.37.0 \u00b7 10. december 2026";
+const VERSION = "v6.37.1 \u00b7 10. december 2026";
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -2293,6 +2293,15 @@ Object.assign(EN, {   /* ⭐ v6.17.0 · WEEKENDEN */
   "Ingen forbindelse lige nu — prøv igen.": "No connection right now — try again.", "Forbind telefonen med din klub først.": "Connect the phone with your club first.",
   "Kun klubbens trænere kan se truppens sæson.": "Only the club's coaches can see the squad's season.", "Det gik ikke lige nu — prøv igen.": "That didn't work right now — try again.",
   "UGE {n}": "WEEK {n}"
+});
+Object.assign(EN, {   /* ⭐ v6.37.1 · begge tider på de to valg · ventesætningerne · «Tag imod» */
+  "Det, der står på denne telefon (fra {x}), gemmes på din konto. Kontoens data fra {x} erstattes.": "What is on this phone (from {x}) is saved to your account. The account's data from {x} is replaced.",
+  "Kontoens data fra {x} er nyere end telefonens fra {x}. Kontoen tager ikke imod telefonens.": "The account's data from {x} is newer than the phone's from {x}. The account does not take the phone's.",
+  "Det nyeste er ikke gemt på din konto endnu. Log ud kan først ske, når det er gemt.": "The latest is not saved to your account yet. Log out can only happen once it is saved.",
+  "Det nyeste er ikke gemt på din konto endnu. Start forfra kan først ske, når det er gemt.": "The latest is not saved to your account yet. Start over can only happen once it is saved.",
+  "Det nyeste er ikke gemt på din konto endnu. Skift klub kan først ske, når det er gemt.": "The latest is not saved to your account yet. Change club can only happen once it is saved.",
+  "Bed den nye klubs cheftræner om at invitere dig på dit brugernavn.": "Ask the new club's head coach to invite you by your username.",
+  "⚠️ Vælg, hvad der skal gælde: kontoens eller denne telefons.": "⚠️ Choose which counts: your account's or this phone's."
 });
 Object.assign(EN, {   /* ⭐ v6.37.0 · Din konto som fliser — rummet, trinnene og advarslen */
   "Skift til spiller": "Switch to player", "åbn StreakTennis": "open StreakTennis", "Skift klub": "Change club", "til din konto": "for your account",
@@ -6497,11 +6506,15 @@ function kontoSmal(flise){ return flise.replace('<button class="dev-flise', '<bu
 /* ⭐ runde 4b · en tid står kun på skærmen, når den er en rigtig tid: et stempel, der mangler, ikke kan læses eller ligger før 2020
    (fx epoken, når en afvist sending har tabt stemplet), giver "" — så står linjen og «Brug kontoens» uden tid. Kaldene er urørte */
 function kontoTid(iso){ var d = typeof iso === "string" && iso ? Date.parse(iso) : NaN; return !isNaN(d) && d >= Date.UTC(2020, 0, 1) ? boksTid(iso) : ""; }
+/* ⭐ v6.37.1 · tager kontoen imod «Brug denne telefons»? Kontoens egen regel (traener-konto v9: afvis, når kontoens stempel er NYERE end
+   det sendte), gjort på telefonen med de to stempler, den har: kontoens fra advarslen (boks-hent) og telefonens eget (boks-lokal), som
+   boksSend sender. null = en af tiderne kan ikke læses — så siges intet om udfaldet */
+function kontoTagerImod(){ var bs = S.boksStatus || {}, lok = lager.hent("boks-lokal", ""); if (!kontoTid(bs.skyen) || !kontoTid(lok)) return null; return !(Date.parse(String(bs.skyen)) > Date.parse(lok)); }
 function kontoAdvarsel(){   /* kontoens kopi kræver en hånd: ÉN gylden linje i stedet for linjen, der siger hvem, og valgene som første række
         i samme gitter — de samme handlinger som i v6.36.0 (boks-hent · boks-send) og de samme betingelser (kontoGemStatus) */
-  var bs = S.boksStatus || {}, tid = bs.konflikt ? kontoTid(bs.skyen) : "";
-  if (bs.konflikt) return { t: tid ? "⚠️ Din konto har nyere data fra en anden telefon (" + esc(tid) + ")." : "⚠️ Din konto har nyere data fra en anden telefon.",
-    f: prgFlise("boks-hent", "", "⬇️", "Brug kontoens", tid ? kontoRaa(tid) : "fra din konto", "dev-kant-guld") + prgFlise("boks-send", "", "📱", "Brug denne telefons", "det, der står her", "dev-kant-guld") };
+  var bs = S.boksStatus || {}, tid = bs.konflikt ? kontoTid(bs.skyen) : "", tidL = bs.konflikt ? kontoTid(lager.hent("boks-lokal", "")) : "";   /* ⭐ v6.37.1 · også telefonens tid */
+  if (bs.konflikt) return { t: "⚠️ Vælg, hvad der skal gælde: kontoens eller denne telefons.",   /* ⭐ v6.37.1 · tiderne står på fliserne */
+    f: prgFlise("boks-hent", "", "⬇️", "Brug kontoens", tid ? "fra " + esc(tid) : "fra din konto", "dev-kant-guld") + prgFlise("boks-send", "", "📱", "Brug denne telefons", tidL ? "fra " + esc(tidL) : "det, der står her", "dev-kant-guld") };
   if (bs.fejl) return { en: true, t: /forbindelse/i.test(bs.fejl) ? "⚠️ Ingen forbindelse — det gemmes på din konto ved næste ændring." : "⚠️ Din trup kunne ikke hentes eller gemmes på din konto — log ud og ind igen, hvis det bliver ved.",
     f: kontoBred(prgFlise("boks-send", "", "↻", "Prøv igen", "gem på din konto", "dev-kant-guld")) };
   return null;
@@ -6533,7 +6546,7 @@ function kontoTrin(trin){
     if (t1 === "gemmer") return h + kontoHelt("dev-kant-is", "⏳", "START FORFRA", "Gemmer det nyeste på din konto …") + kontoGitter(fortryd("behold alt"));
     if (t1 === "ja") return h + kontoHelt("dev-kant-roed", "🧹", "START FORFRA", "Trup, vurderinger og login fjernes fra denne telefon. Din konto og klubbens data bliver.") +
       kontoGitter(prgFlise("start-forfra", "ja", "🧹", "Ja, start forfra", "kun denne telefon", "dev-kant-roed") + fortryd("behold alt"));
-    return h + kontoHelt("dev-kant-guld", "⚠️", "START FORFRA", "Det nyeste er ikke gemt på din konto endnu. Start forfra venter, til det er gemt.") +
+    return h + kontoHelt("dev-kant-guld", "⚠️", "START FORFRA", "Det nyeste er ikke gemt på din konto endnu. Start forfra kan først ske, når det er gemt.") +
       kontoGitter(prgFlise("start-forfra", "igen", "↻", "Prøv igen", "gem på din konto", "dev-kant-guld") + fortryd("behold alt"));
   }
   if (trin === "logud") {   /* ⭐ runde 4 · «Ja, log ud» tegnes kun, mens alt ER på kontoen — samme kontrol som «Ja, start forfra». Det, «Ja» fjerner, er uændret */
@@ -6541,7 +6554,7 @@ function kontoTrin(trin){
     if (t2 === "gemmer") return h + kontoHelt("dev-kant-is", "⏳", "LOG UD", "Gemmer det nyeste på din konto …") + kontoGitter(fortryd("bliv logget ind"));
     if (t2 === "ja") return h + kontoHelt("dev-kant-staal", "🚪", "LOG UD", "Du logger ud på denne telefon. Log ind igen, så er det hele der.") +
       kontoGitter(prgFlise("log-ud", "ja", "🚪", "Ja, log ud", kontoRaa(k.brugernavn), "dev-kant-guld") + fortryd("bliv logget ind"));
-    return h + kontoHelt("dev-kant-guld", "⚠️", "LOG UD", "Det nyeste er ikke gemt på din konto endnu. Log ud venter, til det er gemt.") +
+    return h + kontoHelt("dev-kant-guld", "⚠️", "LOG UD", "Det nyeste er ikke gemt på din konto endnu. Log ud kan først ske, når det er gemt.") +
       kontoGitter(prgFlise("log-ud", "igen", "↻", "Prøv igen", "gem på din konto", "dev-kant-guld") + fortryd("bliv logget ind"));
   }
   if (trin === "skift") {   /* ⭐ runde 4 · to trin. Det første er let: kodeordet, invitationerne og vejen til en sikkerhedskopi — de samme felter,
@@ -6552,13 +6565,14 @@ function kontoTrin(trin){
     if (valgt) {
       var t3 = g.trin !== "skift" ? "nej" : (g.t === "ja" && !kontoAltGemt()) ? "nej" : g.t;
       var hvor = kontoRaa(valgt.klub) + ' · <span>' + (valgt.rolle === "admin" ? "som cheftræner" : "som træner") + '</span>';
+      var fo3 = prgFlise("indst-vis", "konto-skift", "↩", "Fortryd", "behold alt", "dev-kant-staal", S.tbudHenter);   /* ⭐ v6.37.1 · som «Log ud» og «Start forfra» */
+      if (t3 === "gemmer") return h + kontoHelt("dev-kant-is", "⏳", "SKIFT KLUB", "Gemmer det nyeste på din konto …") + kontoGitter(fo3);
+      if (t3 !== "ja") return h + kontoHelt("dev-kant-guld", "⚠️", "SKIFT KLUB", "Det nyeste er ikke gemt på din konto endnu. Skift klub kan først ske, når det er gemt.") +
+        kontoGitter(prgFlise("bud-ja", valgt.id, "↻", "Prøv igen", "gem på din konto", "dev-kant-guld") + fo3) + tbudBeskedHer();
       return h + kontoHelt("dev-kant-roed", "⚠️", "Siger du ja til " + esc(valgt.klub || "") + ", fjernes dette fra telefonen", '<span>' + SKIFT_FJERNES + '.</span> <span>Det, du har sendt til spillerne, bliver hos klubben.</span>', true) +
-        kontoGitter((t3 === "ja" ? prgFlise("bud-ja", valgt.id, "🔄", "Ja, skift klub", S.tbudHenter ? "⏳ …" : hvor, "dev-kant-roed", S.tbudHenter)
-        : t3 === "gemmer" ? prgFlise("", "", "⏳", "Ja, skift klub", "Gemmer på din konto …", "dev-kant-staal", true)
-        : prgFlise("bud-ja", valgt.id, "↻", "Prøv igen", "Det nyeste er ikke gemt på din konto endnu.", "dev-kant-guld")) +
-        prgFlise("indst-vis", "konto-skift", "↩", "Fortryd", "behold alt", "dev-kant-staal", S.tbudHenter)) + tbudBeskedHer();
+        kontoGitter(prgFlise("bud-ja", valgt.id, "🔄", "Ja, skift klub", S.tbudHenter ? "⏳ …" : hvor, "dev-kant-roed", S.tbudHenter) + fo3) + tbudBeskedHer();
     }
-    h += kontoHelt("dev-kant-staal", "🔄", "SKIFT KLUB", "Bed den nye klubs cheftræner invitere dig på dit brugernavn.");
+    h += kontoHelt("dev-kant-staal", "🔄", "SKIFT KLUB", "Bed den nye klubs cheftræner om at invitere dig på dit brugernavn.");
     if (!S.tbudKode) {   /* feltet og øjet er de samme som i v6.36.0; mærkatet over feltet er appens eget (eyebrow) */
       h += '<div class="eyebrow" style="margin:0 2px 6px">DIT KODEORD</div><div class="raekke" style="gap:6px;margin-bottom:12px">' +
         '<input class="felt" style="flex:1;min-width:0" type="' + (S.skiftVisKode ? "text" : "password") + '" data-felt="skiftKode" value="' + esc(S.skiftKode || "") + '" placeholder="dit kodeord" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="current-password">' +
@@ -6581,8 +6595,12 @@ function kontoTrin(trin){
     if (trin === "brugkonto") return h + kontoHelt("dev-kant-roed", "⬇️", "BRUG KONTOENS", tid2 ? "Kontoens data fra " + esc(tid2) + " lægges ind på denne telefon. Det, der står på telefonen nu, erstattes."
         : "Kontoens data lægges ind på denne telefon. Det, der står på telefonen nu, erstattes.") +
       kontoGitter(prgFlise("boks-hent", "ja", "⬇️", "Ja, brug kontoens", tid2 ? kontoRaa(tid2) : "fra din konto", "dev-kant-roed") + fortryd("behold alt"));
-    return h + kontoHelt("dev-kant-roed", "📱", "BRUG DENNE TELEFONS", "Det, der står på denne telefon, sendes til din konto. Er kontoens data nyere, tager kontoen ikke imod, og intet ændres.") +
-      kontoGitter(prgFlise("boks-send", "ja", "📱", "Ja, brug denne telefons", "det, der står her", "dev-kant-roed") + fortryd("behold alt"));
+    var tidL2 = kontoTid(lager.hent("boks-lokal", "")), tager = kontoTagerImod();   /* ⭐ v6.37.1 · null: en tid mangler — så står 6.37.0's sætning */
+    if (tager === false) return h + kontoHelt("dev-kant-guld", "⚠️", "BRUG DENNE TELEFONS", "Kontoens data fra " + esc(tid2) + " er nyere end telefonens fra " + esc(tidL2) + ". Kontoen tager ikke imod telefonens.") +
+      kontoGitter(prgFlise("indst-vis", "konto-brugkonto", "⬇️", "Brug kontoens", "fra " + esc(tid2), "dev-kant-guld") + fortryd("behold alt"));   /* intet «Ja» — kontoen ville afvise */
+    return h + kontoHelt("dev-kant-roed", "📱", "BRUG DENNE TELEFONS", tager ? "Det, der står på denne telefon (fra " + esc(tidL2) + "), gemmes på din konto. Kontoens data fra " + esc(tid2) + " erstattes."
+        : "Det, der står på denne telefon, sendes til din konto. Er kontoens data nyere, tager kontoen ikke imod, og intet ændres.") +
+      kontoGitter(prgFlise("boks-send", "ja", "📱", "Ja, brug denne telefons", tidL2 ? "fra " + esc(tidL2) : "det, der står her", "dev-kant-roed") + fortryd("behold alt"));
   }
   if (trin === "forbindelse") {   /* kortet FORBINDELSE fra v6.36.0: status i helten, værktøjerne bag blyanten som fliser — de samme handlinger.
         Kvitteringen efter et tryk (S.syncBesked, sat af de urørte handlinger) står på flisen, som udstil gør */

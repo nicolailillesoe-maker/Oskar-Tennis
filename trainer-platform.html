@@ -557,27 +557,85 @@ function boksTilstand(){
   BOKS_TING.forEach(function(n){ ud[n] = lager.hent(n, null); });
   return ud;
 }
-var _boksUr = null, _boksSender = false;
+var _boksUr = null, _boksSender = false, _boksHenter = false, _boksRunde = 0, _boksRundeTid = 0;   /* ⭐ v6.38.0 · én hentning ad gangen · et loft over sendinger, appen selv starter igen */
 function boksRoert(){
-  var nu = new Date().toISOString();
-  try { localStorage.setItem("tp-boks-lokal", JSON.stringify(nu)); } catch (_e) {}
+  boksStempelFrem();   /* ⭐ v6.38.0 · stemplet går altid frem — også forbi et lagt-ind stempel fra en anden enheds ur */
   clearTimeout(_boksUr); _boksUr = setTimeout(function(){ boksSend(); }, 2000);
 }
 function boksStempler(){ return { lokal: lager.hent("boks-lokal", ""), sendt: lager.hent("boks-sendt", "") }; }
 function boksUsendt(){ var st = boksStempler(); return !!st.lokal && (!st.sendt || Date.parse(st.lokal) > Date.parse(st.sendt)); }
-async function boksSend(){
+/* ⭐⭐⭐ v6.38.0 · LÅSEN (SPEC-LAAS-6380 · runde 2). Telefonen husker, hvilken udgave af kontoens boks dens data bygger på (tp-boks-version,
+   mærket med kontoen), og sender nummeret med som basis. Har en anden enhed gemt imellem, svarer kontoen «foraeldet», og valget står —
+   intet skrives over uden trænerens ja. Uret er ude af reglen. Om kontoens boks er telefonens EGEN, afgøres på boksens indhold (halen af
+   den låste boks: GCM-mærket, nyt ved hver låsning), aldrig på tiden: tp-boks-hale er den, telefonen sidst fik kvittering for, lagde ind
+   eller kendte igen; tp-boks-forsoeg er de forsøg { s: stemplet, h: halen }, telefonen har sendt siden sidste kvittering. */
+function boksVersion(){ try { var x = JSON.parse(localStorage.getItem("tp-boks-version") || "null"), k = (lager.hent("konto", null) || {}).brugernavn;
+  return (x && typeof x === "object" && Number.isInteger(x.v) && x.v >= 0 && !!k && x.ejer === k) ? x.v : null; } catch (_e) { return null; } }   /* ⭐ v6.38.0 · null: ukendt, forkert formet eller en anden kontos */
+function boksVersionSaet(v){ try { localStorage.setItem("tp-boks-version", JSON.stringify({ v: v, ejer: (lager.hent("konto", null) || {}).brugernavn || "" })); } catch (_e) {} }   /* ⭐ v6.38.0 · rå setItem: ingen boksRoert */
+function boksStempelFrem(){ var st = boksStempler(), nu = new Date(Math.max(Date.now(), (Date.parse(st.lokal) || 0) + 1, (Date.parse(st.sendt) || 0) + 1)).toISOString();
+  try { localStorage.setItem("tp-boks-lokal", JSON.stringify(nu)); } catch (_e) {} return nu; }   /* ⭐ v6.38.0 · det største af uret, boks-lokal + 1 ms og boks-sendt + 1 ms */
+function boksHale(b){ return typeof b === "string" && b.length > 24 ? b.slice(-24) : ""; }   /* ⭐ v6.38.0 · boksens aftryk */
+function boksHaleSaet(b){ try { localStorage.setItem("tp-boks-hale", JSON.stringify(boksHale(b))); } catch (_e) {} }   /* ⭐ v6.38.0 · rå setItem */
+function boksForsoeg(){ var f = lager.hent("boks-forsoeg", []); return Array.isArray(f) ? f.filter(function(x){ return x && typeof x.h === "string" && !!x.h; }) : []; }   /* ⭐ v6.38.0 · forsøgene siden sidste kvittering */
+function boksForsoegNoter(s, b){ var f = boksForsoeg().concat([{ s: s, h: boksHale(b) }]); if (f.length > 300) f = [f[0]].concat(f.slice(-299));
+  try { localStorage.setItem("tp-boks-forsoeg", JSON.stringify(f)); } catch (_e) {} }   /* ⭐ v6.38.0 · højst 300 — det ældste skubbes aldrig ud */
+function boksForsoegRyd(v){ if (boksVersion() === v) { try { localStorage.removeItem("tp-boks-forsoeg"); } catch (_e) {} } }   /* ⭐ v6.38.0 · først når nummeret er læst tilbage */
+function boksUroert(){ var st = boksStempler(); return !st.lokal || boksSammeTid(st.lokal, st.sendt); }   /* ⭐ v6.38.0 · telefonen har intet ændret siden sidste synk (et stempel BAG boks-sendt er også en ændring) */
+function boksNyKodeNu(){ return typeof S.boksNyKode === "number" && Math.abs(Date.now() - S.boksNyKode) < 600000; }   /* ⭐ v6.38.0 · «Nyt kodeord» på DENNE telefon inden for de sidste 10 minutter */
+function boksSammeTid(a, b){ var x = Date.parse(String(a || "")), y = Date.parse(String(b || "")); return !isNaN(x) && x === y; }   /* ⭐ v6.38.0 · stempler sammenlignes som tidspunkter, aldrig som tekst */
+function boksEgen(boks){ var h = boksHale(boks); return !!h && (h === lager.hent("boks-hale", "") || boksForsoeg().some(function(f){ return f.h === h; })); }   /* ⭐ v6.38.0 · kontoens boks ER telefonens egen — afgjort på indholdet */
+function boksVarGemt(boks){ var h = boksHale(boks), lok = lager.hent("boks-lokal", ""); return !!h && boksForsoeg().some(function(f){ return f.h === h && boksSammeTid(f.s, lok); }); }   /* ⭐ v6.38.0 · kontoens boks er det forsøg, telefonen står på nu */
+function boksIgen(){ if (Math.abs(Date.now() - _boksRundeTid) > 60000) _boksRunde = 0; _boksRundeTid = Date.now();
+  if (++_boksRunde <= 4) return true; _boksRunde = 0; S.boksStatus = { fejl: "Skyen afviste boksen" + "." }; return false; }   /* ⭐ v6.38.0 · aldrig i ring: højst fire sendinger i træk, appen selv starter (en ny runde efter et minut) */
+function boksProevSkriv(t){ var ok = true;   /* ⭐ v6.38.0 · prøveskrivning: er der plads til hele boksen, før noget lægges ind? */
+  try { BOKS_TING.forEach(function(n){ if (t[n] !== null && t[n] !== undefined) localStorage.setItem("tp-proev-" + n, JSON.stringify(t[n])); }); } catch (_e) { ok = false; }
+  finally { BOKS_TING.forEach(function(n){ try { localStorage.removeItem("tp-proev-" + n); } catch (_e) {} }); }
+  return ok; }
+function boksLagtInd(t){ var mig = !Array.isArray(t.grupper); try { return BOKS_TING.every(function(n){ if (mig && (n === "grupper" || n === "truppen")) return true;   /* migrerGrupper former en boks uden grupper om — det er ikke en fejl */
+  var v = localStorage.getItem("tp-" + n); return (t[n] === null || t[n] === undefined) ? v === null : v === JSON.stringify(t[n]); }); } catch (_e) { return false; } }   /* ⭐ v6.38.0 · indlægningen læst tilbage */
+function boksIndHel(t, r){   /* ⭐ v6.38.0 · boksLaegInd (urørt) mellem en prøveskrivning og en tilbagelæsning */
+  if (!boksProevSkriv(t)) { S.boksStatus = { fejl: "Skyen kunne ikke hentes." }; return false; }   /* fuldt lager: intet lægges ind, lageret står urørt */
+  boksLaegInd(t, new Date(Date.parse(String(r.stempel))).toISOString());
+  if (boksLagtInd(t)) { boksVersionSaet(r.version); boksHaleSaet(r.boks); return true; }
+  try { localStorage.removeItem("tp-boks-version"); localStorage.removeItem("tp-boks-sendt"); localStorage.removeItem("tp-boks-hale"); } catch (_e) {}   /* selen: næste hentning giver valget */
+  S.boksStatus = { fejl: "Skyen kunne ikke hentes." }; return false;
+}
+async function boksSend(overskriv){   /* ⭐ v6.38.0 · overskriv: valgets udgavenummer — trænerens «Brug denne telefons» */
   if (_boksSender) return;
+  if (typeof overskriv !== "number" && typeof S.boksOverskriv === "number") overskriv = S.boksOverskriv;   /* ⭐ v6.38.0 · valget uden stempel (handlingen boks-send) */
+  S.boksOverskriv = undefined;   /* ⭐ v6.38.0 · altid, også når den ikke bruges */
+  if (_boksHenter) { S.boksOverskriv = overskriv; clearTimeout(_boksUr); _boksUr = setTimeout(function(){ boksSend(); }, 700); return; }   /* ⭐ v6.38.0 · aldrig en sending, mens en hentning er i luften — trænerens nummer venter i S */
+  if (S.boksMotorGammel) return;   /* ⭐ v6.38.0 · kontoen kender ikke udgavenumre: intet sendes */
   if (!lager.hent("boksnoegle", "") || !lager.hent("klubkode", "")) return;
   var st = boksStempler(); if (!st.lokal) return;
+  var basis = (typeof overskriv === "number") ? overskriv : boksVersion();   /* ⭐ v6.38.0 · udgaven, telefonens data bygger på */
+  if (basis === null || !S.boksMotorNy) return boksHent(false, false, true);   /* ⭐ v6.38.0 · udgaven er ikke kendt, eller motoren har ikke vist et nummer endnu: hentningen afgør */
+  if (!boksUsendt() && typeof overskriv !== "number") return boksHent(false, false, true);   /* ⭐ v6.38.0 · intet usendt: hentningen afgør, om telefonen er i sync — intet stempel flyttes */
   _boksSender = true; S.boksStatus = { sender: true }; try { render(); } catch (_e) {}
   try {
     var laast = await boksLaas(boksTilstand());
     if (!laast) { _boksSender = false; return; }
-    var r = await kontoKald("boks-gem", { boks: laast, stempel: st.lokal });
+    boksForsoegNoter(st.lokal, laast);   /* ⭐ v6.38.0 · forsøget huskes FØR kaldet — et tabt svar kan kendes igen på indholdet */
+    var r = await kontoKald("boks-gem", { boks: laast, stempel: st.lokal, basis: basis });   /* ⭐ v6.38.0 · + basis */
     _boksSender = false;
-    if (r && !r.fejl && r.gemt) {
-      lager.gem("boks-sendt", st.lokal); S.boksStatus = { ok: true, tid: st.lokal, bytes: r.bytes || laast.length };
+    if (r && !r.fejl && r.gemt && typeof r.version === "number") {   /* ⭐ v6.38.0 · kvitteringen bærer det nye nummer */
+      _boksRunde = 0; S.boksNyKode = false; boksVersionSaet(r.version); boksHaleSaet(laast);   /* ⭐ v6.38.0 */
+      lager.gem("boks-sendt", st.lokal); boksForsoegRyd(r.version); S.boksStatus = { ok: true, tid: st.lokal, bytes: r.bytes || laast.length };
       try { spejlVedligehold(); } catch (_e) {}   /* v6.14.0 · et nyt kodeord → konvolutten pakkes ind igen */
+    } else if (r && !r.fejl && r.gemt) {   /* ⭐ v6.38.0 · «gemt» uden nummer: en gammel motor — boks-sendt sættes ikke, og der sendes ikke mere */
+      S.boksMotorGammel = true; S.boksStatus = { fejl: "Skyen afviste boksen" + "." };
+    } else if (r && r.fejl === "foraeldet") {   /* ⭐ v6.38.0 · en anden enhed har gemt imellem — eller kontoens boks er telefonens egen */
+      if (r.version === 0) { boksVersionSaet(0); S.boksStatus = null; if (boksIgen()) boksRoert(); }   /* ⭐ v6.38.0 · kontoen har ingen boks: send som ny */
+      else if (typeof r.version === "number" && boksEgen(r.boks)) {   /* ⭐ v6.38.0 · kontoens boks er telefonens egen (et tabt svar, et gammelt nummer) */
+        var varGemt = boksVarGemt(r.boks); boksVersionSaet(r.version); boksHaleSaet(r.boks);
+        if (varGemt) { _boksRunde = 0; var lok2 = lager.hent("boks-lokal", ""); lager.gem("boks-sendt", lok2); boksForsoegRyd(r.version);
+        S.boksStatus = { ok: true, tid: lok2, bytes: r.bytes || laast.length }; try { spejlVedligehold(); } catch (_e) {} }   /* ⭐ v6.38.0 · det VAR gemt */
+        else if (boksIgen()) { S.boksStatus = null; clearTimeout(_boksUr); await boksSend(r.version); return; }   /* ⭐ v6.38.0 · telefonen er gået videre: send igen på det nye nummer — intet valg */
+      } else {
+        var tAab = (!boksNyKodeNu() && r.boks) ? await boksAab(r.boks) : null;   /* ⭐ v6.38.0 · kan telefonen åbne kontoens boks? */
+        if (!boksNyKodeNu() && r.boks && (!tAab || tAab.format !== "SAI-TRAENER-BOKS")) S.boksStatus = { fejl: "Boksen i skyen kunne ikke l\u00e5ses op med dit kodeord. Er kodeordet skiftet, s\u00e5 log ud og ind igen.", laas: String(r.boks).indexOf("v1t.") === 0 };   /* ⭐ v6.38.0 · intet valg over en boks, intet kodeord her åbner */
+        else S.boksStatus = { konflikt: true, skyen: r.stempel || null, version: typeof r.version === "number" ? r.version : undefined };   /* ⭐ v6.38.0 · valget, med kontoens nummer */
+      }
     } else if (r && r.fejl === "nyere-i-skyen") {
       S.boksStatus = { konflikt: true, skyen: r.stempel || null };
     } else if (r && r.fejl === "ingen-konto") {
@@ -605,27 +663,56 @@ function boksLaegInd(t, stempel){
     if (d2 && S.evalueringer[navn] && S.evalueringer[navn].tekst) { d2.evalSendt = S.evalueringer[navn].tekst; d2.evalNy = true; } });
 }
 // tving=true: skyen lægges ind uanset (trænerens eget valg på skærmen)
-async function boksHent(tving){
+// ⭐ v6.38.0 · frem: appen kom frem (stille, uden ny tegning, når intet sker) · fraSend: boksSend kendte ikke udgaven
+async function boksHent(tving, frem, fraSend){
   if (!lager.hent("boksnoegle", "") || !lager.hent("klubkode", "")) return;
-  var r = await kontoKald("boks-hent", {});
-  if (!r || r.fejl) { if (tving) { S.boksStatus = { fejl: r && r.fejl === "netvaerk" ? "Ingen forbindelse \u2014 pr\u00f8v igen." : "Skyen kunne ikke hentes." }; try { render(); } catch (_e) {} } return; }
-  if (!r.boks) { if (tving) { S.boksStatus = { fejl: "Der ligger ingen boks i skyen endnu." }; try { render(); } catch (_e) {} } else if (boksUsendt() || lager.hent("boks-lokal", "") || (S.truppen && S.truppen.length)) { boksRoert(); } return; }
-  var t = await boksAab(r.boks);
-  if (!t || t.format !== "SAI-TRAENER-BOKS") { S.boksStatus = { fejl: "Boksen i skyen kunne ikke l\u00e5ses op med dit kodeord. Er kodeordet skiftet, s\u00e5 log ud og ind igen." }; try { render(); } catch (_e) {} return; }
-  var st = boksStempler();
-  var skyNyere = !st.sendt || Date.parse(String(r.stempel)) > Date.parse(st.sendt);
-  // en telefon med en trup, men uden stempler (fra før v5.1.0), får ALDRIG skyen lagt ind af sig selv
-  var lokalUkendt = !st.lokal && !st.sendt && S.truppen && S.truppen.length;
-  if (tving || (skyNyere && !boksUsendt() && !lokalUkendt)) {
-    boksLaegInd(t, new Date(Date.parse(String(r.stempel))).toISOString());
-    S.boksStatus = { hentet: true, tid: r.stempel };
-    try { render(); } catch (_e) {}
-  } else if (skyNyere && (boksUsendt() || lokalUkendt)) {
-    S.boksStatus = { konflikt: true, skyen: r.stempel }; try { render(); } catch (_e) {}
-  } else if (boksUsendt()) {
-    boksRoert();
+  if (_boksHenter || _boksSender) {   /* ⭐ v6.38.0 · ÉN AD GANGEN: fremkomsten giver op, de andre venter */
+    if (frem) return;
+    for (var _v = 0; _v < 4 && (_boksHenter || _boksSender); _v++) await kontoVent(function(){ return !_boksHenter && !_boksSender; }, 60);
+    if (_boksHenter || _boksSender) { if (tving) { S.boksStatus = { fejl: "Skyen kunne ikke hentes." }; try { render(); } catch (_e) {} } return; }
   }
-  try { klubTrupHent(); } catch (_e) {}   /* ⭐ v6.26.0 · klubbens trup lægges oven på boksens — klubbens stand vinder */
+  _boksHenter = true;   /* ⭐ v6.38.0 · i samme synkrone stykke som tjekket */
+  var r = null, efter = false;
+  try {
+    r = await kontoKald("boks-hent", {});
+    if (r && typeof r === "object" && !r.fejl && typeof r.version !== "number" && !("boks" in r)) r = { fejl: "netvaerk" };   /* ⭐ v6.38.0 · et svar uden boks-felt er et netsvigt — kun en gammel motor svarer med boks og uden nummer */
+    if (!r || r.fejl) {
+      if (frem) _boksFremSidst = 0;   /* ⭐ v6.38.0 · næste fremkomst prøver igen */
+      if (fraSend) { S.boksStatus = { fejl: (r && r.fejl === "ingen-konto") ? "Skyen kender ikke kontoen \u2014 log ud og ind igen." : (r && r.fejl === "netvaerk") ? "Ingen forbindelse \u2014 sendes igen ved n\u00e6ste \u00e6ndring." : ("Skyen afviste boksen" + (r && r.fejl ? ": " + fejlOrd(r.fejl) : ".")) }; try { render(); } catch (_e) {} }   /* ⭐ v6.38.0 · som en fejlet sending */
+      if (tving) { S.boksStatus = { fejl: r && r.fejl === "netvaerk" ? "Ingen forbindelse \u2014 pr\u00f8v igen." : "Skyen kunne ikke hentes." }; try { render(); } catch (_e) {} }
+      return; }
+    if (typeof r.version !== "number") { S.boksMotorGammel = true; if (tving) { S.boksStatus = { fejl: "Skyen kunne ikke hentes." }; try { render(); } catch (_e) {} } return; }   /* ⭐ v6.38.0 · en motor uden udgavenumre: intet lægges ind, intet sendes */
+    if (!r.boks) { boksVersionSaet(0);   /* ⭐ v6.38.0 · kontoen har ingen boks */
+      if (tving) { S.boksStatus = { fejl: "Der ligger ingen boks i skyen endnu." }; try { render(); } catch (_e) {} } else if (boksUsendt() || lager.hent("boks-lokal", "") || (S.truppen && S.truppen.length)) { boksRoert(); } return; }
+    var t = await boksAab(r.boks);
+    if (!t || t.format !== "SAI-TRAENER-BOKS") {
+      if (!tving && boksNyKodeNu() && (fraSend || boksUsendt())) S.boksStatus = { konflikt: true, skyen: r.stempel, version: r.version };   /* ⭐ v6.38.0 · lige efter «Nyt kodeord» på denne telefon: valget er vejen ud */
+      else S.boksStatus = { fejl: "Boksen i skyen kunne ikke l\u00e5ses op med dit kodeord. Er kodeordet skiftet, s\u00e5 log ud og ind igen.", laas: String(r.boks).indexOf("v1t.") === 0 };
+      try { render(); } catch (_e) {} return; }
+    // ⭐ v6.38.0 · herfra ÉT synkront stykke — intet await. boksUsendt() læses EFTER sidste await: en ændring, mens svaret var på vej, lægges aldrig under
+    var st = boksStempler(), kendt = boksVersion(), lagtInd = false, iSync = false;
+    if (tving) {   /* «Brug kontoens» — trænerens eget ja */
+      lagtInd = boksIndHel(t, r); if (lagtInd) S.boksStatus = { hentet: true, tid: r.stempel }; try { render(); } catch (_e) {}
+    } else if (kendt === r.version) {   /* telefonen bygger på kontoens udgave: intet lægges ind */
+      efter = boksUsendt(); iSync = true;
+    } else if (boksEgen(r.boks)) {   /* kontoens boks er telefonens egen — kendt på indholdet (et tabt svar, et nummer, der ikke blev gemt) */
+      var varGemt = boksVarGemt(r.boks); boksVersionSaet(r.version); boksHaleSaet(r.boks);
+      if (varGemt) { lager.gem("boks-sendt", st.lokal); boksForsoegRyd(r.version);
+        if ((S.boksStatus || {}).fejl) { S.boksStatus = { ok: true, tid: st.lokal, bytes: r.bytes }; try { render(); } catch (_e) {} } }   /* det VAR gemt — en gammel fejl står ikke tilbage */
+      efter = boksUsendt(); iSync = true;
+    } else if (kendt === null && !lager.hent("boks-hale", "") && boksSammeTid(r.stempel, st.sendt)) {   /* en telefon fra 6.37.2, kontoen uændret: nummer og hale overtages, intet lægges ind — ÉN gang afgør stemplet */
+      boksVersionSaet(r.version); boksHaleSaet(r.boks); efter = !!st.lokal && !boksSammeTid(st.lokal, st.sendt); iSync = true;
+    } else {   /* kontoen er ændret af en anden enhed, eller telefonen har aldrig synket */
+      // en telefon med en trup, men uden stempler (fra før v5.1.0), får ALDRIG skyen lagt ind af sig selv
+      var lokalUkendt = !st.lokal && !st.sendt && S.truppen && S.truppen.length;
+      if (boksUroert() && !lokalUkendt) { lagtInd = boksIndHel(t, r); if (lagtInd) S.boksStatus = { hentet: true, tid: r.stempel }; }
+      else S.boksStatus = { konflikt: true, skyen: r.stempel, version: r.version };
+      try { render(); } catch (_e) {}
+    }
+    if (iSync && fraSend && !efter) { S.boksStatus = { ok: true, tid: st.sendt || st.lokal, bytes: r.bytes }; try { render(); } catch (_e) {} }   /* ⭐ v6.38.0 · samme udgave, intet usendt: det ER gemt — en gammel fejl står ikke tilbage */
+    if (!frem || lagtInd) { try { klubTrupHent(); } catch (_e) {} }   /* ⭐ v6.26.0 · klubbens trup lægges oven på boksens — klubbens stand vinder · ⭐ v6.38.0 · ved fremkomst kun efter en indlægning */
+  } finally { _boksHenter = false; }
+  if (efter) { if (!fraSend) boksRoert(); else { if (!boksUsendt()) boksStempelFrem(); if (boksIgen()) { clearTimeout(_boksUr); await boksSend(r.version); } else { try { render(); } catch (_e) {} } } }   /* ⭐ v6.38.0 · usendt → send (efter at hentningen er slået fra) */
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -815,13 +902,15 @@ async function kontoKald(handling, krop, noegle) {
   const h = { "content-type": "application/json" };
   const kn = noegle !== undefined ? noegle : lager.hent("klubkode", "");
   if (kn) h["x-klub-noegle"] = kn;
-  const st = new AbortController(); const ur = setTimeout(() => st.abort(), 20000);
+  const st = new AbortController(); const ur = setTimeout(() => st.abort(), (handling === "boks-hent" || handling === "boks-gem") ? 60000 : 20000);   /* ⭐ v6.38.0 · en boks på op til 400 KB får 60 s — også kroppen */
   try {
     const r = await fetch(KONTO_URL, { method: "POST", headers: h,
       body: JSON.stringify({ handling, ...krop }), signal: st.signal });
-    clearTimeout(ur);
-    const d = await r.json().catch(() => ({}));
-    return r.ok ? d : { fejl: d.kode || "netvaerk", status: r.status, t: d.fejl };
+    const d = await r.json().catch(() => null);
+    clearTimeout(ur);   /* ⭐ v6.38.0 · fristen på 20 s dækker også kroppen */
+    if (d === null) return { fejl: "netvaerk", status: r.status };   /* ⭐ v6.38.0 · en krop, der ikke kan læses (afbrudt, gået i stå), er et netsvigt */
+    if ((handling === "boks-hent" || handling === "boks-gem") && d && typeof d.version === "number") S.boksMotorNy = true;   /* ⭐ v6.38.0 · motoren har vist et udgavenummer i denne sidelevetid */
+    return r.ok ? d : { fejl: d.kode || "netvaerk", status: r.status, t: d.fejl, version: d.version, stempel: d.stempel, boks: d.boks };   /* ⭐ v6.38.0 · 409 «foraeldet» bærer kontoens nummer, stempel og boks */
   } catch (e) { clearTimeout(ur); return { fejl: "netvaerk" }; }
 }
 
@@ -884,6 +973,7 @@ function ryddKlubben(){
   KLUB_TING.forEach(function(n){ try { localStorage.removeItem("tp-" + n); } catch(_e){} });
   try { localStorage.removeItem("tp-fpvent"); } catch (_e) {}   /* ⭐ v6.24.4 · Codes Q5 */
   try { localStorage.removeItem("tp-analyse-oversat"); } catch (_e) {}   /* ⭐ v6.31.1 · oversættelserne hører til kontoen og klubben */
+  try { localStorage.removeItem("tp-boks-version"); localStorage.removeItem("tp-boks-forsoeg"); localStorage.removeItem("tp-boks-hale"); } catch (_e) {}   /* ⭐ v6.38.0 · udgaven, forsøgene og halen hører til klubbens boks */
   Object.keys(S.fpIgang || {}).forEach(function(n2){ if (S.fpIgang[n2]) S.fpIgang[n2].igen = false; }); S.fpBesked = null;   /* ⭐ v6.25.1 · Codes Z7 + Z19 */
   S.truppen = []; S.grupper = []; S.vurderinger = []; S.fokuspunkter = {}; S.evalueringer = {};
   S.ugefokus = {}; S.stigeHold = []; S.noegler = {}; S.minRolle = null;
@@ -1392,7 +1482,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.37.2 \u00b7 11. december 2026";
+const VERSION = "v6.38.0 \u00b7 13. december 2026";
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -3191,6 +3281,7 @@ function skiftKlubKort(k){
 function boksPortLukket(){
   var k = S.konto || lager.hent("konto", null);
   if (S.boksPortVis && k && k.brugernavn && lager.hent("klubkode", "")) return true;   // «🔑 Skift kodeord» fra kortet
+  if ((S.boksStatus || {}).laas && k && k.brugernavn && lager.hent("klubkode", "")) return true;   /* ⭐ v6.38.0 · kodeordet er skiftet på en anden enhed: tast det nuværende */
   return !!(k && k.brugernavn && lager.hent("klubkode", "") && !lager.hent("boksnoegle", ""));
 }
 function boksTid(iso){ try { var d = new Date(iso); if (isNaN(d)) return ""; return d.getDate() + "/" + (d.getMonth()+1) + " " + String(d.getHours()).padStart(2,"0") + "." + String(d.getMinutes()).padStart(2,"0"); } catch (_e) { return ""; } }
@@ -3715,7 +3806,7 @@ function coachRuteFraAdresse(){   /* ⭐ v6.24.2 · en kendt rute ryddes altid a
   if (!coachRuteGaa(h) && h.indexOf("#aftale") >= 0) S.ventRute = "#aftale";   /* ⭐ v6.24.3 · rollen kan være på vej fra min-status */
   try { history.replaceState(null, "", location.pathname + location.search); } catch (_e) {}
 }
-setInterval(function(){ try { fpSendIgen(); } catch (_e) {} }, 65000);   /* ⭐ v6.24.3 · Codes N4: køen prøves igen af sig selv */
+setInterval(function(){ try { fpSendIgen(); } catch (_e) {} try { if (boksUsendt()) boksFrem(); } catch (_e) {} }, 65000);   /* ⭐ v6.24.3 · Codes N4: køen prøves igen af sig selv · ⭐ v6.38.0 · også et boks-forsøg, der ikke nåede frem */
 document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") { try { spejlSkaermeForlad(); } catch (_e) {} } });   /* ⭐ v6.30.0 */
 window.addEventListener("pagehide", function(){ try { spejlSkaermeForlad(); } catch (_e) {} });   /* ⭐ v6.30.0 */
 document.addEventListener("visibilitychange", function(){   /* ⭐ v6.24.2 · R2: appen, der kommer frem igen timer senere, spørger igen (højst hvert minut) */
@@ -3723,6 +3814,18 @@ document.addEventListener("visibilitychange", function(){   /* ⭐ v6.24.2 · R2
   try { nuHent(false); } catch (_e) {}
   if (S.tab === "overblik" && Date.now() - (S.kladdeSidst || 0) >= 60000) { S.kladdeSidst = Date.now(); try { prgHent("kladde"); } catch (_e) {} }   /* ⭐ v6.24.3 · Codes N11 */
 });
+/* ⭐⭐⭐ v6.38.0 · FREMKOMST — kontoens udgave hentes, når appen kommer frem eller får net (højst hvert minut). Er den ny, og har telefonen
+   intet usendt, lægges den ind i stilhed; er den den samme, sker intet (ingen ny tegning). Et åbent valg venter på trænerens tryk */
+var _boksFremSidst = 0;
+function boksFrem(){
+  if (!lager.hent("klubkode", "") || !lager.hent("boksnoegle", "")) return;
+  if (S.boksMotorGammel || _boksSender || (S.boksStatus || {}).konflikt) return;
+  if (Math.abs(Date.now() - _boksFremSidst) < 60000) return;
+  _boksFremSidst = Date.now(); boksHent(false, true).catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") boksFrem(); });   /* ⭐ v6.38.0 */
+window.addEventListener("focus", function(){ boksFrem(); });   /* ⭐ v6.38.0 */
+window.addEventListener("online", function(){ boksFrem(); });   /* ⭐ v6.38.0 */
 async function laesKald(krop) {   /* ⭐ v6.23.0 · samme dør som traening (trænernøglen) — et stort ark kan tage op til et minut */
   const kn = lager.hent("klubkode", "");
   if (!kn) return { fejl: "mangler-klubkode" };
@@ -6529,7 +6632,7 @@ function kontoNyest(hvem){ var bs = S.boksStatus || {}, lok = lager.hent("boks-l
 /* ⭐ v6.37.1 · tager kontoen imod «Brug denne telefons»? Kontoens egen regel (traener-konto v9: afvis, når kontoens stempel er NYERE end
    det sendte), gjort på telefonen med de to stempler, den har: kontoens fra advarslen (boks-hent) og telefonens eget (boks-lokal), som
    boksSend sender. null = en af tiderne kan ikke læses — så siges intet om udfaldet */
-function kontoTagerImod(){ var bs = S.boksStatus || {}, lok = lager.hent("boks-lokal", ""); if (!kontoTid(bs.skyen) || !kontoTid(lok)) return null; return !(Date.parse(String(bs.skyen)) > Date.parse(lok)); }
+function kontoTagerImod(){ var bs = S.boksStatus || {}, lok = lager.hent("boks-lokal", ""); if (!kontoTid(bs.skyen) || !kontoTid(lok)) return null; if (bs.konflikt && typeof bs.version === "number") return true; return !(Date.parse(String(bs.skyen)) > Date.parse(lok)); }   /* ⭐ v6.38.0 · valget med et udgavenummer: kontoen tager imod på nummeret, ikke på uret */
 function kontoAdvarsel(){   /* kontoens kopi kræver en hånd: ÉN gylden linje i stedet for linjen, der siger hvem, og valgene som første række
         i samme gitter — de samme handlinger som i v6.36.0 (boks-hent · boks-send) og de samme betingelser (kontoGemStatus) */
   var bs = S.boksStatus || {}, tid = bs.konflikt ? kontoTid(bs.skyen) : "", tidL = bs.konflikt ? kontoTid(lager.hent("boks-lokal", "")) : "";   /* ⭐ v6.37.1 · også telefonens tid */
@@ -7956,24 +8059,26 @@ document.addEventListener("click", function(e){
   // ══ v5.1.0 · SKYEN ═══════════════════════════════════════════════════
   else if (act==="boks-taend"){
     if (S.boksTaender) return;
+    var _lp = !!(S.boksStatus || {}).laas, _bnFoer = !!lager.hent("boksnoegle", "");   /* ⭐ v6.38.0 · porten for en låst boks · havde telefonen en nøgle i forvejen? */
     var _bk = String(S.boksKode || ""); var _kt = S.konto || lager.hent("konto", null);
-    if (!_bk || !_kt || !_kt.brugernavn) { S.boksStatus = { fejl: "Skriv dit kodeord." }; render(); return; }
-    S.boksTaender = true; S.boksStatus = null; render();
+    if (!_bk || !_kt || !_kt.brugernavn) { S.boksStatus = { fejl: "Skriv dit kodeord.", laas: _lp }; render(); return; }   /* ⭐ v6.38.0 · porten bliver stående */
+    S.boksTaender = true; S.boksStatus = _lp ? { laas: true } : null; render();   /* ⭐ v6.38.0 */
     // kodeordet bevises hos serveren (login), FØR nøglen udledes — et forkert
     // kodeord ville ellers låse en boks, ingen kan åbne
     kontoKald("login", { navn: _kt.brugernavn, kode: _bk }, "").then(function(r){
-      if (!r || r.fejl) { S.boksTaender = false; S.boksStatus = { fejl: boksFejlTekst(r, true) }; render(); return; }   /* v6.9.0 · hvert udfald sin sætning */
+      if (!r || r.fejl) { S.boksTaender = false; S.boksStatus = { fejl: boksFejlTekst(r, true), laas: _lp }; render(); return; }   /* v6.9.0 · hvert udfald sin sætning · ⭐ v6.38.0 · porten bliver stående */
       return boksNoegleUdled(_kt.brugernavn, _bk).then(function(bn){
         lager.gem("boksnoegle", bn); S.boksKode = ""; S.boksTaender = false; S.boksStatus = null;
-        if (lager.hent("boks-lokal", "")) boksRoert(); else if (S.truppen && S.truppen.length) boksRoert();
+        if (!_bnFoer) { if (lager.hent("boks-lokal", "")) boksRoert(); else if (S.truppen && S.truppen.length) boksRoert(); }   /* ⭐ v6.38.0 · en telefon med nøgle bliver ikke «ændret» af et login — hentningen afgør */
         render(); return boksHent(false);
       });
-    }).catch(function(){ S.boksTaender = false; S.boksStatus = { fejl: "Ingen forbindelse \u2014 pr\u00f8v igen." }; render(); }); }
+    }).catch(function(){ S.boksTaender = false; S.boksStatus = { fejl: "Ingen forbindelse \u2014 pr\u00f8v igen.", laas: _lp }; render(); }); }
   else if (act==="boks-glemt" || act==="boks-skift"){   /* v6.9.0 · den gamle boks siges FØR trykket */
-    if (act==="boks-skift") S.boksPortVis = true;
+    S.boksLaasFoer = (S.boksStatus || {}).laas ? S.boksStatus : null;   /* ⭐ v6.38.0 · fra låse-porten: porten bliver stående med formularen */
+    if (act==="boks-skift" || S.boksLaasFoer) S.boksPortVis = true;
     S.boksGlemt = true; S.boksStatus = null; S.boksGammel = null; render();
-    kontoKald("boks-hent", {}).then(function(r){ S.boksGammel = (r && !r.fejl && r.boks) ? (r.stempel || null) : null; render(); }).catch(function(){}); }
-  else if (act==="boks-glemt-luk"){ S.boksGlemt = false; S.boksPortVis = false; S.boksStatus = null; S.boksNy = ""; S.boksNy2 = ""; render(); }
+    S.boksGammelV = null; kontoKald("boks-hent", {}).then(function(r){ S.boksGammel = (r && !r.fejl && r.boks) ? (r.stempel || null) : null; S.boksGammelV = (r && !r.fejl && typeof r.version === "number") ? r.version : null; render(); }).catch(function(){}); }   /* ⭐ v6.38.0 · + nummeret på den boks, træneren ser erstattes */
+  else if (act==="boks-glemt-luk"){ S.boksGlemt = false; S.boksPortVis = false; S.boksStatus = S.boksLaasFoer || null; S.boksLaasFoer = null; S.boksNy = ""; S.boksNy2 = ""; render(); }   /* ⭐ v6.38.0 · tilbage til låse-porten, når den kom derfra */
   else if (act==="boks-nykode"){
     if (S.boksTaender) return;
     var _kt2 = S.konto || lager.hent("konto", null), _n1 = String(S.boksNy || ""), _n2 = String(S.boksNy2 || "");
@@ -7982,16 +8087,18 @@ document.addEventListener("click", function(e){
     if (_n1 !== _n2) { S.boksStatus = { fejl: "De to kodeord er ikke ens." }; render(); return; }
     S.boksTaender = true; S.boksStatus = null; render();
     kontoKald("ny-kode", { brugernavn: _kt2.brugernavn, ny: _n1 }).then(function(r){
-      if (!r || r.fejl) { S.boksTaender = false; S.boksStatus = { fejl: boksFejlTekst(r, false) }; render(); return; }
+      if (!r || (r.fejl && !(r.fejl === "netvaerk" && r.status >= 200 && r.status < 300))) { S.boksTaender = false; S.boksStatus = { fejl: boksFejlTekst(r, false) }; render(); return; }   /* ⭐ v6.38.0 · 2xx med en krop, der ikke kunne læses: kodeordet ER skiftet (som i 6.37.2) */
       return boksNoegleUdled(_kt2.brugernavn, _n1).then(function(bn){
         lager.gem("boksnoegle", bn);
         S.boksNy = ""; S.boksNy2 = ""; S.boksGlemt = false; S.boksGammel = null; S.boksTaender = false; S.boksPortVis = false;
         // telefonen ER nu backuppen — et nyt stempel, så den gamle (som intet kodeord længere åbner) skrives over
+        if (typeof S.boksGammelV === "number") boksVersionSaet(S.boksGammelV); S.boksGammelV = null; S.boksNyKode = Date.now();   /* ⭐ v6.38.0 · sendes på nummeret fra trinnet — har en anden enhed gemt siden, giver det valget · det nye kodeord må sende over en boks, det ikke kan åbne */
         clearTimeout(_boksUr); boksRoert();
         S.boksStatus = { ny: true }; render();
       });
     }).catch(function(){ S.boksTaender = false; S.boksStatus = { fejl: "Ingen forbindelse — prøv igen." }; render(); }); }
-  else if (act==="boks-send"){ if (!lager.hent("boks-lokal", "")) boksRoert(); else { clearTimeout(_boksUr); S.boksStatus = null; boksSend(); } }
+  else if (act==="boks-send"){ var ov = (S.boksStatus && S.boksStatus.konflikt && typeof S.boksStatus.version === "number") ? S.boksStatus.version : undefined;   /* ⭐ v6.38.0 · valgets nummer læses FØR status ryddes */
+    if (!lager.hent("boks-lokal", "")) { S.boksOverskriv = ov; boksRoert(); } else { clearTimeout(_boksUr); S.boksStatus = null; boksSend(ov); } }   /* ⭐ v6.38.0 · sendes på nummeret */
   else if (act==="boks-hent"){ S.boksStatus = null; render(); boksHent(true); }
   else if (act==="noegle-aabn"){ S.noegleFor = (S.noegleFor===v?null:v); S.noegleUdkast = (S.noegler||{})[v]||""; render(); }
   else if (act==="noegle-gem"){
@@ -8823,7 +8930,7 @@ window.__oskarInit = function(){
   //   en spærring sker, mens telefonen ligger i lommen. Svaret er det
   //   eneste, der lukker ned — udebliver det, sker der intet.
   setTimeout(function(){ try { tjekAdgang(); } catch (e) {} }, 900);
-  setTimeout(function(){ try { boksHent(false); } catch (e) {} }, 1500);   // v5.1.0 · skyen
+  setTimeout(function(){ try { _boksFremSidst = Date.now(); boksHent(false); } catch (e) {} }, 1500);   // v5.1.0 · skyen · ⭐ v6.38.0 · fremkomsten regnes herfra
   setTimeout(function(){ try { if (!S.klubTrupHentet) klubTrupHent(); } catch (e) {} }, 3500);   /* ⭐ v6.26.0 · klubbens trup — reserven, når boksen ikke hentes */
   try { coachRuteFraAdresse(); } catch (_e) {}   /* ⭐ v6.24.0 · #goer-nu / #aftale fra en notifikation */
   render();

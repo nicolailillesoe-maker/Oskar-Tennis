@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.22.0
+Passer til: StreakTennis v5.23.0
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -95,6 +95,9 @@ Du kan slå **Del kampen live** til, før du trykker Start kamp. Eller under kam
 
 ### Sådan stopper du delingen
 Tryk **Stop**. Så holder koden op med at virke.
+
+### Kortet under kampen
+Mens du deler en kamp live, viser **Mit kort** stillingen og to valg: **Kampen** viser QR-koden til kampen, og **Venner** viser QR-koden til dit venne-link. Tryk **Stop deling**, og ingen ser med.
 
 ### Én kamp ad gangen
 Der kan kun være én kamp live på en spiller. Starter du en ny, stopper den anden.
@@ -211,6 +214,9 @@ Et rum er en flok venner samme sted. Under **RUM** trykker du **Lav et rum**, gi
 
 ### Sådan får en ven appen
 Tryk **Del StreakTennis** i Streak Zone.
+
+### Dit kort
+Øverst til højre i **Streak Zone** står knappen **Mit kort**. Den viser dit navn, din streak og en QR-kode. Den, der scanner koden, kan bede om at blive din ven — du siger selv ja til hver ven. Tryk **Del** for at sende linket.
 
 ---
 

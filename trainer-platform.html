@@ -193,6 +193,18 @@ textarea{width:100%;background:var(--dyb);border:1px solid var(--kant);border-ra
 .dev-kant{border:1px solid var(--kant) !important;background:var(--kort) !important;backdrop-filter:blur(8px)}
 .dev-kant-staal{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .dev-kant-roed{box-shadow:inset 0 0 0 1px rgba(210,72,78,.4),inset 0 22px 44px -30px rgba(210,72,78,.5)}
+/* ⭐ v6.40.0 · SLET MIN KONTO — det, der slettes nu, og det, der bliver: små fliser i to kolonner. De er ikke knapper; de siger, hvad der sker */
+.slet-liste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.slet-liste>div{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 10px;border-radius:14px;border:1px solid var(--kant);background:var(--kort);font-size:12.5px;line-height:1.25;color:var(--kridt)}
+.slet-liste>div>span:first-child{font-size:17px;flex:none}
+.slet-liste.slettes>div{box-shadow:inset 0 0 0 1px rgba(210,72,78,.4)}
+.slet-liste.bliver>div{box-shadow:inset 0 0 0 1px rgba(34,153,90,.4)}
+.slet-valg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.slet-valg>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:7px 10px;border-radius:14px;border:1px solid var(--kant);background:var(--kort);color:var(--kridt);font-family:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.slet-valg>button b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slet-valg>button small{font-size:10.5px;color:var(--daempet)}
+.slet-valg>button.valgt{box-shadow:inset 0 0 0 1.5px rgba(240,207,97,.75),inset 0 22px 44px -30px rgba(240,207,97,.5)}
+.slet-valg>button.valgt small{color:var(--guld)}
 button.dev-hero.dev-kant{background:linear-gradient(160deg,#101E3A,#0C1526) padding-box,linear-gradient(135deg,#083EA7,#4B17B6 40%,#EF3E4A 75%,#FB9B2A) border-box !important;border:1.5px solid transparent !important;box-shadow:none;backdrop-filter:none}
 /* ⭐ v6.31.2 · UDSTIL i husets form: helten som link er grøn (programmet er på nettet), og knappen i helten er en pille */
 a.dev-hero.dev-kant{text-decoration:none;line-height:normal;background:linear-gradient(160deg,#0E2A22,#0C1526) padding-box,linear-gradient(135deg,#1C7A48,#4FD18B) border-box !important;border:1.5px solid transparent !important;box-shadow:none;backdrop-filter:none}
@@ -1300,8 +1312,12 @@ let S = {
   // v5.1.0 · boksen
   boksStatus: null, boksKode: "", boksTaender: false,
   boksGlemt: false, boksNy: "", boksNy2: "", boksGammel: null, boksPortVis: false,   /* v6.9.0 · glemt / skift kodeord */
+  slet: null, sletKode: "", kontoSlettet: false,   /* ⭐ v6.40.0 · Slet min konto — kodeordet står kun her, til trinnet er slut */
 };
 
+try { if (localStorage.getItem("tp-konto-slettet")) { localStorage.removeItem("tp-konto-slettet"); S.kontoSlettet = true; } } catch (_e) {}   /* ⭐ v6.40.0 · døren siger det én gang */
+try { if (localStorage.getItem("tp-slet-sendt") && S.konto) { S.slet = { trin: 1, rejse: false, igen: true, vis: false, henter: false, koe: false, fejl: null, info: null, valgt: "" };   /* ⭐ runde 3 · V2: et svar på slet-konto kom ikke — trinnet åbner med linjen */
+  S.tab = "indst"; S.indstVisning = "konto-slet"; } } catch (_e) {}
 // Traenerens eget navn overlever et reload.
 try { var _tn = lager.hent("traenernavn", ""); if (_tn) { S.traener = _tn;
   if (DATA.traenere && DATA.traenere[0]) DATA.traenere[0].navn = _tn; } } catch(e) {}
@@ -1488,7 +1504,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.39.0 \u00b7 15. december 2026";
+const VERSION = "v6.40.0 \u00b7 16. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2867,6 +2883,44 @@ Object.assign(EN, {   /* ⭐ v6.39.0 · trænersiden i appen */
   "Notifikationer er slået fra for appen. Slå dem til i Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil.": "Notifications are off for the app. Turn them on in Settings → StreakTennis → Notifications, and come back here.",
   "Apple udleverede ingen adresse til beskederne — prøv igen om lidt.": "Apple did not hand out a notification address — try again in a moment."
 });
+Object.assign(EN, {   /* ⭐ v6.40.0 · Slet min konto */
+  "Slet min konto": "Delete my account",
+  "hele kontoen": "the whole account",
+  "SLET MIN KONTO": "DELETE MY ACCOUNT",
+  "Skriv dit kodeord. Så ser du, hvad der slettes, og hvad der bliver.": "Write your password. Then you see what is deleted and what stays.",
+  "se, hvad der sker": "see what happens",
+  "behold din konto": "keep your account",
+  "SLETTES NU": "DELETED NOW",
+  "Kontoen og dit login": "The account and your login",
+  "Dine låste noter": "Your locked notes",
+  "Dine beskeder i trænerrummet": "Your messages in the coaches' room",
+  "Beskeder til dine telefoner": "Notifications to your phones",
+  "BLIVER": "STAYS",
+  "Klubbens program og fremmøde": "The club's programme and attendance",
+  "Evalueringerne hos spillerne, med dit navn": "The players' evaluations, with your name",
+  "Din spillerprofil og dit login til StreakTennis": "Your player profile and your login to StreakTennis",
+  "VÆLG KLUBBENS NYE CHEFTRÆNER": "CHOOSE THE CLUB'S NEW HEAD COACH",
+  "ny cheftræner": "new head coach",
+  "vælg": "choose",
+  "Klubben står uden cheftræner, når din konto er slettet.": "The club has no head coach once your account is deleted.",
+  "Trænerkontoen": "The coach account",
+  "Beskeder til denne telefon": "Notifications to this phone",
+  "Listen er hentet igen — intet er slettet.": "The list has been fetched again — nothing was deleted.",
+  "Send til spillerne": "Send to the players",
+  "vælg en ny cheftræner først": "choose a new head coach first",
+  "ikke sendt · slettes med kontoen": "not sent · deleted with the account",
+  "sender til spillerne …": "sending to the players …",
+  "kan ikke fortrydes": "cannot be undone",
+  "Skriv dit kodeord først.": "Write your password first.",
+  "Kodeordet passer ikke — intet er slettet.": "The password does not match — nothing was deleted.",
+  "For mange forsøg i dag — prøv igen i morgen. Intet er slettet.": "Too many attempts today — try again tomorrow. Nothing was deleted.",
+  "Vælg klubbens nye cheftræner først — intet er slettet.": "Choose the club's new head coach first — nothing was deleted.",
+  "Ingen forbindelse — intet er slettet.": "No connection — nothing was deleted.",
+  "Det gik ikke igennem — prøv igen.": "It did not go through — try again.",
+  "Vi fik ikke svar sidst. Skriv dit kodeord, så ser vi, om kontoen er slettet.": "We got no answer last time. Write your password, and we will see whether the account is deleted.",
+  "Det gik ikke igennem — intet er slettet. Prøv igen.": "It did not go through — nothing was deleted. Try again.",
+  "Din konto er slettet.": "Your account is deleted."
+});
 /* ⭐⭐ v6.31.1 · «Engelsk hele vejen» — posterne herunder står FORREST i ordbogen. Opslaget tager det FØRSTE mønster, der passer:
    lagt sidst er en snæver post død bag en bredere (sådan døde 12 nøgler i 6.30.0). Rækkefølgen her er de snævre før de brede. */
 var EN_FORREST = {
@@ -3368,6 +3422,7 @@ function renderBoksPort(){
 }
 
 function renderLukket(){
+  if (S.slet) return sletRejse();   /* ⭐ v6.40.0 · A4 (runde 3: også et trin åbnet ved åbningen med mærket) */
   var k = S.konto || lager.hent("konto", null);
   var klub = (k && k.klub) || lager.hent("klubnavn", "") || "klubben";
   var h = '<div class="rejse">';
@@ -3402,6 +3457,7 @@ function renderLukket(){
   }
 
   h += '<button class="knap valg sc-op" style="animation-delay:.22s;margin-top:12px;background:none;border-color:var(--kant);color:var(--daempet)" data-act="luk-log-ud">Log ud på denne telefon</button>';
+  if (k && k.brugernavn) h += '<button class="knap valg sc-op" style="animation-delay:.24s;margin-top:6px;background:none;border-color:transparent;color:var(--daempet);font-size:12.5px;min-height:40px" data-act="slet-aabn" data-v="rejse">Slet min konto</button>';   /* ⭐ v6.40.0 · A4: kun med en konto */
   h += '<p class="lille sc-op" style="animation-delay:.26s;margin:14px 2px 0;color:var(--daempet);line-height:1.55">Er det en fejl, så spørg din cheftræner — din cheftræner kan invitere dig igen på dit brugernavn. Er der ingen cheftræner tilbage i klubben, så skriv til <a href="mailto:nicolai@sportsainalytics.com">nicolai@sportsainalytics.com</a>.</p>';
   return h + '</div>';
 }
@@ -3441,6 +3497,7 @@ function renderRejse(){
       '</div>' +
       // ⭐ v5.0.0 · sproget vælges FØR man har en konto — Gani skal ikke gætte sig gennem en dansk dør
       '<div class="sc-op" style="animation-delay:.12s;margin-top:10px">' + sprogVaelger(true) + '</div>';
+    if (S.kontoSlettet) h += '<p class="lille tonet" data-konto-slettet="1" style="--tone:var(--vundet);margin:12px 0 0;padding:10px 12px;border-radius:12px;text-align:center;font-weight:700;color:var(--kridt)">Din konto er slettet.</p>';   /* ⭐ v6.40.0 · A3 */
 
     h += '<div class="kort sc-op" style="animation-delay:.14s;margin-top:16px;text-align:left">' +
       '<b style="display:block;margin-bottom:4px">🔑 Log ind</b>' +
@@ -3538,6 +3595,7 @@ function tbudBeskedHer(){
   return '<p class="lille" style="margin:9px 2px 0;line-height:1.5;color:' + (S.tbudBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.tbudBesked.t) + '</p>';
 }
 function renderVenter(){
+  if (S.slet) return sletRejse();   /* ⭐ v6.40.0 · A4 (runde 3: også et trin åbnet ved åbningen med mærket) */
   var k = S.konto || lager.hent("konto", null) || {};
   var h = '<div class="rejse" data-skaerm="venter">';
   h += '<div style="text-align:center">' +
@@ -3554,6 +3612,7 @@ function renderVenter(){
     (S.tbudHenter ? '⏳ …' : 'Tjek igen') + '</button>' + tbudBeskedHer() + '</div>';
   h += invitKort();
   h += '<button class="knap valg sc-op" style="animation-delay:.2s;margin-top:14px;background:none;border-color:var(--kant);color:var(--daempet)" data-act="luk-log-ud">Log ud på denne telefon</button>';
+  h += '<button class="knap valg sc-op" style="animation-delay:.24s;margin-top:6px;background:none;border-color:transparent;color:var(--daempet);font-size:12.5px;min-height:40px" data-act="slet-aabn" data-v="rejse">Slet min konto</button>';   /* ⭐ v6.40.0 · A4: en konto uden klub når ikke Din konto */
   return h + '</div>';
 }
 // Svaret på en invitation. Et ja: serveren har dannet adgangen — den gemmes som før, og telefonen er inde i klubben.
@@ -5132,7 +5191,7 @@ function bundNav(){
 
 function faneTitel(tab){   /* v6.2.0 · fanens navn i titelrækken — samme emoji som flisen på HJEM */
   if (tab === "indst" && S.indstVisning) return { nye: "\ud83d\udce5 Nye spillere", forbindelse: "\u2699\ufe0f Forbindelse", sky: "\u2601\ufe0f Skyen",
-    konto: "\ud83d\udc64 Din konto", "konto-forfra": "👤 Din konto", "konto-logud": "👤 Din konto", "konto-skift": "👤 Din konto", "konto-forbindelse": "👤 Din konto", "konto-brugkonto": "👤 Din konto", "konto-brugtelefon": "👤 Din konto", hjaelp: "📖 Hjælp", sprog: "\ud83c\udf10 Sprog", streak: "\ud83d\udd25 Streak", trup: "\ud83d\udc65 Min trup", adgang: "\ud83d\udcf2 Invit\u00e9r og adgang", spejl: "\ud83e\ude9e Spejlet", spoerg: "\u2753 Sp\u00f8rg guiden",
+    konto: "\ud83d\udc64 Din konto", "konto-forfra": "👤 Din konto", "konto-logud": "👤 Din konto", "konto-slet": "👤 Din konto", "konto-skift": "👤 Din konto", "konto-forbindelse": "👤 Din konto", "konto-brugkonto": "👤 Din konto", "konto-brugtelefon": "👤 Din konto", hjaelp: "📖 Hjælp", sprog: "\ud83c\udf10 Sprog", streak: "\ud83d\udd25 Streak", trup: "\ud83d\udc65 Min trup", adgang: "\ud83d\udcf2 Invit\u00e9r og adgang", spejl: "\ud83e\ude9e Spejlet", spoerg: "\u2753 Sp\u00f8rg guiden",
     "adgang-spiller": "\ud83c\udfbe Invit\u00e9r spiller", "adgang-traener": "\ud83e\uddd1\u200d\ud83c\udfeb Invit\u00e9r tr\u00e6ner", "adgang-link": "\ud83d\udcf1 Link til appen", "adgang-klub": "\ud83d\udc65 Klubben", notif: "🔔 Notifikationer", aftale: "🏷️ Klubbens aftale", beskeder: "💬 Beskeder", score: "🎯 Trænerens score" }[S.indstVisning] || "\u2699\ufe0f Indstillinger";   /* v6.8.0 */
   if (tab === "program" && S.prgVisning) return { skema: "\ud83d\udcc5 Ugeskemaet", import: "\ud83d\udce5 Import\u00e9r", timer: "\u23f1 Timer om ugen", udstil: "\ud83c\udf10 Udstil" }[S.prgVisning] || "\ud83d\udcc5 Program";   /* v6.3.0 */
   return { noegler: "\ud83d\udd11 Invit\u00e9r spiller", program: "\ud83d\udcc5 Program", grupper: "\ud83d\udc65 Spillere", vurder: "\u26a1 Vurd\u00e9r tr\u00e6ningen",
@@ -6811,13 +6870,170 @@ function kontoForbStatus(){
   var antalN = Object.keys(S.noegler || {}).length;
   return lager.hent("klubkode", "") ? antalN + ' spiller' + (antalN === 1 ? '' : 'e') + ' i appen' : '';
 }
+/* ⭐⭐⭐ v6.40.0 · SLET MIN KONTO (Apple 5.1.1(v) · ejerens to valg 16/12: «Egne ord væk» og «Vælg en afløser»). Kontrakten er
+   traener-konto «slet-info» og «slet-konto» (SPEC-SLET-1612 afsnit 1): brugernavn + kodeord, som login — ingen klubnøgle.
+   Kodeordet + to tryk: «Videre» spørger, hvad der sker (slet-info), «Slet min konto» sletter (slet-konto).
+   Kodeordet står kun i hukommelsen (S.sletKode), til trinnet er slut — aldrig i lageret, aldrig i en log. Ethvert andet tryk slutter trinnet.
+   ⛔ Telefonen ryddes KUN efter motorens 200 med slettet sand. Ved enhver fejl står alt, og fejlen får sin egen sætning.
+   Det, der ryddes, er «Start forfra»s liste (alle tp-nøgler) — undtagen sproget (så døren kan læses) og tp-skal-side (appens side, K4) —
+   og beskedernes adresse. Spillerens nøgler røres aldrig. Noget til spillerne, der ikke er sendt endnu, sendes først (kildens egne sendere). */
+var SLET_BEHOLD = ["tp-skal-side", "tp-sprog"];
+function sletAabn(rejse){
+  S.slet = { trin: 1, rejse: !!rejse, vis: false, henter: false, koe: false, fejl: null, info: null, valgt: "" }; S.sletKode = "";
+  if (!rejse) { S.kontoVaern = null; S.indstVisning = "konto-slet"; }
+  render();
+}
+function sletSlut(){   /* trinnet slutter: kodeordet glemmes */
+  var rejse = !!(S.slet && S.slet.rejse); S.slet = null; S.sletKode = "";
+  if (!rejse && S.indstVisning === "konto-slet") S.indstVisning = "konto";
+}
+function sletVenter(){ return !!lager.hent("klubkode", "") && !kontoKoerTomme(); }   /* noget til spillerne er ikke sendt endnu */
+function sletIkkeSendt(){   /* hvor mange spillere har noget, der ikke er sendt (de to køer, hvert navn én gang) */
+  var n = {}; koblSendListe().forEach(function(e){ n[e.navn] = 1; }); Object.keys(fpVent()).forEach(function(x){ n[x] = 1; }); return Object.keys(n).length;
+}
+function sletMaerke(til){   /* ⭐ runde 2 · V2: «slet-konto er sendt» — sat før kaldet, fjernet ved ethvert sikkert svar. Intet kodeord i mærket */
+  try { if (til) localStorage.setItem("tp-slet-sendt", "1"); else localStorage.removeItem("tp-slet-sendt"); } catch (_e) {}
+}
+function sletMaerket(){ try { return !!localStorage.getItem("tp-slet-sendt"); } catch (_e) { return false; } }
+async function sletVaek(){   /* ⭐ runde 2 · V2: findes kontoen stadig? navn-ledig {brugernavn} → {ledig}. Ledig = kontoen er væk: telefonen ryddes og døren siger det */
+  var k = kontoHar() || {};
+  if (!k.brugernavn) return false;
+  var r = await kontoKald("navn-ledig", { brugernavn: k.brugernavn }, "");
+  if (!r || typeof r.ledig !== "boolean") return false;   /* runde 3 · N2: svaret er ledig (sand/falsk) — motoren sender fejl-feltet med, når navnet er taget */
+  if (r.ledig === true) { await sletRyd(); return true; }
+  return false;   /* ledig:false = den almindelige fejl; mærket står (runde 3) */
+}
+function sletFejlTekst(f, efterSlet){
+  if (f === "kode" || f === "forkert") return "Kodeordet passer ikke — intet er slettet.";
+  if (f === "loft") return "For mange forsøg i dag — prøv igen i morgen. Intet er slettet.";
+  if (f === "afloeser") return "Vælg klubbens nye cheftræner først — intet er slettet.";
+  if (efterSlet && (f === "netvaerk" || f === "db" || f === "ukendt")) return "Det gik ikke igennem — prøv igen.";   /* runde 3: slet-konto 500 eller intet svar — intet løfte om, hvad der er slettet */
+  if (f === "netvaerk") return "Ingen forbindelse — intet er slettet.";
+  return "Det gik ikke igennem — intet er slettet. Prøv igen.";
+}
+async function sletKoeSend(){
+  var s = S.slet; if (!s || s.koe) return;
+  s.koe = true; render();
+  try { await kontoKoerSend(); } catch (_e) {}
+  if (S.slet !== s) return;
+  s.koe = false; render();
+}
+async function sletInfoHent(s, k, kode){   /* slet-info → s.info · svaret (eller fejlen) gives tilbage */
+  var r = await kontoKald("slet-info", { brugernavn: k.brugernavn, kodeord: kode }, "");
+  if (!r || r.fejl || r.ok !== true || r.findes === false) return r || { fejl: "ukendt" };
+  var andre = Array.isArray(r.andre) ? r.andre.filter(function(a){ return a && a.id; }).slice(0, 50) : [];
+  s.info = { klub: typeof r.klub === "string" ? r.klub : null, rolle: (r.rolle === "admin" || r.rolle === "traener") ? r.rolle : null,
+    eneste: r.eneste_admin === true, andre: r.eneste_admin === true ? andre : [], spiller: r.spiller === true, egen: r.egen_noegle !== false };
+  s.trin = 2; s.valgt = "";
+  return r;
+}
+async function sletInfo(){
+  var s = S.slet, k = kontoHar() || {};
+  if (!s || s.henter || !k.brugernavn) return;
+  var kode = String(S.sletKode || "");
+  if (!kode) { s.fejl = "Skriv dit kodeord først."; render(); return; }   /* intet kald uden kodeordet */
+  s.henter = true; s.fejl = null; render();
+  var r = await sletInfoHent(s, k, kode);
+  if (S.slet !== s) return;   /* trinnet er forladt imens */
+  if (r && r.findes === false) { await sletRyd(); return; }   /* runde 3: ingen trænerkonto, men login'et passer — kontoen er slettet */
+  if (r && r.fejl === "kode" && sletMaerket() && await sletVaek()) return;   /* V2: kontoen er allerede slettet */
+  if (r && !r.fejl && r.ok === true) sletMaerke(false);   /* runde 3: kun et almindeligt svar (kontoen findes) fjerner mærket */
+  s.henter = false;
+  if (!r || r.fejl || r.ok !== true) { s.fejl = (r && r.fejl && r.fejl !== "ukendt") ? sletFejlTekst(r.fejl, false) : "Serveren svarede ikke som ventet — prøv igen."; render(); return; }
+  render();
+  if (sletVenter()) sletKoeSend();   /* ét automatisk forsøg */
+}
+async function sletKonto(){
+  var s = S.slet, k = kontoHar() || {};
+  if (!s || s.trin !== 2 || !s.info || s.henter || !k.brugernavn) return;
+  var kraever = s.info.eneste && s.info.andre.length > 0;
+  if (kraever && !s.info.andre.some(function(a){ return String(a.id) === s.valgt; })) { s.fejl = sletFejlTekst("afloeser"); render(); return; }   /* uden ny cheftræner sendes intet */
+  if (s.koe) return;   /* kun mens det automatiske forsøg står på — bagefter stopper intet sletningen (ejerens valg, runde 2) */
+  var kode = String(S.sletKode || "");
+  if (!kode) { s.fejl = "Skriv dit kodeord først."; render(); return; }
+  var krop = { brugernavn: k.brugernavn, kodeord: kode };
+  if (kraever) krop.afloeser = s.valgt;
+  s.henter = true; s.fejl = null; render();
+  sletMaerke(true);   /* V2: før kaldet */
+  var r = await kontoKald("slet-konto", krop, "");
+  if (r && !r.fejl && r.ok === true && (r.slettet === true || r.findes === false)) { await sletRyd(); return; }   /* KUN her (og når kontoen viser sig væk) ryddes telefonen */
+  if (r && r.fejl === "kode" && sletMaerket() && await sletVaek()) return;   /* V2 */
+  if (r && r.fejl === "afloeser") {   /* M2: listen hentes igen og tegnes forfra */
+    var r2 = await sletInfoHent(s, k, kode);
+    if (r2 && r2.findes === false) { await sletRyd(); return; }
+    if (r2 && !r2.fejl) sletMaerke(false);   /* kontoen findes */
+    s.henter = false;
+    s.fejl = (r2 && !r2.fejl) ? "Listen er hentet igen — intet er slettet." : sletFejlTekst("afloeser");
+    render(); return;
+  }
+  if (r && (r.fejl === "loft" || r.fejl === "format")) sletMaerke(false);   /* runde 3: kun svar, hvor motoren ikke rørte noget, fjerner mærket — 500 og intet svar lader det stå */
+  s.henter = false;
+  s.fejl = (r && r.fejl) ? sletFejlTekst(r.fejl, true) : "Serveren svarede ikke som ventet — prøv igen.";
+  render();
+}
+async function sletRyd(){   /* telefonens egen adresse afmeldes MED klubnøglen (højst 4 s) · «Start forfra»s liste undtagen SLET_BEHOLD · K7/abonnementet · døren */
+  var ep = notifGemtEp(), kn = lager.hent("klubkode", "");
+  if (ep && kn) {
+    var st = new AbortController(), ur = setTimeout(function(){ st.abort(); }, 4000);
+    try { await fetch(COACH_PUSH_URL, { method: "POST", headers: { "content-type": "application/json", "x-klub-noegle": kn }, body: JSON.stringify({ handling: "afmeld", endpoint: ep }), signal: st.signal }); } catch (_f) {}
+    clearTimeout(ur);
+  }
+  try {
+    var _v = [];
+    for (var _j = 0; _j < localStorage.length; _j++) { var _n = localStorage.key(_j); if (_n && _n.indexOf("tp-") === 0 && SLET_BEHOLD.indexOf(_n) < 0) _v.push(_n); }
+    _v.forEach(function(n){ try { localStorage.removeItem(n); } catch (_e) {} });
+  } catch (_e) {}
+  S.slet = null; S.sletKode = "";
+  try { await notifAfmeldStille(); } catch (_e) {}   /* klubnøglen er væk: intet kald mere — web: telefonens abonnement · appen: K7 (unregister kun uden spillerens token) */
+  notifGemEp("");
+  try { localStorage.setItem("tp-konto-slettet", "1"); } catch (_e) {}
+  try { window.location.reload(); } catch (_e) {}
+}
+function sletIndhold(k, iRejse){   /* trinnets krop — den samme i Din konto og på «venter»/lukket (iRejse: skærmen uden topbar har sin egen overskrift) */
+  var s = S.slet || { trin: 1 }, kode = String(S.sletKode || "");
+  var fejl = s.fejl ? '<p class="lille" data-slet-fejl="1" style="margin:10px 2px 0;font-weight:700;color:var(--tabt)">' + esc(s.fejl) + '</p>' : '';
+  var fortryd = prgFlise("slet-fortryd", "", "↩", "Fortryd", "behold din konto", "dev-kant-staal", s.henter);
+  if (s.trin !== 2 || !s.info) {
+    return (iRejse ? '' : kontoHelt("dev-kant-roed", "🗑️", "SLET MIN KONTO", s.igen ? "Vi fik ikke svar sidst. Skriv dit kodeord, så ser vi, om kontoen er slettet." : "Skriv dit kodeord. Så ser du, hvad der slettes, og hvad der bliver.")) +
+      '<div class="eyebrow" style="margin:0 2px 6px">DIT KODEORD</div><div class="raekke" style="gap:6px;margin-bottom:12px">' +
+      '<input class="felt" style="flex:1;min-width:0" type="' + (s.vis ? "text" : "password") + '" data-felt="sletKode" value="' + esc(kode) + '" placeholder="dit kodeord" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="current-password">' +
+      '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px" data-act="slet-vis-kode">' + (s.vis ? "🙈" : "👁") + '</button></div>' +
+      kontoGitter(prgFlise("slet-info", "", "➡️", "Videre", s.henter ? "⏳ …" : "se, hvad der sker", kode ? "dev-kant-guld" : "dev-kant-staal", s.henter) + fortryd) + fejl;
+  }
+  var i = s.info, kraever = i.eneste && i.andre.length > 0, valgt = kraever && i.andre.some(function(a){ return String(a.id) === s.valgt; }), venter = sletVenter();
+  var chip = function(ik, t){ return '<div><span>' + ik + '</span><span>' + t + '</span></div>'; };
+  var h = '<div class="eyebrow" style="margin:0 2px 6px">SLETTES NU</div><div class="slet-liste slettes" data-slet="slettes">' +
+    chip("🔑", i.spiller ? "Trænerkontoen" : "Kontoen og dit login") + chip("🔒", "Dine låste noter") + chip("💬", "Dine beskeder i trænerrummet") +
+    chip("🔔", i.egen ? "Beskeder til dine telefoner" : "Beskeder til denne telefon") + '</div>' +   /* S4 · runde 2 */
+    '<div class="eyebrow" style="margin:0 2px 6px">BLIVER</div><div class="slet-liste bliver" data-slet="bliver">' +
+    chip("📅", "Klubbens program og fremmøde") + chip("📋", "Evalueringerne hos spillerne, med dit navn") + (i.spiller ? chip("🎾", "Din spillerprofil og dit login til StreakTennis") : '') + '</div>';
+  if (kraever) h += '<div class="eyebrow" style="margin:0 2px 6px">VÆLG KLUBBENS NYE CHEFTRÆNER</div><div class="slet-valg">' + i.andre.map(function(a){   /* små fliser, tre i en række */
+      var er = String(a.id) === s.valgt;
+      return '<button class="' + (er ? 'valgt' : '') + '" data-act="slet-afloeser" data-v="' + esc(String(a.id)) + '"' + (s.henter ? ' disabled' : '') + '><b>' + kontoRaa(a.navn) + '</b><small>' + (er ? "ny cheftræner" : "vælg") + '</small></button>';
+    }).join("") + '</div>';
+  else if (i.eneste) h += '<p class="lille tonet" data-slet="uden-cheftraener" style="--tone:var(--guld);margin:0 0 12px;padding:10px 12px;border-radius:12px;line-height:1.4">Klubben står uden cheftræner, når din konto er slettet.</p>';   /* M4 */
+  if (venter) h += kontoGitter(kontoBred(prgFlise("slet-koe", "", "↻", "Send til spillerne", s.koe ? "⏳ …" :
+    '<span data-raa="1" data-slet-antal="1">' + sletIkkeSendt() + '</span> <span>ikke sendt · slettes med kontoen</span>', "dev-kant-guld", s.koe || s.henter)), "bottom");   /* V3: tallet og hvad der sker */
+  return h + kontoGitter(prgFlise("slet-konto", "ja", "🗑️", "Slet min konto", s.henter ? "⏳ …" : (kraever && !valgt) ? "vælg en ny cheftræner først" : s.koe ? "sender til spillerne …" : "kan ikke fortrydes",
+    "dev-kant-roed", s.henter || (kraever && !valgt) || s.koe) + fortryd) + fejl;
+}
+function sletLinje(k){ return '<p class="lille" style="margin:0 2px 12px" data-raa="1">' + esc(k.brugernavn || "") + (k.klub ? ' · ' + esc(k.klub) : '') + '</p>'; }
+function sletRejse(){   /* «Venter på din klub» og den lukkede skærm: samme trin på en skærm uden topbar */
+  var k = kontoHar() || {}, s = S.slet || {};
+  return '<div class="rejse" data-skaerm="slet"><div style="text-align:center;margin-bottom:12px">' +
+    '<div class="sc-op" style="font-size:40px;line-height:1">🗑️</div>' +
+    '<h1 class="sc-op" style="animation-delay:.04s;margin-top:8px">Slet min konto</h1>' +
+    (s.trin === 2 ? '' : '<p class="und sc-op" style="animation-delay:.08s">' + (s.igen ? "Vi fik ikke svar sidst. Skriv dit kodeord, så ser vi, om kontoen er slettet." : "Skriv dit kodeord. Så ser du, hvad der slettes, og hvad der bliver.") + '</p>') +
+    '</div>' + sletLinje(k) + sletIndhold(k, true) + '</div>';
+}
 function kontoRum(){   /* de fem fliser — hver flises handling er knappens eller kortets fra v6.36.0 · ⭐ v6.37.2: «Skift til spiller» står i Indstillinger */
   var k = kontoHar(), a = kontoAdvarsel(), sidst = prgFlise("start-forfra", "", "🧹", "Start forfra", "kun denne telefon", "dev-kant-roed");
   return (a ? '<p class="lille" style="margin:0 2px 8px;line-height:1.35;color:var(--guld)">' + a.t + '</p>' : kontoLinje(k)) + kontoGitter((a ? a.f : "") +
     prgFlise("skift-aabn", "", "🔄", "Skift klub", kontoRaa(k.klub), "dev-kant-staal") +
     prgFlise("boks-skift", "", "🔑", "Skift kodeord", "til din konto", "dev-kant-staal") +
     prgFlise("ops-aabn", "", "⚙️", "Forbindelse", kontoForbStatus() || "alt bliver på denne telefon", "dev-kant-staal") +
-    prgFlise("log-ud", "", "🚪", "Log ud", kontoRaa(k.brugernavn), "dev-kant-staal") + kontoSmal(sidst), "", !!a);   /* ⭐ v6.37.2 · den røde bliver i sin kolonne */
+    prgFlise("log-ud", "", "🚪", "Log ud", kontoRaa(k.brugernavn), "dev-kant-staal") + kontoSmal(sidst) +   /* ⭐ v6.37.2 · den røde bliver i sin kolonne */
+    kontoSmal(prgFlise("slet-aabn", "", "🗑️", "Slet min konto", "hele kontoen", "dev-kant-roed")), "", !!a);   /* ⭐ v6.40.0 · A1: sidst, efter «Start forfra» */
 }
 function kontoTrin(trin){
   var k = kontoHar();
@@ -6828,6 +7044,7 @@ function kontoTrin(trin){
   }
   var h = kontoLinje(k), g = S.kontoVaern || {};
   var fortryd = function(t){ return prgFlise("indst-vis", "konto", "↩", "Fortryd", t, "dev-kant-staal"); };
+  if (trin === "slet") return sletLinje(k) + sletIndhold(k);   /* ⭐ v6.40.0 · Slet min konto */
   if (trin === "forfra") {   /* «Ja» tegnes kun, mens alt ER på kontoen — også hvis noget ændrer sig, mens trinnet står åbent */
     var t1 = g.trin !== "forfra" ? "nej" : (g.t === "ja" && !kontoAltGemt()) ? "nej" : g.t;
     if (t1 === "gemmer") return h + kontoHelt("dev-kant-is", "⏳", "START FORFRA", "Gemmer det nyeste på din konto …") + kontoGitter(fortryd("behold alt"));
@@ -8178,6 +8395,7 @@ document.addEventListener("input", function(e){
   S[f] = ny;
   if (f === "beskTekst") { var _bt = document.querySelector("[data-besk-taeller]"); if (_bt) _bt.textContent = String(ny || "").length + "/500"; }   /* ⭐ v6.33.0 · tælleren uden gentegning (38) */
   if (f === "skiftKode" && !S.tbudKode) { var _sb = document.querySelector('#app [data-act="skift-bud-hent"]'); if (_sb) { _sb.classList.toggle("dev-kant-guld", !!ny); _sb.classList.toggle("dev-kant-staal", !ny); } }   /* ⭐ v6.37.2 · «Se invitationer» bliver guld uden gentegning (38) */
+  if (f === "sletKode") { var _sl = document.querySelector('#app [data-act="slet-info"]'); if (_sl) { _sl.classList.toggle("dev-kant-guld", !!ny); _sl.classList.toggle("dev-kant-staal", !ny); } }   /* ⭐ v6.40.0 */
   if (f.indexOf("besk") === 0 && S.besk && S.besk.fejl) { S.besk.fejl = null; var _bf = document.querySelector("[data-besk-fejl]"); if (_bf) _bf.remove(); }   /* ⭐ v6.33.0 · en rettelse tager den gamle fejl væk */
   if (f === "regDato") { if (S.reg) { S.reg.trin = 1; S.reg.pas = null; } render(); }   /* v6.0.0 */
   if (f === "prgSoeg") { var _q = String(ny || "").toLowerCase(); document.querySelectorAll("[data-kand]").forEach(function(e2){ e2.style.display = e2.dataset.kand.indexOf(_q) >= 0 ? "" : "none"; }); }
@@ -8208,6 +8426,7 @@ document.addEventListener("click", function(e){
   if (e.target && e.target.tagName === "SELECT") return;   // v5.0.0 · et select i en række åbner ikke rækken
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, v = t.dataset.v;
+  if (S.slet && String(act).indexOf("slet-") !== 0 && act !== "sprog-saet") { if (S.slet.henter) return; sletSlut(); }   /* ⭐ v6.40.0 · kodeordet glemmes, når trinnet forlades */
   if (act==="til-spiller"){ tilSpiller(); return; }   /* ⭐ v6.36.0 · skiftet til spillerens app — dørens knap og knappen under Din konto */
   if (t.dataset.goerNu !== undefined) S.vejTilbage = S.tab;   /* ⭐ v6.25.4 · døren: en knap fra HJEM eller Gør nu husker, hvor den stod — ← går dertil */
   else if (act === "tab") S.vejTilbage = null;   /* bundbaren, fliserne og ← selv starter forfra — ← går til HJEM som før */
@@ -8797,6 +9016,14 @@ document.addEventListener("click", function(e){
     } catch(_e){}
     try { window.location.reload(); } catch(_e){} }); }
 
+  // ── ⭐⭐⭐ v6.40.0 · SLET MIN KONTO — kodeordet + to tryk. Telefonen ryddes KUN efter motorens 200 (sletKonto → sletRyd) ──
+  else if (act==="slet-aabn"){ sletAabn(v === "rejse"); }
+  else if (act==="slet-vis-kode"){ if (S.slet) { S.slet.vis = !S.slet.vis; render(); } }
+  else if (act==="slet-info"){ sletInfo(); }
+  else if (act==="slet-afloeser"){ if (S.slet && S.slet.info && !S.slet.henter) { S.slet.valgt = String(v || ""); S.slet.fejl = null; render(); } }
+  else if (act==="slet-koe"){ sletKoeSend(); }
+  else if (act==="slet-konto"){ if (v === "ja") sletKonto(); }
+  else if (act==="slet-fortryd"){ if (S.slet && !S.slet.henter) { sletSlut(); render(); } }
   else if (act==="tilm-hent"){ hentTilmeldinger(); }
   else if (act==="bud-soeg"){ budSoeg(); }
   else if (act==="bud-inviter"){ budInviter(); }

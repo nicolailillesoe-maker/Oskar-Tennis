@@ -332,6 +332,12 @@ button.dev-hero.dev-kant.ac-helt-gjort{background:linear-gradient(160deg,#0E2A22
 /* ⭐ v6.33.0 · besked til spillerne — arket nedefra, over bjælken */
 .besk-bag{position:fixed;inset:0;z-index:120;background:rgba(4,8,16,.72);display:flex;align-items:flex-end;justify-content:center}
 .besk-ark{width:min(520px,100%);max-height:92vh;overflow-y:auto;overscroll-behavior:contain;background:#0F1A30;border:1px solid var(--kant);border-bottom:none;border-radius:22px 22px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+/* ⭐ v6.39.0 · SKALLENS TOP — kun i appen (attributten data-skal-top sættes i opstarten), som StreakTennis: en fast stribe i toppens farve
+   over uret, så intet ruller ind under det. Skærmene uden topbar (.rejse: døren, «venter», porten, lukket) begynder under uret, og arket
+   nedefra slutter under det. Topbaren bærer allerede safe-area-inset-top. På web findes attributten ikke, og intet her tegnes. */
+html[data-skal-top] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0C1428;z-index:1000;pointer-events:none}
+html[data-skal-top] .rejse{padding-top:calc(16px + env(safe-area-inset-top))}
+html[data-skal-top] .besk-ark{max-height:calc(100vh - env(safe-area-inset-top) - 12px)}
 .besk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .besk-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--kant);background:transparent;color:var(--kridt);font-size:15px;cursor:pointer;font-family:inherit}
 .besk-dato{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
@@ -1482,7 +1488,31 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.38.0 \u00b7 13. december 2026";
+const VERSION = "v6.39.0 \u00b7 15. december 2026";
+/* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
+   appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
+     app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
+     push · "apns" = Apples kanal · "web" = Web Push gennem coach-sw.js (som i dag) */
+const I_SKALLEN = (function () {
+  try {
+    if (location.protocol === "capacitor:") return true;
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+  } catch (_e) {}
+  return false;
+})();
+const PLATFORM = Object.freeze({ app: I_SKALLEN, push: I_SKALLEN ? "apns" : "web" });
+const SKAL = PLATFORM.app ? " \u00b7 app" : "";
+/* ⭐ v6.39.0 · kun i appen: siden tegnes op under uret (viewport-fit=cover), og striben i CSS'en dækker zonen — som StreakTennis.
+   tp-skal-side husker, at trænersiden var den side, brugeren var på (K4) — rå tekst, ikke JSON. StreakTennis læser den, skriver den aldrig.
+   På web sker intet: meta-linjen står som i filen, attributten sættes ikke, og nøglen skrives ikke. */
+if (PLATFORM.app) {
+  try {
+    const _vp = document.querySelector('meta[name="viewport"]');
+    if (_vp && String(_vp.getAttribute("content") || "").indexOf("viewport-fit") < 0) _vp.setAttribute("content", _vp.getAttribute("content") + ", viewport-fit=cover");
+    document.documentElement.setAttribute("data-skal-top", "1");
+  } catch (_e) {}
+  try { localStorage.setItem("tp-skal-side", "coach"); } catch (_e) {}
+}
 
 // ═══════════════════════════════════════════════════════════════════════
 // ⭐⭐⭐ v5.0.0 · SPROGLAGET — ENGELSK TIL GANI, DANSK TIL CARSTEN
@@ -2829,6 +2859,14 @@ Object.assign(EN, {   /* ⭐ v6.31.0 · træning og kampe over tid */
   "Scoren ses kun af klubbens trænere.": "Only the club's coaches see the score.",
   "Spilleren ser scoren i sin app.": "The player sees the score in their app."
 });
+Object.assign(EN, {   /* ⭐ v6.39.0 · trænersiden i appen */
+  "Kameraet åbner StreakTennis.": "The camera opens StreakTennis.",
+  "Der er ingen konto på denne telefon. Alt, du laver her, bliver på telefonen — og forsvinder, hvis appen slettes.": "There is no account on this phone. Everything you do here stays on the phone — and disappears if the app is deleted.",
+  "kun i web-udgaven": "web version only",
+  "Notifikationer kommer i web-udgaven af StreakCoach. Alt andet virker her.": "Notifications arrive in the web version of StreakCoach. Everything else works right here.",
+  "Notifikationer er slået fra for appen. Slå dem til i Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil.": "Notifications are off for the app. Turn them on in Settings → StreakTennis → Notifications, and come back here.",
+  "Apple udleverede ingen adresse til beskederne — prøv igen om lidt.": "Apple did not hand out a notification address — try again in a moment."
+});
 /* ⭐⭐ v6.31.1 · «Engelsk hele vejen» — posterne herunder står FORREST i ordbogen. Opslaget tager det FØRSTE mønster, der passer:
    lagt sidst er en snæver post død bag en bredere (sådan døde 12 nøgler i 6.30.0). Rækkefølgen her er de snævre før de brede. */
 var EN_FORREST = {
@@ -3037,8 +3075,8 @@ try { document.documentElement.lang = SPROG; document.title = sideTitel(); } cat
 function sideTitel(){ return SPROG === "en" ? "StreakCoach — the club's side of StreakTennis" : "StreakCoach — klubbens side af StreakTennis"; }   /* ⭐ v6.31.1 */
 var MD_EN = { januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" };
 function versionTekst(){   /* fodens dato på skærmens sprog — versionen selv er urørt */
-  if (SPROG !== "en") return VERSION;
-  return VERSION.replace(/(\d+)\. ([a-z]+) (\d{4})/, function(m, d, md, y){ return MD_EN[md] ? d + " " + MD_EN[md] + " " + y : m; });
+  if (SPROG !== "en") return VERSION + SKAL;   /* ⭐ v6.39.0 · « · app» i appen — tom på web */
+  return VERSION.replace(/(\d+)\. ([a-z]+) (\d{4})/, function(m, d, md, y){ return MD_EN[md] ? d + " " + MD_EN[md] + " " + y : m; }) + SKAL;
 }
 function sprogVaelger(kompakt){
   var k = function(v, tekst){ return '<button class="knap valg' + (SPROG === v ? ' til' : '') + '" style="flex:1;min-height:40px;padding:6px 10px;font-size:12.5px" data-act="sprog-saet" data-v="' + v + '">' + tekst + '</button>'; };
@@ -3371,7 +3409,9 @@ function renderLukket(){
 /* ⭐ v6.36.0 · SKIFTET TIL SPILLERENS APP (7/12-2026). Trænernes side og spillerens app ligger ved siden af hinanden på
    samme adresse: trainer-platform.html og mappen StreakTennis/. Dørens knap og knappen under Din konto går samme vej —
    herigennem. Adressen er relativ. Her gemmes intet, ryddes intet og sendes intet. */
-function tilSpiller(){ try { window.location.href = "StreakTennis/"; } catch (_e) {} }
+function tilSpiller(){   /* ⭐ v6.39.0 · i appen er mappen StreakTennis/ roden: spillerens app er ./index.html, og tp-skal-side bliver «spiller» lige før (K2 + K4) */
+  if (PLATFORM.app) { try { localStorage.setItem("tp-skal-side", "spiller"); } catch (_e) {} try { window.location.href = "./index.html"; } catch (_e) {} return; }
+  try { window.location.href = "StreakTennis/"; } catch (_e) {} }
 function renderRejse(){
   var h = '<div class="rejse">';
 
@@ -3635,6 +3675,7 @@ async function coachReg(lav){   /* ⭐ v6.24.2 · StreakCoachs EGEN registrering
   return r;
 }
 async function notifAfmeldStille(gammelKode){   /* ⭐ v6.24.2 · Codes fund U: log ud, start forfra og et klubskifte tager telefonen ud af beskederne — med den nøgle, den var tilmeldt med */
+  if (PLATFORM.app) return notifAfmeldStilleApp(gammelKode);   /* ⭐ v6.39.0 · i appen: Apples kanal */
   try {
     if (!notifKan()) return;
     var reg = await coachReg(false), sub = reg ? await reg.pushManager.getSubscription() : null;
@@ -3654,7 +3695,96 @@ async function notifAfmeldStille(gammelKode){   /* ⭐ v6.24.2 · Codes fund U: 
 }
 function notifGemtEp(){ try { return String(localStorage.getItem("coach-notifep") || ""); } catch (_e) { return ""; } }   /* ⭐ v6.24.3 · kun denne telefon — aldrig i boksen */
 function notifGemEp(ep){ try { if (ep) localStorage.setItem("coach-notifep", ep); else localStorage.removeItem("coach-notifep"); } catch (_e) {} }
+/* ⭐⭐⭐ v6.39.0 · BESKEDER GENNEM APPLE — kun i appen (PLATFORM.app). Web-vejen ovenfor og nedenfor er urørt; hver af de fire indgange
+   (notifStatus · notifTil · notifFra · notifAfmeldStille) går hertil i sin første linje, når siden kører i appen.
+   Samme mønster som StreakTennis: tilladelse → register() → Apples token → coach-push «tilmeld-apns» → coach-notifep = "apns:" + token
+   med små bogstaver (K4). Én telefon har ét token til hele appen, og unregister() slukker også spillerens beskeder: den kaldes derfor kun,
+   når spilleren ikke har et gemt token (K7). StreakTennis gemmer det under sai-apns-token — i et teams visning med tm1- … tm9- foran. */
+var SPILLER_TOKEN = ["sai-apns-token", "tm1-sai-apns-token", "tm2-sai-apns-token", "tm3-sai-apns-token", "tm4-sai-apns-token", "tm5-sai-apns-token",
+  "tm6-sai-apns-token", "tm7-sai-apns-token", "tm8-sai-apns-token", "tm9-sai-apns-token"];
+function notifNativ(){ try { if (PLATFORM.push !== "apns") return null; var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+  return P && typeof P.register === "function" ? P : null; } catch (_e) { return null; } }   /* null: et byg uden pluginet */
+function spillerHarToken(){ return SPILLER_TOKEN.some(function(n){ try { return !!localStorage.getItem(n); } catch (_e) { return false; } }); }   /* kun læsning */
+async function notifAppSluk(){ if (spillerHarToken()) return; var NP = notifNativ(); if (NP && typeof NP.unregister === "function") { try { await NP.unregister(); } catch (_e) {} } }
+function notifFejlApp(r){ return (r && r.fejl === "token") ? "Apple udleverede ingen adresse til beskederne \u2014 pr\u00f8v igen om lidt." : notifFejl(r); }
+async function notifStatusApp(){
+  S.notif = S.notif || {};
+  var NP = notifNativ();
+  if (!NP) { S.notif.status = "app-uden"; render(); return; }
+  try {
+    var lov = await NP.checkPermissions();
+    if (lov && lov.receive === "denied") { S.notif.status = "afvist"; render(); return; }
+    var ep = notifGemtEp();
+    if (ep.indexOf("apns:") !== 0) { S.notif.status = "fra"; render(); return; }   /* uden en gemt adresse spørges serveren ikke */
+    var r = await coachKald(COACH_PUSH_URL, { handling: "status", endpoint: ep });
+    if (r && r.fejl) { S.notif.status = "ukendt"; S.notif.fejl = notifFejlApp(r); render(); return; }   /* et svar, der ikke kom, er ikke «Fra» */
+    S.notif.status = (r && r.denne) ? "til" : "fra"; render();
+  } catch (_e) { S.notif.status = "ukendt"; render(); }
+}
+async function notifTilApp(){
+  S.notif = S.notif || {};
+  if (S.notif.arbejder) return;
+  var NP = notifNativ();
+  if (!NP) { S.notif.status = "app-uden"; render(); return; }
+  S.notif.arbejder = true; S.notif.fejl = null; S.notif.besked = null; render();
+  var slut = function(st, fejl){ S.notif.arbejder = false; S.notif.status = st; S.notif.fejl = fejl || null; render(); };
+  try {
+    var lov = await NP.checkPermissions();
+    if (lov && lov.receive !== "granted") lov = await NP.requestPermissions();
+    if (!lov || lov.receive !== "granted") return slut("afvist");
+    var token = await new Promise(function(ok){
+      var faerdig = false, lyt = [];
+      var s = function(v){ if (faerdig) return; faerdig = true;
+        lyt.forEach(function(l){ Promise.resolve(l).then(function(x){ if (x && typeof x.remove === "function") x.remove(); }).catch(function(){}); }); ok(v); };
+      try { lyt.push(NP.addListener("registration", function(t){ s(t && t.value ? String(t.value) : ""); })); } catch (_e) {}
+      try { lyt.push(NP.addListener("registrationError", function(){ s(""); })); } catch (_e) {}
+      setTimeout(function(){ s(""); }, 15000);
+      try { Promise.resolve(NP.register()).catch(function(){ s(""); }); } catch (_e) { s(""); }
+    });
+    token = String(token || "").trim().toLowerCase();
+    if (!token) return slut("fra", "Apple udleverede ingen adresse til beskederne \u2014 pr\u00f8v igen om lidt.");
+    var r = await coachKald(COACH_PUSH_URL, { handling: "tilmeld-apns", token: token });
+    if (r && r.fejl) return slut("fra", notifFejlApp(r));   /* register() står: den deles med spillerens app */
+    notifGemEp("apns:" + token);
+    S.notif.arbejder = false; S.notif.status = "til"; S.notif.fejl = null;
+    S.notif.besked = "Notifikationer er slået til på denne telefon ✓" + ((r && r.fjernet_gamle) ? " En gammel tilmelding blev fjernet." : ""); render();
+  } catch (_e) { slut("fra", "Telefonen kunne ikke slå notifikationer til — prøv igen."); }
+}
+async function notifFraApp(){   /* kun DENNE telefon — de andre enheder røres ikke */
+  S.notif = S.notif || {};
+  if (S.notif.arbejder) return;
+  S.notif.arbejder = true; S.notif.fejl = null; S.notif.besked = null; render();
+  try {
+    var ep = notifGemtEp();
+    if (ep) {
+      var r = await coachKald(COACH_PUSH_URL, { handling: "afmeld", endpoint: ep });
+      if (r && r.fejl) { S.notif.arbejder = false; S.notif.fejl = notifFejlApp(r); render(); return; }
+      notifGemEp("");
+      if (ep.indexOf("apns:") === 0) await notifAppSluk();
+    }
+    S.notif.arbejder = false; S.notif.status = "fra"; S.notif.besked = "Notifikationer er slået fra på denne telefon."; render();
+  } catch (_e) { S.notif.arbejder = false; S.notif.fejl = "Telefonen kunne ikke slå notifikationer fra — prøv igen."; render(); }
+}
+async function notifAfmeldStilleApp(gammelKode){   /* log ud · start forfra · klubskifte — med den nøgle, telefonen var tilmeldt med (som web-vejen) */
+  try {
+    var ep = notifGemtEp();
+    if (ep) {
+      var kn = gammelKode || lager.hent("klubkode", "");
+      if (kn) {
+        var st = new AbortController(), ur = setTimeout(function(){ st.abort(); }, 4000);
+        try { await fetch(COACH_PUSH_URL, { method: "POST", headers: { "content-type": "application/json", "x-klub-noegle": kn }, body: JSON.stringify({ handling: "afmeld", endpoint: ep }), signal: st.signal }); } catch (_f) {}
+        clearTimeout(ur);
+      }
+      notifGemEp("");
+      if (ep.indexOf("apns:") === 0) await notifAppSluk();
+    }
+  } catch (_e) {}
+  if (S.notif) S.notif.status = null;
+  var _nk = lager.hent("klubkode", "");
+  if (gammelKode && _nk && _nk !== gammelKode) { try { notifStatus(); } catch (_s) {} }   /* klubskiftet — flisen måles igen, som i dag */
+}
 async function notifStatus(){   /* ⭐ v6.24.0 · tilstanden på telefonen gøres synlig (98) — og serveren spørges, om netop denne telefon er med */
+  if (PLATFORM.app) return notifStatusApp();   /* ⭐ v6.39.0 · i appen: Apples kanal */
   S.notif = S.notif || {};
   if (notifIOSGammel()) { S.notif.status = "ios-gammel"; render(); return; }   /* ⭐ v6.24.2 · før hjemmeskærmen: under 16.4 hjælper den ikke */
   if (notifIOSUdenHjem()) { S.notif.status = "kraever-hjem"; render(); return; }
@@ -3670,6 +3800,7 @@ async function notifStatus(){   /* ⭐ v6.24.0 · tilstanden på telefonen gøre
   } catch (_e) { S.notif.status = "ukendt"; render(); }
 }
 async function notifTil(){
+  if (PLATFORM.app) return notifTilApp();   /* ⭐ v6.39.0 · i appen: Apples kanal */
   S.notif = S.notif || {};
   if (S.notif.arbejder) return;
   S.notif.arbejder = true; S.notif.fejl = null; S.notif.besked = null; render();
@@ -3689,6 +3820,7 @@ async function notifTil(){
   } catch (_e) { S.notif.arbejder = false; S.notif.status = "fra"; S.notif.fejl = "Telefonen kunne ikke slå notifikationer til — prøv igen."; render(); }
 }
 async function notifFra(){   /* kun DENNE telefon — de andre enheder røres ikke */
+  if (PLATFORM.app) return notifFraApp();   /* ⭐ v6.39.0 · i appen: Apples kanal */
   S.notif = S.notif || {};
   if (S.notif.arbejder) return;
   S.notif.arbejder = true; S.notif.fejl = null; S.notif.besked = null; render();
@@ -3709,6 +3841,7 @@ function notifFliseStatus(){
   var n = S.notif || {};
   if (!n.status && !n.tjekket) { n.tjekket = true; S.notif = n; setTimeout(function(){ notifStatus(); }, 0); }
   var st = n.status || "";
+  if (st === "app-uden") return "kun i web-udgaven";   /* ⭐ v6.39.0 · et byg af appen uden pluginet */
   return st === "til" ? "til på denne telefon" : st === "fra" ? "fra — slå til" : st === "kraever-hjem" ? "kræver hjemmeskærmen" :
     st === "afvist" ? "blokeret på telefonen" : st === "ikke-understoettet" ? "kan ikke i denne browser" : st === "ios-gammel" ? "kræver iOS 16.4" : st === "ukendt" ? "kunne ikke tjekkes — åbn" : "tjekker …";
 }
@@ -3718,6 +3851,9 @@ function indstNotif(){   /* ⭐ v6.24.0 · 🔔 NOTIFIKATIONER */
     '<div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--is)">🔔 ' + T("NOTIFIKATIONER") + '</div>' +
     '<p class="lille" style="margin:6px 0 4px">' + T("Kl. 20 får du besked, hvis et af dine pas i dag ikke er registreret. Et tryk åbner ✅ Action Center.") + '</p>' +
     (adm ? '<p class="lille" style="margin:0 0 4px">' + T("Som admin får du klubbens pas — og besked, når klubben rykker op på spillertrappen.") + '</p>' : '');
+  if (PLATFORM.app && (st === "afvist" || st === "app-uden")) h += '<p class="lille" data-notif-status="' + st + '" style="margin:8px 0 0;color:var(--guld)">' +   /* ⭐ v6.39.0 · appens egne sætninger */
+    T(st === "afvist" ? "Notifikationer er slået fra for appen. Slå dem til i Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil." : "Notifikationer kommer i web-udgaven af StreakCoach. Alt andet virker her.") + '</p>';
+  else
   if (st === "kraever-hjem") h += '<p class="lille" data-notif-status="kraever-hjem" style="margin:8px 0 0;color:var(--guld)">' + T("På iPhone kommer beskeder kun, når StreakCoach ligger på hjemmeskærmen: tryk Del → «Føj til hjemmeskærm», åbn StreakCoach derfra, log ind, og slå notifikationer til her.") + '</p>';
   else if (st === "ikke-understoettet") h += '<p class="lille" data-notif-status="ikke-understoettet" style="margin:8px 0 0;color:var(--guld)">' + T("Denne browser kan ikke modtage notifikationer. Brug Safari fra hjemmeskærmen på iPhone, eller Chrome.") + '</p>';
   else if (st === "afvist") h += '<p class="lille" data-notif-status="afvist" style="margin:8px 0 0;color:var(--guld)">' + T("Notifikationer er blokeret for StreakCoach på denne telefon. Slå dem til i telefonens indstillinger, og kom tilbage hertil.") + '</p>';
@@ -3800,6 +3936,35 @@ function coachRuteGaa(sti){   /* ⭐ v6.24.0 · en notifikation peger på et rum
   return false;
 }
 window.__coachRute = function(sti){ S.ventRute = null; if (coachRuteGaa(sti)) render(); };   /* ⭐ v6.24.4 · Codes Q8 */
+/* ⭐⭐ v6.39.0 · TRYK OG LINKS I APPEN (K6 · kun PLATFORM.app). Trænerens stier er den lukkede liste fra push-puls: #goer-nu og #aftale,
+   og de går gennem __coachRute som i dag. Det, der hører til spillerens app (?foelg= · gaa= · påmindelsen · et universal link under
+   /StreakTennis/), sendes til ./index.html med sai-skal-bliv sat, så StreakTennis bliver, hvor den lander. Kun det, StreakTennis selv læser
+   ved opstart, bæres med (?foelg=KODE · ?gaa=<lukket liste> · et links search og hash) — ellers går den til ./index.html uden.
+   Trænersiden sender aldrig selv brugeren videre uden et tryk eller et link udefra. */
+var SKAL_GAA = /^(?:chat:[0-9a-f]{16}|rum:[0-9a-f-]{36}|venner|stige|traen|traener|stats|klub|port)$/;
+function skalTilSpiller(spor){   /* ⭐ runde 2 (K4 udvidet): brugeren står nu i spillerens app — tp-skal-side siger det, så en genindlæsning bliver dér */
+  try { localStorage.setItem("tp-skal-side", "spiller"); } catch (_e) {}
+  try { window.sessionStorage.setItem("sai-skal-bliv", "1"); } catch (_e) {}
+  try { window.location.href = "./index.html" + (spor || ""); } catch (_e) {}
+}
+function skalSti(raa){
+  var s = String(raa || "").trim(), m = /^\.\/trainer-platform\.html(#goer-nu|#aftale)$/.exec(s);
+  if (m) { window.__coachRute(m[1]); return; }
+  if (/^\.\/\?foelg=[A-Za-z0-9_-]+$/.test(s)) { skalTilSpiller(s.slice(2)); return; }
+  m = /^(?:\.\/\?)?gaa=([^&#]*)$/.exec(s);
+  if (m) { var g = ""; try { g = decodeURIComponent(m[1]); } catch (_e) {} skalTilSpiller(SKAL_GAA.test(g) ? "?gaa=" + encodeURIComponent(g) : ""); return; }
+  if (s === "./" || s.indexOf("./?") === 0) skalTilSpiller("");   /* spillerens app, men en sti, der ikke kan bæres sikkert */
+}
+if (PLATFORM.app) {
+  try { var _skNP = notifNativ();
+    if (_skNP && typeof _skNP.addListener === "function") _skNP.addListener("pushNotificationActionPerformed", function(h){ try { skalSti(((h && h.notification && h.notification.data) || {}).sti); } catch (_e) {} }); } catch (_e) {}
+  try { var _skLN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if (_skLN && typeof _skLN.addListener === "function") _skLN.addListener("localNotificationActionPerformed", function(h){ try {
+      if (String((h && h.notification && h.notification.extra && h.notification.extra.sti) || "") === "gaa=traen") skalTilSpiller("?gaa=traen"); } catch (_e) {} }); } catch (_e) {}
+  try { var _skApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (_skApp && typeof _skApp.addListener === "function") _skApp.addListener("appUrlOpen", function(e){ try { var u = new URL(String((e && e.url) || ""));
+      if (u.protocol === "https:" && u.hostname === "tennis.sportsainalytics.com" && /^\/StreakTennis(?:\/|$)/.test(u.pathname)) skalTilSpiller((u.search + u.hash).slice(0, 2000)); } catch (_e) {} }); } catch (_e) {}
+}
 function coachRuteFraAdresse(){   /* ⭐ v6.24.2 · en kendt rute ryddes altid af adressen — også #aftale for en, der ikke er admin */
   var h = String(location.hash || "");
   if (h.indexOf("#goer-nu") < 0 && h.indexOf("#aftale") < 0) return;
@@ -6376,7 +6541,7 @@ function appLinkKort(){
   h +=   /* v6.16.2 · koden står med det samme — rummet er koden */
     '<div id="app-qr" role="img" aria-label="QR-kode til StreakTennis" style="margin:12px auto 0;background:#fff;padding:6px;border-radius:12px;width:max-content;max-width:100%">' +
       qrSvg(APP_URL) + '</div>' +
-    '<p class="lille" style="margin:7px 0 0;text-align:center">Kameraet åbner StreakTennis i browseren.</p>';
+    '<p class="lille" style="margin:7px 0 0;text-align:center">' + (PLATFORM.app ? "Kameraet åbner StreakTennis." : "Kameraet åbner StreakTennis i browseren.") + '</p>';   /* ⭐ v6.39.0 */
   h += '<div style="display:flex;gap:8px;align-items:center;margin-top:10px">' +
       '<input class="felt" data-felt="appLink" readonly value="' + esc(APP_URL) + '" style="flex:1;min-width:0;font-size:13px">' +
       '<button class="knap valg" style="flex:none;padding:10px 14px" data-act="app-link-kopier">' + (S.appLinkKopieret ? '✓ Kopieret' : 'Kopiér') + '</button></div>';
@@ -6771,7 +6936,7 @@ function indstKonto(){   /* v6.8.0 · 👤 din konto — log ud · skift klub ·
         skiftKlubKort(_k);
       h += '<div class="raekke" style="margin-top:9px"><button class="knap valg" style="flex:none;padding:8px 12px;font-size:12.5px" data-act="til-spiller">🎾 Skift til spiller · åbn StreakTennis</button></div>';   /* ⭐ v6.36.0 · gitteret i ⚙ Indstillinger er urørt */
     } else {
-      h += '<p class="lille" style="margin:7px 0 0">Der er ingen konto p\u00e5 denne telefon. Alt, du laver her, bliver p\u00e5 enheden \u2014 og forsvinder, hvis browseren ryddes.</p>';
+      h += '<p class="lille" style="margin:7px 0 0">' + (PLATFORM.app ? "Der er ingen konto p\u00e5 denne telefon. Alt, du laver her, bliver p\u00e5 telefonen \u2014 og forsvinder, hvis appen slettes." : "Der er ingen konto p\u00e5 denne telefon. Alt, du laver her, bliver p\u00e5 enheden \u2014 og forsvinder, hvis browseren ryddes.") + '</p>';   /* ⭐ v6.39.0 */
     }
     // ⚠️ Den ærlige linje: truppen og vurderingerne følger IKKE kontoen.
     h += '<p class="lille" style="margin:10px 0 0;padding-top:9px;border-top:1px dashed var(--kant);opacity:.8">' +
@@ -8882,7 +9047,7 @@ document.addEventListener("click", function(e){
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(bt).then(function(){ S.syncBesked={fejl:false,t:"Sikkerhedskopien er kopieret \u2713"}; render(); })
         .catch(function(){ S.syncBesked={fejl:true,t:"Kunne ikke kopiere \u2014 marker teksten manuelt."}; render(); }); }
-    else { S.syncBesked={fejl:true,t:"Kopiering kr\u00e6ver en nyere browser."}; render(); } }
+    else { S.syncBesked={fejl:true,t:PLATFORM.app ? "Kunne ikke kopiere \u2014 marker teksten manuelt." : "Kopiering kr\u00e6ver en nyere browser."}; render(); } }   /* ⭐ v6.39.0 · i appen: kildens egen sætning */
   else if (act==="bk-gendan-aabn"){ S.bkAaben = !S.bkAaben; S.gendanBekraeft = false; S.bkTekst = ""; render(); }
   else if (act==="bk-gendan"){
     var raa = (S.gendanUdkast||"").trim();
@@ -8913,7 +9078,7 @@ document.addEventListener("click", function(e){
     else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(function(){ S.syncBesked={fejl:false,t:"Evalueringen er kopieret \u2713"}; render(); })
         .catch(function(){ S.syncBesked={fejl:true,t:"Kunne ikke kopiere \u2014 marker teksten manuelt."}; render(); }); }
-    else { S.syncBesked={fejl:true,t:"Deling kr\u00e6ver en nyere browser."}; render(); } }
+    else { S.syncBesked={fejl:true,t:PLATFORM.app ? "Kunne ikke kopiere \u2014 marker teksten manuelt." : "Deling kr\u00e6ver en nyere browser."}; render(); } }   /* ⭐ v6.39.0 · i appen: kildens egen sætning */
 });
 window.__oskarInit = function(){
   if (window.__oskarInited) return;

@@ -1,6 +1,13 @@
 # StreakTennis · iOS-skallen bygges og sendes til TestFlight fra en Mac i skyen.
 # Kører KUN, når man trykker «Run workflow» under Actions (aldrig af sig selv ved upload).
 #
+# v11 (15/12-2026) — TRÆNERSIDEN I APPEN (station ③). Ejerens ord: «Men lad os få StreakCoach ind i StreakTennis. Og få det hele på iOS.»
+#   Nyt valg ved «Run workflow»: traenersiden (ja/nej, standard nej). Én kilde: trainer-platform.html bliver i roden af repoet.
+#   Ved ja kopieres den ind i StreakTennis/ FØR cap sync, og linjen «const SKAL_HAR_TRAENERSIDEN = false;» skiftes til true i den kopi,
+#   der pakkes — målt præcis én gang. Ved nej måles det, at linjen står false, og at filen ikke ligger i mappen (et byg som før).
+#   Toppen-vagten gælder også trænersiden (viewport-fit=cover + data-skal-top), og den pakkede mappe måles efter cap sync.
+#   Arbejdskopien committes aldrig — workflowet har intet git-trin. Kræver StreakTennis v5.24.0 (linjen) og ved ja StreakCoach v6.39.0 (toppen).
+#
 # v10 (30/11-2026) — TOPPEN. Ejerens skærmbillede 28/11 (App Store-appen 5.18.1): hilsenen på HJEM gled ind under uret og batteriet.
 #   Skallen viser nu siden uden eget indryk (capacitor.config.json · ios.contentInset "never"), og appen tegner selv toppen fra
 #   StreakTennis v5.21.5 (viewport-fit=cover og en fast stribe over statusbjælken — kun i skallen). De to hører sammen: «never» uden
@@ -79,6 +86,12 @@ on:
         description: "Byggenummer — lad feltet stå TOMT, så bruges kørslens eget løbenummer (stiger altid)"
         required: false
         default: ""
+      traenersiden:
+        description: "Trænersiden med i appen? ja = StreakCoach pakkes ind i appen (skiftet mellem spiller og træner) · nej = som før"
+        required: false
+        type: choice
+        options: [nej, ja]
+        default: "nej"
 jobs:
   byg:
     runs-on: macos-26   # v4.2: Apple kræver iOS 26 SDK (Xcode 26) — macos-14 har 15.4 (byg #5: «SDK version issue»)
@@ -148,6 +161,49 @@ jobs:
           else
             echo "⛔ Profilen bærer IKKE Associated Domains (se linjen med ⛔ fra API'et ovenfor) — bygges ikke uden."; exit 1
           fi
+      - name: Trænersiden · ja kopierer og skifter linjen · nej måler (v11 · FØR cap sync)
+        env:
+          TRAENERSIDEN: ${{ github.event.inputs.traenersiden }}
+        run: |
+          VALG="${TRAENERSIDEN:-nej}"
+          case "$VALG" in ja|nej) ;; *) echo "⛔ valget traenersiden er «${VALG}» — kun ja eller nej"; exit 1;; esac
+          echo "TRAENERSIDEN=$VALG" >> $GITHUB_ENV
+          # Arbejdskopien (StreakTennis/trainer-platform.html og den skiftede linje) lever kun på maskinen — workflowet har intet git-trin.
+          VALG="$VALG" python3 - <<'PY'
+          import hashlib, io, os, shutil, sys
+          valg = os.environ["VALG"]
+          APP, ROD, KOPI = "StreakTennis/index.html", "trainer-platform.html", "StreakTennis/trainer-platform.html"
+          F, T = "const SKAL_HAR_TRAENERSIDEN = false;", "const SKAL_HAR_TRAENERSIDEN = true;"
+          s = io.open(APP, encoding="utf-8", newline="").read()
+          nf, nt = s.count(F), s.count(T)
+          if nf != 1 or nt != 0:
+              sys.exit("⛔ linjen «%s» står %d gange og «%s» %d gange i %s — den skal stå false præcis én gang (StreakTennis v5.24.0 eller nyere)" % (F, nf, T, nt, APP))
+          linjer = [l for l in s.split("\n") if F in l]
+          if linjer != [F]:
+              sys.exit("⛔ linjen står ikke alene på sin linje i %s" % APP)
+          if valg == "nej":
+              if os.path.exists(KOPI):
+                  sys.exit("⛔ %s ligger i mappen ved «nej» — én kilde: trænersiden bor i roden og kommer kun med ved «ja»" % KOPI)
+              print("⭐ Trænersiden: nej — linjen står false (1 gang), og %s ligger ikke i mappen. Et byg som før." % KOPI)
+              sys.exit(0)
+          if not os.path.isfile(ROD):
+              sys.exit("⛔ %s findes ikke i roden af repoet" % ROD)
+          if os.path.exists(KOPI):
+              sys.exit("⛔ %s ligger der allerede — der må ikke være en kopi i repoet (én kilde: roden)" % KOPI)
+          tp = io.open(ROD, encoding="utf-8").read()
+          if "viewport-fit=cover" not in tp or "data-skal-top" not in tp:
+              sys.exit("⛔ trænersiden tegner ikke selv toppen (viewport-fit=cover og data-skal-top mangler) — kræver StreakCoach v6.39.0 eller nyere")
+          shutil.copyfile(ROD, KOPI)
+          md5 = lambda p: hashlib.md5(open(p, "rb").read()).hexdigest()
+          if md5(ROD) != md5(KOPI):
+              sys.exit("⛔ kopien af trænersiden er ikke byte-ens med roden")
+          s2 = s.replace(F, T)
+          io.open(APP, "w", encoding="utf-8", newline="").write(s2)
+          s3 = io.open(APP, encoding="utf-8", newline="").read()
+          if s3.count(T) != 1 or s3.count(F) != 0 or s3.replace(T, F) != s:
+              sys.exit("⛔ linjen blev ikke skiftet præcis én gang i %s" % APP)
+          print("⭐ Trænersiden: ja — %s kopieret ind i StreakTennis/ (md5 %s) · linjen skiftet til true (1 gang) i den kopi, der pakkes" % (ROD, md5(KOPI)))
+          PY
       - name: Capacitor · skallen
         run: |
           npm install --no-audit --no-fund
@@ -180,6 +236,28 @@ jobs:
           if "viewport-fit=cover" not in app or "data-skal-top" not in app:
               sys.exit("⛔ appen tegner ikke selv toppen (viewport-fit=cover og data-skal-top mangler) — kræver StreakTennis v5.21.5 eller nyere")
           print("⭐ Toppen: contentInset never i repoets og appens capacitor.config.json · appen sætter viewport-fit=cover og striben i skallen")
+          # v11 · trænersiden: toppen-vagten gælder også den, og den pakkede mappe (ios/App/App/public) skal sige det samme som valget
+          import os, io
+          valg = os.environ.get("TRAENERSIDEN", "nej")
+          pub = "ios/App/App/public"
+          F, T = "const SKAL_HAR_TRAENERSIDEN = false;", "const SKAL_HAR_TRAENERSIDEN = true;"
+          papp = io.open(pub + "/index.html", encoding="utf-8").read()
+          ptp = os.path.join(pub, "trainer-platform.html")
+          if valg == "ja":
+              tp = io.open("StreakTennis/trainer-platform.html", encoding="utf-8").read()
+              if "viewport-fit=cover" not in tp or "data-skal-top" not in tp:
+                  sys.exit("⛔ trænersiden tegner ikke selv toppen (viewport-fit=cover og data-skal-top mangler)")
+              if not os.path.isfile(ptp) or open(ptp, "rb").read() != open("trainer-platform.html", "rb").read():
+                  sys.exit("⛔ den pakkede mappe har ikke trainer-platform.html (byte-ens med roden)")
+              if papp.count(T) != 1 or F in papp:
+                  sys.exit("⛔ den pakkede app har ikke linjen true præcis én gang")
+              print("⭐ Toppen · trænersiden: viewport-fit=cover og data-skal-top · pakket i %s · linjen true" % pub)
+          else:
+              if os.path.exists(ptp):
+                  sys.exit("⛔ den pakkede mappe har trainer-platform.html ved «nej»")
+              if papp.count(F) != 1 or T in papp:
+                  sys.exit("⛔ den pakkede app har ikke linjen false præcis én gang")
+              print("⭐ Trænersiden er ikke pakket (nej) · linjen false i %s/index.html" % pub)
           PY
       - name: App-ikonet (v9 · appens eget ikon, 1024×1024, ingen alfakanal)
         run: |

@@ -19,6 +19,35 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="StreakTennis">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* ⭐ 5.24.0 · TRÆNERSIDEN I APPEN (station ③). Linjen herunder skiftes KUN af iOS-bygget (ios.yml v11, valget «traenersiden» = ja) i den
+   kopi, der pakkes. Står den false (web, demoen og hvert byg med «nej»), gør resten af dette script intet. */
+const SKAL_HAR_TRAENERSIDEN = false;
+/* K5 · «husk, hvor du var»: kun i skallen og kun med linjen true. Stod telefonen sidst på trænersiden (tp-skal-side = "coach"), og har
+   trænersiden ikke bedt om at blive her (sai-skal-bliv), skjules appen, til opstarten har afgjort, hvor den lander (_skalHusk).
+   Nødbremsen viser appen efter højst 2000 ms. Alt står i try/catch: en fejl her betyder, at appen vises som i dag. */
+(function () {
+  try {
+    if (SKAL_HAR_TRAENERSIDEN !== true) return;
+    var skal = false;
+    try { skal = location.protocol === "capacitor:" || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (_e) {}
+    if (!skal) return;
+    var bliv = false, side = "";
+    try { bliv = window.sessionStorage.getItem("sai-skal-bliv") !== null; if (bliv) window.sessionStorage.removeItem("sai-skal-bliv"); } catch (_e) {}
+    try { side = window.localStorage.getItem("tp-skal-side") || ""; } catch (_e) {}
+    /* runde 2 · V1: afgørelsen falder KUN ved den første indlæsning i WebView'ets liv — appens egne genindlæsninger (team-visning, log ud …) bliver */
+    var foerste = true; try { foerste = !window.sessionStorage.getItem("sai-skal-afgjort"); window.sessionStorage.setItem("sai-skal-afgjort", "1"); } catch (_e) {}
+    if (!foerste || bliv || side !== "coach" || location.search || (location.hash && location.hash !== "#")) return;
+    var r = document.documentElement;
+    try { var st = document.createElement("style"); st.textContent = "html.skal-venter{background:#0B1220!important}html.skal-venter body{opacity:0!important;pointer-events:none!important}"; (document.head || r).appendChild(st); } catch (_e) {}
+    r.classList.add("skal-venter");
+    window.__saiSkalVent = true;
+    setTimeout(function () { try { window.__saiSkalBremset = true; window.__saiSkalVent = false; r.classList.remove("skal-venter"); } catch (_e) {} }, 2000);
+  } catch (_e) {
+    try { window.__saiSkalVent = false; document.documentElement.classList.remove("skal-venter"); } catch (_e2) {}
+  }
+})();
+</script>
 </head>
 <body>
 
@@ -605,7 +634,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.23.0 · 14. december 2026";
+const VERSION = "v5.24.0 · 15. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -674,7 +703,52 @@ const SKAL = PLATFORM.app ? " \u00b7 app" : "";
 /* ⭐⭐ 5.22.0 · SKIFTET TIL STREAKCOACH (ejerens valg 7/12). Trænersiden ligger på samme adresse som StreakTennis, én mappe oppe.
    Adressen er tom i appen fra App Store, som kun pakker mappen StreakTennis/ — og i hjemmesidens demo, hvor demo-værktøjet skifter
    linjen ud. Er adressen tom, tegnes hverken knappen på døren eller flisen under Indstillinger. */
-const STREAKCOACH_URL = PLATFORM.app ? "" : "../trainer-platform.html";
+/* ⭐⭐ 5.24.0 · TRÆNERSIDEN I APPEN (K2/K3). I skallen er mappen StreakTennis/ roden: trænersiden ligger dér, når iOS-bygget har lagt den
+   ind (linjen SKAL_HAR_TRAENERSIDEN i <head> er true). Ellers er adressen tom i skallen — og på web er den som i 5.22.0. */
+const SKAL_TRAENER = PLATFORM.app && typeof SKAL_HAR_TRAENERSIDEN !== "undefined" && SKAL_HAR_TRAENERSIDEN === true;
+const STREAKCOACH_URL = PLATFORM.app ? (SKAL_TRAENER ? "./trainer-platform.html" : "") : "../trainer-platform.html";
+/* K6 · trænerens stier er den lukkede liste fra push-puls: trænersidens adresse + #goer-nu eller #aftale. Kun i skallen med linjen true. */
+const TRAENER_STIER = ["#goer-nu", "#aftale"];
+function _traenerSti(sti) {
+  try { return SKAL_TRAENER && !!STREAKCOACH_URL && TRAENER_STIER.some(function (r) { return String(sti || "") === STREAKCOACH_URL + r; }); } catch (_e) { return false; }
+}
+/* K7 · én telefon, ét Apple-id til beskeder: har trænersiden tilmeldt sig gennem Apple (coach-notifep begynder med «apns:»), må
+   spillerens «Fra» ikke slukke for hele appen. StreakTennis læser coach-notifep — den skriver den aldrig. */
+function _coachHarApns() {
+  try { return SKAL_TRAENER && String(lager.hent("coach-notifep") || "").indexOf("apns:") === 0; } catch (_e) { return false; }
+}
+/* K5 · afgørelsen. Scriptet i <head> har skjult appen (window.__saiSkalVent), fordi telefonen sidst stod på trænersiden. Når opstartens
+   link er læst, og lytterne til beskedtryk har stået i 350 ms: et link, appen selv tager (hjemkomst, ?foelg=, #ven=), eller et spiller-tryk
+   i mellemtiden → appen bliver og vises. Ellers lander man på trænersiden. Har nødbremsen vist appen, bliver den. */
+let _skalTaget = false;
+function _skalTag() { if (SKAL_TRAENER) _skalTaget = true; }
+function _skalLinkTages(url) {
+  try {
+    const s = String(url || ""); if (!s) return false;
+    const u = new URL(s);
+    if (/^[A-Za-z0-9_-]{3,64}$/.test(String(u.searchParams.get("foelg") || "").trim())) return true;
+    if (u.searchParams.get("betaling") === "retur" || u.searchParams.get("koeb") === "retur") return true;
+    return /(?:^|[#&])ven=/.test(u.hash || "");
+  } catch (_e) { return false; }
+}
+function _skalHusk() {
+  const vis = function () { try { window.__saiSkalVent = false; document.documentElement.classList.remove("skal-venter"); } catch (_e) {} };
+  try {
+    if (!SKAL_TRAENER || !STREAKCOACH_URL || window.__saiSkalVent !== true) return;
+    let link = null, tid = false, slut = false;
+    const afgoer = function () {
+      if (slut || link === null || !tid || window.__saiSkalVidere) return;   /* runde 2 · M1: et træner-tryk er allerede på vej */
+      slut = true;
+      if (window.__saiSkalBremset || _skalTaget || link || window.__saiSkalVent !== true) { vis(); return; }
+      try { location.replace(STREAKCOACH_URL); } catch (_e) { vis(); }
+    };
+    const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (P && typeof P.addListener === "function") { try { P.addListener("appUrlOpen", function (e) { if (_skalLinkTages(e && e.url)) _skalTag(); }); } catch (_e) {} }
+    if (!P || typeof P.getLaunchUrl !== "function") link = false;   /* intet plugin = intet link */
+    else Promise.resolve(P.getLaunchUrl()).then(function (r) { link = _skalLinkTages(r && r.url); afgoer(); }, function () { link = false; afgoer(); });
+    setTimeout(function () { tid = true; afgoer(); }, 350);
+  } catch (_e) { vis(); }
+}
 /* ⭐⭐ 5.22.0 · TRÆNERSIDENS NØGLER FORLADER ALDRIG LAGERET — vi mister aldrig data. StreakCoach gemmer på samme adresse: hver nøgle,
    der begynder med «tp-», og nøglen «coach-notifep». Når en spiller logger ud, skifter spiller eller sletter sin konto, fjernes alle
    ANDRE nøgler én ad gangen: navnene samles først, og så fjernes de. Lageret ryddes aldrig i ét hug, og trænersidens nøgler røres ikke. */
@@ -10058,7 +10132,9 @@ const A = {
     const EN = S.sprog === "en";
     S.pushSender = true; S.pushBesked = null; render();
     /* ⭐ v5.3.8 · app-udgaven: Apple glemmer enheden, og serveren glemmer rækken (afmeld uden endpoint = alle) */
-    try { const _np = nativPush(); if (_np && _np.unregister) await _np.unregister(); } catch (_e) {}
+    /* ⭐ 5.24.0 · K7 · pluginets afmelding (unregister) slukker for HELE appen — også trænersidens beskeder. Har trænersiden tilmeldt sig gennem
+       Apple (coach-notifep «apns:…»), springes kaldet over; serverens afmeld herunder kaldes som før. */
+    try { const _np = nativPush(); if (_np && _np.unregister && !_coachHarApns()) await _np.unregister(); } catch (_e) {}
     try { lager.gem("sai-apns-token", ""); } catch (_e) {}
     if (!nativPush()) try {   /* v5.3.8 · i skallen findes ingen service worker — `ready` ville vente for evigt */
       const reg = await navigator.serviceWorker.ready;
@@ -18421,6 +18497,8 @@ window.__oskarInit = function(){
         try {
           const d = (h && h.notification && h.notification.data) || {};
           const sti = String(d.sti || "");
+          if (_traenerSti(sti)) { window.__saiSkalVidere = true; location.replace(sti); return; }   /* ⭐ 5.24.0 · K6 · trænerens sti (kun i skallen med linjen true) · runde 2 · M1: afgørelsen må ikke overskrive trykket */
+          if (sti) _skalTag();   /* ⭐ 5.24.0 · K5 · et spiller-tryk under opstarten: appen bliver */
           if (/^\.\/\?foelg=[A-Za-z0-9_-]+$/.test(sti)) location.href = sti;
           else if (sti) __saiRute(sti);
         } catch (_e) {}
@@ -18435,7 +18513,7 @@ window.__oskarInit = function(){
     if (_ln && _ln.addListener && !window.__saiLokalLyt) {
       window.__saiLokalLyt = true;
       _ln.addListener("localNotificationActionPerformed", function (h) {
-        try { const sti = String((h && h.notification && h.notification.extra && h.notification.extra.sti) || ""); if (sti === "gaa=traen") __saiRute(sti); } catch (_e) {}
+        try { const sti = String((h && h.notification && h.notification.extra && h.notification.extra.sti) || ""); if (sti === "gaa=traen") { _skalTag(); __saiRute(sti); } } catch (_e) {}   /* ⭐ 5.24.0 · K5 · påmindelsen tæller som et spiller-tryk */
       });
     }
     if (_ln && !window.__saiUgSynlig) {
@@ -18445,6 +18523,7 @@ window.__oskarInit = function(){
     }
   } catch (e) {}
 
+  try { _skalHusk(); } catch (e) {}   /* ⭐ 5.24.0 · K5 · lytterne til beskedtryk står nu — afgørelsen falder om 350 ms */
   try {
     const _bf = document.getElementById("bil-fil");
     if (_bf && !_bf.__lyt) {

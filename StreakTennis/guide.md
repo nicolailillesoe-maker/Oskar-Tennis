@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.24.0
+Passer til: StreakTennis v5.24.1
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -287,7 +287,7 @@ Dine kampe, din træning og dine analyser gemmes automatisk og kommer tilbage, n
 Tryk **Log ud**. Alt gemmes på din konto først, og derefter ryddes telefonen. Log ind igen, og dine kampe, din træning og dine analyser kommer tilbage.
 
 ### Sådan sletter du din konto
-Tryk **Slet min konto** under DIN KONTO, skriv dit kodeord og bekræft. Alt om dig slettes med det samme, og det kan ikke fortrydes. Et abonnement købt i App Store opsiger du først under Administrér abonnement.
+Tryk **Slet min konto** under DIN KONTO, skriv dit kodeord og bekræft. Alt om dig slettes med det samme, og det kan ikke fortrydes. Et abonnement købt i App Store opsiger du først: i appen under Administrér abonnement, på nettet i telefonens Indstillinger → dit navn → Abonnementer.
 
 ---
 

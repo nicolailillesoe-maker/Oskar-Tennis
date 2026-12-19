@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.24.1
+Passer til: StreakTennis v5.24.2
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -157,10 +157,10 @@ Indtil din første kamp viser STATS et eksempel-kort med opdigtede tal. Det fors
 Flisen **Modstandere** på HJEM samler hver modstander, du har spillet mod, under **DINE MODSTANDERE** — hvad hver især kræver af dig, kamp for kamp.
 
 ### Sådan får du en kampplan
-Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på alle dine registrerede kampe mod spilleren og bliver skarpere med flere.
+Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på alle dine registrerede kampe mod spilleren og bliver skarpere med flere. Kampplanen er med i Fuld adgang og i en klub — i Basis uden klub står der **Kampplan · kræver Fuld adgang** på knappen.
 
 ### Sådan sammenligner du to
-Vælg to modstandere under **Sammenlign to modstandere** og se side om side, hvad hver især kræver. **Sammenlign med AI** skriver forskellen ud.
+Vælg to modstandere under **Sammenlign to modstandere** og se side om side, hvad hver især kræver. **Sammenlign med AI** skriver forskellen ud — i Basis uden klub står der **Sammenlign med AI · kræver Fuld adgang**.
 
 ---
 

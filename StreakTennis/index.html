@@ -634,7 +634,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.24.1 · 17. december 2026";
+const VERSION = "v5.24.2 · 19. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -4403,6 +4403,19 @@ function livePrisTekst(EN) {
   if (p === "gaest") return EN ? "3 free in total · then 20 kr" : "3 gratis i alt · derefter 20 kr";
   return "";
 }
+/* ⭐ 5.24.2 · KAMPPLANEN PÅ SPILLERENS EGEN NØGLE (analyse-rival v25) — som kampanalysen siden v5.8.9. Motoren afgør, hvem der må: en klub og
+   de betalende planer — den lukker ind, hvis planen ikke er Basis, ELLER klubnøglen er gyldig; ellers 402 «kraever-plan». Kampplanens egne svar står
+   her — 402, og 401 med spillerens nøgle; resten (403 · 429 · 502 · ingen forbindelse) siger det samme som kampanalysens. Klubnøglen alene (ingen
+   spillernøgle) får kampanalysens svar. */
+function rivalFejltekst(kode, status, EN, medSpiller) {
+  if (kode === "kraever-plan" || status === 402) return EN ? "The match plan needs Full access or a club." : "Kampplanen kræver Fuld adgang eller en klub.";
+  if (medSpiller && (kode === "adgang" || status === 401)) return EN ? "Your access could not be confirmed. Try again in a little while." : "Din adgang kunne ikke bekræftes. Prøv igen om lidt.";
+  return analyseFejltekst(kode, status, EN);
+}
+/* Basis vides KUN, når porten har sagt «godkendt», planen er gaest, og telefonen INGEN klubkode har (med en klubkode kan klubnøglen lukke ind).
+   Ellers spørges motoren, og 402 siger det. */
+function _rivalBasis() { return S.minPlan === "gaest" && !S.klubKode && !!(S.portStatus && S.portStatus.kendt && S.portStatus.status === "godkendt"); }
+function _rivalBasisKnap(to, EN) { return to ? (EN ? "🧠 Compare with AI · needs Full access" : "🧠 Sammenlign med AI · kræver Fuld adgang") : (EN ? "🧠 Match plan · needs Full access" : "🧠 Kampplan · kræver Fuld adgang"); }
 function analyseFejltekst(kode, status, EN) {
   // ⭐ v4.7.9 · doerens egne svar, i menneskesprog
   if (kode === "brugt") return EN
@@ -8321,7 +8334,7 @@ const A = {
   // ⭐⭐⭐ v5.7.3 · SLET MIN KONTO (Apple 5.1.1(v)). Nicolai 25/9: straks · MobilePay stoppes · også klubspillere.
   //   To tryk + kodeordet. Motoren konto-slet efterprøver kodeordet, stopper aftalen og sletter alt i én transaktion.
   //   ⛔ Ingen synk bagefter: en synk efter sletningen kunne skrive rækken igen.
-  kontoSletSpoerg: () => { S.kontoSletSpoerg = true; S.kontoSletBekraeft = false; S.kontoSletBesked = null; S.kontoSletKode = ""; render(); if (PLATFORM.betaling !== "apple") { try { A.betalStatus(); } catch (_e) {} } },   /* ⭐ 5.24.1 · på web hentes abonnementets udbyder, når trinnet åbnes: trinnet kan nås uden Din konto-kortets kald (fx fra DINE DATA) — svaret tegner sætningen om */
+  kontoSletSpoerg: () => { S.kontoSletSpoerg = true; S.kontoSletBekraeft = false; S.kontoSletBesked = null; S.kontoSletKode = ""; render(); if (PLATFORM.betaling !== "apple") { try { A.betalStatus().then(function () { if (S.kontoSletSpoerg) render(); }, function () {}); } catch (_e) {} } },   /* ⭐ 5.24.1 · på web hentes abonnementets udbyder, når trinnet åbnes: trinnet kan nås uden Din konto-kortets kald (fx fra DINE DATA) — svaret tegner sætningen om · ⭐ 5.24.2: også når intet i aftalen er ændret (før svaret står sætningen, der dækker begge) */
   kontoSletNej: () => { S.kontoSletSpoerg = false; S.kontoSletBekraeft = false; S.kontoSletBesked = null; S.kontoSletKode = ""; render(); },
   kontoSletJa: async () => {
     const EN = S.sprog === "en";
@@ -10883,7 +10896,12 @@ const A = {
     const EN = S.sprog === "en";
     const navne = String(arg).split("~~").filter(Boolean);
     if (!navne.length || S.rivalHenter) return;
-    if (!S.klubKode) { S.kodeAaben = true; S.rivalBesked = { fejl: true, t: EN ? "You are not in a club yet — your club invites you by username." : "Du er ikke med i en klub endnu — din klub inviterer dig på dit brugernavn." }; render(); return; }
+    /* ⭐ 5.24.2 · porten «kun med klubkode» er væk: spillerens egen nøgle sendes, når telefonen har den, og klubnøglen, når den har den —
+       begge, når den har begge (motoren lukker ind, hvis planen ikke er Basis, ELLER klubnøglen er gyldig). Ved appen, at planen er Basis, og
+       har telefonen ingen klubkode, sendes intet (knappen siger «kræver Fuld adgang»); ellers afgør motoren det. */
+    if (_rivalBasis()) { S.rivalBesked = { fejl: true, t: rivalFejltekst("kraever-plan", 402, EN, true) }; render(); return; }
+    const _medSpiller = !!S.spillerNoegle;
+    if (!_medSpiller && !S.klubKode) { S.kodeAaben = true; S.rivalBesked = { fejl: true, t: EN ? "You are not in a club yet — your club invites you by username." : "Du er ikke med i en klub endnu — din klub inviterer dig på dit brugernavn." }; render(); return; }
     const grupper = {};
     S.gemte.forEach(function(k){ (grupper[k.modstander] = grupper[k.modstander] || []).push(k); });
     const rivaler = navne.map(function(n){
@@ -10900,7 +10918,7 @@ const A = {
     const styring = new AbortController();
     const ur = setTimeout(function(){ styring.abort(); }, 150000);
     fetch(RIVAL_URL, { method: "POST",
-      headers: { "content-type": "application/json", "x-klub-noegle": S.klubKode },
+      headers: Object.assign({ "content-type": "application/json" }, _medSpiller ? { "x-spiller-noegle": S.spillerNoegle } : {}, S.klubKode ? { "x-klub-noegle": S.klubKode } : {}),
       body: JSON.stringify({ sprog: EN ? "en" : "da", spiller: (SPILLER), rivaler: rivaler }),
       signal: styring.signal
     }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { s: r.status, ok: r.ok, d: d }; }); })
@@ -10912,7 +10930,7 @@ const A = {
           S.rivalAAaben = true;
           S.rivalBesked = { fejl: false, t: EN ? "Plan fetched." : "Planen er hentet." };
         } else {
-          S.rivalBesked = { fejl: true, t: analyseFejltekst(sv.d && sv.d.kode, sv.s, EN) };
+          S.rivalBesked = { fejl: true, t: rivalFejltekst(sv.d && sv.d.kode, sv.s, EN, _medSpiller) };
         }
         render();
       }).catch(function(){ clearTimeout(ur); S.rivalHenter = false;
@@ -11481,7 +11499,7 @@ const A = {
     try { window.scrollTo(0, 0); } catch (_e) {}
   },
   indLuk: () => { S.indAaben = false; S.indBesked = null; render(); },
-  betingelser: () => { S.betingelser = !S.betingelser; render(); try { window.scrollTo(0, 0); } catch (_e) {} if (S.betingelser && SPILLER && PLATFORM.betaling !== "apple") { try { A.betalStatus(); } catch (_e) {} } },   /* ⭐ 5.24.1 · på web spørges der, hvor abonnementet er købt, når Betingelser åbnes — kun med en spiller på telefonen (før login sendes intet); svaret tegner «Vejen ud» om */
+  betingelser: () => { S.betingelser = !S.betingelser; render(); try { window.scrollTo(0, 0); } catch (_e) {} if (S.betingelser && SPILLER && PLATFORM.betaling !== "apple") { try { A.betalStatus().then(function () { if (S.betingelser) render(); }, function () {}); } catch (_e) {} } },   /* ⭐ 5.24.1 · på web spørges der, hvor abonnementet er købt, når Betingelser åbnes — kun med en spiller på telefonen (før login sendes intet); svaret tegner «Vejen ud» om · ⭐ 5.24.2: også når intet i aftalen er ændret */
   postkasseAabn: () => { location.href = "./forbedringer.html"; },   /* ⭐ 5.21.2 · flisen POSTKASSEN under HJÆLP: samme side i samme vindue som linket før */
   tilStreakCoach: () => { if (STREAKCOACH_URL) location.href = STREAKCOACH_URL; },   /* ⭐ 5.22.0 · den ene vej til trænersiden: knappen på døren og flisen under Indstillinger går begge herigennem (samme vindue) */
   // ── Klubbens identitet: navn + logo. Begge kun lokalt, begge kan fjernes igen.
@@ -13942,6 +13960,7 @@ function _tegn() {
     if (S.betingelser) {
       const _b = function(t, x){ return '<p class="lille" style="margin:0 0 10px;line-height:1.6"><b style="display:block;font-size:13.5px">' + t + '</b>' + x + '</p>'; };
       const _vejenUdApple = !!(S.mpAftale && S.mpAftale.udbyder === "apple");   /* ⭐ 5.24.1 · «Vejen ud» følger, hvor abonnementet er købt — som «Slet din konto» */
+      /* ⭐ 5.24.2 · på web før svaret (også før login, hvor der ikke spørges) eller efter et fejlet kald: sætningen, der dækker begge (S.klubPlusKendt) */
       el.innerHTML =
         '<div style="padding:14px 16px 18px">' +
           '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">' +
@@ -13956,8 +13975,8 @@ function _tegn() {
               _b("The email", "Only used to get back in if the password is forgotten. Never shown to anyone, never used for ads. If the player is under 18, the email must belong to a parent or guardian.") +
               _b("Search", "Approved players can find you by searching your username — the result shows username, club and birth year. Turn it off under Settings; exact lookups on your name or ID still work, and any find is only ever a request you accept or decline.") +
               _b("Messages", "A message disappears a day after your friend has read it — never before. At most 200 per conversation, and after 30 days at the latest. Delete removes it for both of you. Notifications show a name and a place — never content.") +
-              _b("Price", "If you are in a club, the club pays — and free streaming can be added on top for 49 kr/month. Basic is free and includes 3 AI analyses and 3 live-streamed matches in total; after that one match can be bought for 20 kr (live + AI analysis). Full access is 49 kr/month with 40 AI analyses a month, incl. 3 live-streamed matches per month — an extra live match is 15 kr. Full + free streaming is 99 kr/month with live and no limit. Watching is always free. " + (PLATFORM.betaling === "apple" ? "You buy through the App Store: Apple charges the first month when you buy, then every month. You cancel under your Apple subscriptions." : "You pay with MobilePay right in the app: the first month is charged when you buy, then every month. You cancel in MobilePay. The buyer must be 18 or over.")) +
-              _b("Leaving", "Log out wipes the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in MobilePay. It cannot be undone."))
+              _b("Price", "If you are in a club, the club pays — and free streaming can be added on top for 49 kr/month. Basic is free and includes 3 AI analyses and 3 live-streamed matches in total; after that one match can be bought for 20 kr (live + AI analysis). Full access is 49 kr/month with 40 AI analyses a month, incl. 3 live-streamed matches per month — an extra live match is 15 kr. Full + free streaming is 99 kr/month with live and no limit. Watching is always free. " + (PLATFORM.betaling === "apple" ? "You buy through the App Store: Apple charges the first month when you buy, then every month. You cancel under your Apple subscriptions." : "On the web you pay with MobilePay: the first month is charged when you buy, then every month, and you cancel in MobilePay. In the app from the App Store you buy through Apple and cancel in the App Store. If you pay with MobilePay, the buyer must be 18 or over.")) +
+              _b("Leaving", "Log out wipes the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : !S.klubPlusKendt ? ". A subscription in MobilePay stops with the account. A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in MobilePay. It cannot be undone."))
             : _b("Hvad der bor på telefonen", "Jeres noter og al fritekst bliver på telefonen. Analyser regnes på tal — aldrig på det, I skriver.") +
               _b("Sikkerhedskopien", "Jeres kampe (hver bold, resultatet, analysen) og udviklingsbrevet gemmes læsbart hos os — uden modstandernes navne og uden jeres noter — så de kommer tilbage med kontoen alene. Navne og noter gemmes kun i en boks, der er låst med jeres kodeord; den kan vi ikke åbne. Trænerens låste udgaver gemmes også i op til 90 dage, så de kan hentes frem igen efter en fejl. Vi kan ikke åbne dem. Sletter træneren sin konto, slettes de med det samme.") +
               _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log.") +
@@ -13965,8 +13984,8 @@ function _tegn() {
               _b("Mailen", "Bruges kun til at komme ind igen, hvis kodeordet glemmes. Vises aldrig for nogen og bruges aldrig til reklamer. Er spilleren under 18, skal mailen tilhøre en forælder eller værge.") +
               _b("Søgning", "Godkendte spillere kan finde dig ved at søge på dit brugernavn — der vises brugernavn, klub og årgang. Slå det fra under Indstillinger; eksakt opslag på navn/ID virker stadig, og et fund er altid kun en anmodning, du selv siger ja eller nej til.") +
               _b("Beskeder", "En besked forsvinder et døgn efter, din ven har læst den — aldrig før. Højst 200 pr. samtale, og senest efter 30 dage. Slet fjerner for jer begge. Notifikationer viser navn og sted — aldrig indhold.") +
-              _b("Prisen", "Er du med i en klub, betaler klubben — og fri streaming kan lægges oven på for 49 kr/md. Basis er gratis og rummer 3 AI-analyser og 3 live-delte kampe i alt; derefter kan én kamp købes for 20 kr (live + AI-analyse). Fuld adgang koster 49 kr/md med 40 AI-analyser om måneden, inkl. 3 live-delte kampe pr. måned — en ekstra live-kamp koster 15 kr. Fuld + fri streaming koster 99 kr/md med live uden loft. At se med er altid gratis. " + (PLATFORM.betaling === "apple" ? "I køber gennem App Store: Apple trækker første måned, når I køber, og derefter hver måned. I opsiger under jeres Apple-abonnementer." : "I betaler med MobilePay direkte i appen: første måned trækkes, når I køber, og derefter hver måned. I opsiger i MobilePay. Den, der køber, skal være fyldt 18.")) +
-              _b("Vejen ud", "Log ud rydder telefonen. Under Din konto kan du slette kontoen selv — alt slettes med det samme" + (PLATFORM.betaling === "apple" ? ". Et abonnement købt i App Store stopper ikke af sig selv — opsig det under dine Apple-abonnementer. Det kan ikke fortrydes." : _vejenUdApple ? ". Et abonnement købt i App Store stopper ikke af sig selv — opsig det i App Store: telefonens Indstillinger → dit navn → Abonnementer. Det kan ikke fortrydes." : ", også et abonnement i MobilePay. Det kan ikke fortrydes."))) +
+              _b("Prisen", "Er du med i en klub, betaler klubben — og fri streaming kan lægges oven på for 49 kr/md. Basis er gratis og rummer 3 AI-analyser og 3 live-delte kampe i alt; derefter kan én kamp købes for 20 kr (live + AI-analyse). Fuld adgang koster 49 kr/md med 40 AI-analyser om måneden, inkl. 3 live-delte kampe pr. måned — en ekstra live-kamp koster 15 kr. Fuld + fri streaming koster 99 kr/md med live uden loft. At se med er altid gratis. " + (PLATFORM.betaling === "apple" ? "I køber gennem App Store: Apple trækker første måned, når I køber, og derefter hver måned. I opsiger under jeres Apple-abonnementer." : "På web betaler I med MobilePay: første måned trækkes, når I køber, og derefter hver måned, og I opsiger i MobilePay. I appen fra App Store køber I gennem Apple og opsiger i App Store. Betaler I med MobilePay, skal den, der køber, være fyldt 18.")) +
+              _b("Vejen ud", "Log ud rydder telefonen. Under Din konto kan du slette kontoen selv — alt slettes med det samme" + (PLATFORM.betaling === "apple" ? ". Et abonnement købt i App Store stopper ikke af sig selv — opsig det under dine Apple-abonnementer. Det kan ikke fortrydes." : !S.klubPlusKendt ? ". Et abonnement i MobilePay stopper med kontoen. Et abonnement købt i App Store stopper ikke af sig selv — opsig det i App Store: telefonens Indstillinger → dit navn → Abonnementer. Det kan ikke fortrydes." : _vejenUdApple ? ". Et abonnement købt i App Store stopper ikke af sig selv — opsig det i App Store: telefonens Indstillinger → dit navn → Abonnementer. Det kan ikke fortrydes." : ", også et abonnement i MobilePay. Det kan ikke fortrydes."))) +
           '<p class="lille" style="margin:4px 0 0;opacity:.6">StreakTennis · SportsAInalytics · CVR 40524002<br>' + HANDEL.mail + ' \u00b7 ' + HANDEL.tlf + '</p>' +
           '<p class="lille" style="margin:8px 0 0"><a href="' + HANDEL.url + '" target="_blank" rel="noopener" data-handelsbetingelser="2" style="color:var(--is)">' + (S.sprog === "en" ? "Terms of sale \u2192" : "Handelsbetingelser \u2192") + '</a></p>' +
           '</div>' +
@@ -16376,10 +16395,12 @@ function _tegn() {
                App Store stopper ikke ved sletningen (motoren konto-slet kan ikke stoppe det). I appen: Apple-sætningen som før. På web med et
                App Store-abonnement: vejen i telefonens Indstillinger (knappen til Apples abonnementer findes kun i appen). Ellers som før. */
             const _sletApple = !!(S.mpAftale && S.mpAftale.udbyder === "apple");
+            /* ⭐ 5.24.2 · PÅ WEB, FØR SVARET (eller hvis kaldet fejlede): sætningen, der dækker begge. S.klubPlusKendt sættes KUN af betalStatus, når
+               betaling-start status har svaret — sammen med S.mpAftale. Svaret tegner trinnet om (kontoSletSpoerg). */
             _kk += '<div style="margin-top:12px;padding:11px;border:1.5px solid var(--tabt);border-radius:10px">' +
               '<p class="lille" style="margin:0 0 8px"><b>' + (EN ? "Delete your account?" : "Slet din konto?") + '</b> ' + (EN
-                ? "Everything about you is deleted at once — matches, every ball, training, streak, analyses, friends, messages, rooms, your team and your place in a club — and this phone is wiped. " + (PLATFORM.betaling === "apple" ? "A subscription bought in the App Store does <b>not</b> stop by itself — cancel it under Manage subscription first." : _sletApple ? "A subscription bought in the App Store does <b>not</b> stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions." : "If you pay with MobilePay, the agreement stops and nothing more is charged.") + " <b>It cannot be undone.</b>"
-                : "Alt om dig slettes med det samme — kampe, hver bold, træning, streak, analyser, venner, beskeder, rum, dit team og din plads i en klub — og denne telefon ryddes. " + (PLATFORM.betaling === "apple" ? "Et abonnement købt i App Store stopper <b>ikke</b> af sig selv — opsig det under Administrér abonnement først." : _sletApple ? "Et abonnement købt i App Store stopper <b>ikke</b> af sig selv — opsig det i App Store: telefonens Indstillinger → dit navn → Abonnementer." : "Betaler du med MobilePay, stopper aftalen, og der trækkes ikke mere.") + " <b>Det kan ikke fortrydes.</b>") + '</p>' +
+                ? "Everything about you is deleted at once — matches, every ball, training, streak, analyses, friends, messages, rooms, your team and your place in a club — and this phone is wiped. " + (PLATFORM.betaling === "apple" ? "A subscription bought in the App Store does <b>not</b> stop by itself — cancel it under Manage subscription first." : !S.klubPlusKendt ? "A subscription in MobilePay stops with the account. A subscription bought in the App Store does <b>not</b> stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions." : _sletApple ? "A subscription bought in the App Store does <b>not</b> stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions." : "If you pay with MobilePay, the agreement stops and nothing more is charged.") + " <b>It cannot be undone.</b>"
+                : "Alt om dig slettes med det samme — kampe, hver bold, træning, streak, analyser, venner, beskeder, rum, dit team og din plads i en klub — og denne telefon ryddes. " + (PLATFORM.betaling === "apple" ? "Et abonnement købt i App Store stopper <b>ikke</b> af sig selv — opsig det under Administrér abonnement først." : !S.klubPlusKendt ? "Et abonnement i MobilePay stopper med kontoen. Et abonnement købt i App Store stopper <b>ikke</b> af sig selv — opsig det i App Store: telefonens Indstillinger → dit navn → Abonnementer." : _sletApple ? "Et abonnement købt i App Store stopper <b>ikke</b> af sig selv — opsig det i App Store: telefonens Indstillinger → dit navn → Abonnementer." : "Betaler du med MobilePay, stopper aftalen, og der trækkes ikke mere.") + " <b>Det kan ikke fortrydes.</b>") + '</p>' +
               (S.minKonto ? '<input type="password" placeholder="' + (EN ? "your password" : "dit kodeord") + '" value="' + esc(S.kontoSletKode || "") + '" data-felt="kontoSletKode" maxlength="200" autocomplete="current-password" style="margin-bottom:7px">' : '') +
               '<div class="raekke">' +
               '<button class="knap" style="min-height:44px;background:var(--tabt)" data-a="kontoSletJa">' + (S.kontoSletHenter ? "⏳ …"
@@ -17078,7 +17099,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
           h += '<div style="margin-top:10px;border-top:1px solid var(--kant);padding-top:10px">';
           if (!gemt) {
             h += '<button class="knap" style="width:100%;background:var(--grus);font-size:12.5px'+(S.rivalHenter?';opacity:.6':'')+'" data-a="hentRival" data-v="'+esc(arg)+'">' +
-              (S.rivalHenter ? (EN?"\u23F3 Building the plan\u2026":"\u23F3 Bygger planen\u2026")
+              (S.rivalHenter ? (EN?"\u23F3 Building the plan\u2026":"\u23F3 Bygger planen\u2026") : _rivalBasis() ? _rivalBasisKnap(navne.length === 2, EN)
                 : (navne.length === 2 ? (EN?"\uD83E\uDDE0 Compare with AI":"\uD83E\uDDE0 Sammenlign med AI")
                                       : (EN?"\uD83E\uDDE0 Match plan for next meeting":"\uD83E\uDDE0 Kampplan til n\u00e6ste m\u00f8de"))) + '</button>';
             h += '<p class="lille" style="margin:5px 0 0">'+(EN?"Built on all ":"Bygget p\u00e5 alle ")+antalK+(EN?" registered matches against ":" registrerede kampe mod ")+
@@ -17163,7 +17184,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
             let u = '<div data-a="ingen" style="margin-top:10px;padding-top:9px;border-top:1px solid var(--kant)">';
             if (!gemtP) {
               u += '<button class="knap" style="width:100%;background:var(--grus);font-size:12.5px'+(S.rivalHenter?';opacity:.6':'')+'" data-a="hentRival" data-v="'+esc(navn)+'">' +
-                (S.rivalHenter ? (EN?"\u23F3 Building the plan\u2026":"\u23F3 Bygger planen\u2026") : (EN?"\uD83E\uDDE0 Match plan for next meeting":"\uD83E\uDDE0 Kampplan til n\u00e6ste m\u00f8de")) + '</button>';
+                (S.rivalHenter ? (EN?"\u23F3 Building the plan\u2026":"\u23F3 Bygger planen\u2026") : _rivalBasis() ? _rivalBasisKnap(false, EN) : (EN?"\uD83E\uDDE0 Match plan for next meeting":"\uD83E\uDDE0 Kampplan til n\u00e6ste m\u00f8de")) + '</button>';
               u += '<p class="lille" style="margin:5px 0 0">'+(EN?"Built on ":"Bygget p\u00e5 ")+liste.length+(EN?(liste.length===1?" match":" matches"):(liste.length===1?" kamp":" kampe"))+
                 (liste.length < 3 ? (EN?" \u2014 gets sharper with more.":" \u2014 bliver skarpere med flere.") : ".")+'</p>';
             } else {

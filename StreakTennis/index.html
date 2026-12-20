@@ -634,7 +634,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.25.0 · 20. december 2026";
+const VERSION = "v5.25.1 · 20. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -2590,6 +2590,7 @@ try {
     if (_raa.length > 0 && S.gemte.length === 0) { S.kampeLaast = true; S.kampeRaa = _raaT; }
   }
 } catch(e) { S.kampeLaast = true; S.gemte = []; }
+try { const _ig = JSON.parse(lager.hent("sai-kampe-igang") || "[]"); if (!Array.isArray(_ig)) throw new Error("form"); S.iGangKampe = _ig.map(rensKamp).filter(Boolean).map(function (k) { k.iGang = true; k.afsluttet = false; if (!k.id) k.id = udledtKampId(k); return k; }); } catch (e) { S.iGangLaast = true; S.iGangKampe = []; }   /* ⭐ 5.25.1 · kampe, der ikke blev afsluttet: egen nøgle · kunne den ikke læses, skrives der ikke oven i den */
 try { const a = lager.hent("sai-kamp-aktiv"); if (a) S.aktiv = rensKamp(JSON.parse(a)); } catch(e) {}
 try { const kk = lager.hent("sai-klubkode"); if (kk) S.klubKode = kk; } catch(e) {}
 try { const sn = lager.hent("sai-spillernoegle"); if (sn) S.spillerNoegle = sn; } catch(e) {}
@@ -5134,6 +5135,7 @@ function _gemBold(aarsag, h, z) {
   if (S.vedNet && !_NET_IKKE[aarsag]) { _b.vn = 1; if ((_b.r === "V" ? [1,2] : [3,4,5]).indexOf(S.netSlag) >= 0) _b.nt = S.netSlag; }   /* ⭐ 5.18.0 net · ved nettet */
   S.vedNet = false; S.netSlag = null;
   _bnPaaBold(_b, aarsag);   /* ⭐ 5.19.0 · Banen — gør intet, når bolden ikke kommer fra Banen */
+  if (!banenTil()) { if (nvDuelTil() && (S.nvDl === 1 || S.nvDl === 2 || S.nvDl === 3) && !_NET_IKKE[aarsag]) _b.dl = S.nvDl; S.nvDl = 0; }   /* ⭐ 5.25.1 · Simpel og Basis: duellængden på bolden som dl (samme felt som Pro) */
   S.aktiv.point.push(_b);
   liveSend();
   S.afventer = null; S.aarsagValgt = null; S.efterTryk = null; S.zoneValgt = null; S.serv = 1; gemAktiv(); render();
@@ -5506,7 +5508,7 @@ function nvStartHtml(EN) {
    Handlingerne (sideToggle · zonerToggle · netspilToggle) og de gemte værdier (sai-side · sai-zoner · sai-netspil) er urørte. */
 function nvKontakterHtml(EN, hvor) {
   const nu = nvNiveau();
-  if (nu === "s") return "";
+  if (nu === "s") return hvor === "indst" ? '<div class="nv-fliser nv-kt" data-nv="kontakter" data-nv-hvor="' + hvor + '">' + nvDuelFlise(EN) + '</div>' : "";   /* ⭐ 5.25.1 · Simpel: kun «Duellængde», kun i rummet NIVEAU */
   const kn = function (a, id, ikon, navn, til) {
     return '<button class="dev-flise dev-kant dev-kant-grus nv-flise nv-kontakt' + (til ? " til" : "") + '" data-a="' + a + '" data-nv="' + id + '" data-nv-til="' + (til ? 1 : 0) + '" aria-pressed="' + (til ? "true" : "false") + '">' +
       '<span class="dev-ikon nv-pikto">' + ikon + '</span><b>' + navn + '</b><small>' + (til ? (EN ? "ON" : "TIL") : (EN ? "OFF" : "FRA")) + '</small></button>';
@@ -5514,7 +5516,7 @@ function nvKontakterHtml(EN, hvor) {
   return '<div class="nv-fliser nv-kt" data-nv="kontakter" data-nv-hvor="' + hvor + '">' + kn("sideToggle", "side", "🎾", "FH / BH", !!S.side) +
     (nu === "d" ? kn("zonerToggle", "zoner", "🗺", EN ? "Error zones" : "Fejl-zoner", !!S.zoner) + kn("netspilToggle", "net", "🕸️", "Net", !!S.netspil) : "") +
     /* ⭐ 5.20.3 · Pro: modstanderens fejl på banen (standard TIL) — kun i Pro, så Basis og Simpel står som før */
-    (nu === "b" ? kn("nvModBane", "modfejl", "📍", EN ? "Opponent\u2019s errors on court" : "Modstanderens fejl på banen", nvModBane()) : "") + '</div>';
+    (nu === "b" ? kn("nvModBane", "modfejl", "📍", EN ? "Opponent\u2019s errors on court" : "Modstanderens fejl på banen", nvModBane()) : "") + (hvor === "indst" ? nvDuelFlise(EN) : "") + '</div>';   /* ⭐ 5.25.1 · «Duellængde» i Basis og Pro — kun i rummet NIVEAU (under «Ret kampen» ville kampskærmen vokse) */
 }
 /* ⭐ 5.20.1 · HÅNDEN ER EN FAST INDSTILLING (ejeren 27/11: «vi ved jo altid hvad vores egen spiller spiller med… det er en fast indstilling» ·
    «Og er det ikke indstillet - så spørger vi lige.»). Den bor i ⚙ Indstillinger → DIN PROFIL som to fliser — ikke i rummet NIVEAU.
@@ -5660,12 +5662,35 @@ function nvStopHtml(EN) {
     (EN ? "Drop shot" : "Stopbold") + " \u00b7 " + (S.nvSt ? (EN ? "ON" : "TIL") : (EN ? "OFF" : "FRA")) + '</button></div>';
 }
 /* vises ikke, når pointet endte på serven eller returen (es, dobbeltfejl, returfejl — og modstanderens tilsvarende) */
-function nvDlVises(stod, id) { return !stod && !_NET_IKKE[id]; }
+function nvDlVises(stod, id) { return nvDuelTil() && !stod && !_NET_IKKE[id]; }   /* ⭐ 5.25.1 · og kun med kontakten «Duellængde» TIL */
 function nvDlNavn(v, EN) { return v === 1 ? (EN ? "short (1-4 shots)" : "kort (1-4 slag)") : v === 2 ? (EN ? "medium (5-8 shots)" : "mellem (5-8 slag)") : v === 3 ? (EN ? "long (9+ shots)" : "lang (9+ slag)") : ""; }
 function nvDlHtml(EN, stod, id) {
   if (!nvDlVises(stod, id)) return "";
   const kn = function (v, a, b) { return '<button class="knap valg' + (S.nvDl === v ? " til" : "") + '" style="min-height:44px;font-size:12px;padding:4px;line-height:1.25" data-a="nvDl" data-v="' + v + '" data-nv="dl-' + v + '" aria-pressed="' + (S.nvDl === v ? "true" : "false") + '">' + a + '<br><span style="font-size:10.5px;opacity:.8">' + b + '</span></button>'; };
   return '<div class="raekke" data-nv="dl" data-nv-valgt="' + (S.nvDl || 0) + '">' + kn(1, EN ? "Short rally" : "Kort duel", EN ? "1-4 shots" : "1-4 slag") + kn(2, EN ? "Medium rally" : "Mellem duel", EN ? "5-8 shots" : "5-8 slag") + kn(3, EN ? "Long rally" : "Lang duel", EN ? "9+ shots" : "9+ slag") + '</div>';
+}
+/* ⭐ 5.25.1 · DUELLÆNGDEN SOM EN KONTAKT (ejeren 20/12: «Jeg vil gerne have en konstant mulighed for at sætte duellængde til og fra på hver bold» ·
+   valgt: «En kontakt TIL/FRA» · «Med i 5.25.1»). Kontakten «Duellængde» står blandt niveauets kontakter i rummet NIVEAU (⚙ Indstillinger), i alle
+   tre niveauer — og som dem kun med tilladelsen (uden den er der ingen niveauer, og kampskærmen er som før). Under «⚙ Ret kampen» står den ikke: dér
+   ville en ny række fliser gøre kampskærmen 85 px længere (designvagten målte 1480 → 1564 px). Den gemmes i sin egen nøgle
+   (sai-duel): «1» TIL · «0» FRA. Uden nøgle er den TIL i Pro (Pro mister intet) og FRA i Simpel og Basis.
+   TIL: Kort (1-4) · Mellem (5-8) · Lang (9+) står på hver bold — i Pro på bold-trinet som i dag, i Simpel og Basis under 1. og 2. serv. Et tryk
+   vælger, et tryk igen fjerner valget; pointet gemmes også uden. Ikke ved point, der slutter på serv eller retur (_NET_IKKE). FRA: ingen række.
+   Valget gemmes på bolden som det felt, den har i dag (dl 1/2/3) — intet nyt felt. */
+function nvDuelTil() {
+  if (S.banenLov !== true) return false;
+  let v = null; try { v = lager.hent("sai-duel"); } catch (_e) {}
+  return v === "1" ? true : v === "0" ? false : nvNiveau() === "b";
+}
+function nvDuelFlise(EN) {
+  const til = nvDuelTil();
+  return '<button class="dev-flise dev-kant dev-kant-grus nv-flise nv-kontakt' + (til ? " til" : "") + '" data-a="duelToggle" data-nv="duel" data-nv-til="' + (til ? 1 : 0) + '" aria-pressed="' + (til ? "true" : "false") + '">' +
+    '<span class="dev-ikon nv-pikto">\u23f1</span><b>' + (EN ? "Rally length" : "Duellængde") + '</b><small>' + (til ? (EN ? "ON" : "TIL") : (EN ? "OFF" : "FRA")) + '</small></button>';
+}
+/* rækken i Simpel og Basis: under 1. og 2. serv, før og efter «vandt/tabt», til pointet er gemt — samme knapper som Pro's række */
+function nvDuelRaekkeHtml(EN, sv) {
+  if (!sv || banenTil() || !nvDuelTil() || (S.aarsagValgt && _NET_IKKE[S.aarsagValgt])) return "";
+  return nvDlHtml(EN, false, "x").replace(/data-a="nvDl"/g, 'data-a="nvDuel"').replace('data-nv="dl"', 'data-nv="dl-kamp"');
 }
 /* krogen i _bnPaaBold: felterne sættes kun, når de er valgt — og kun på en bold, der kommer fra Banen */
 function _nvPaaBold(b, aarsag, fj) {
@@ -5849,6 +5874,7 @@ function nvProTal(k) {
   if (!har) return null;
   const finger = function (v) { const q = _bnPar(v); return q && q[2] !== 1 ? q : null; };
   const _pres = { n: 0, dyb: 0, midt: 0, kort: 0, kant: 0 };   /* ⭐ 5.25.0 · de pressede slag (pb) — regnet som landet; står kun i pro, når der er nogen */
+  const _ret = { vinder: { fh: [0, 0, 0], bh: [0, 0, 0] }, fejl: { fh: [0, 0, 0], bh: [0, 0, 0] } }; let _retN = 0;   /* ⭐ 5.25.1 · kryds · longline · midt pr. hånd (nvRetningAf) — står kun i pro, når mindst ét slag har en retning */
   const st = beregnStilling(pt, k.oskarFirst, k.mtb, k.justeringer, k.saetTil, k.noAd), F = st.flags;
   const ud = { v: 1, bolde: pt.length,
     stod: { net: [0, 0], midt: [0, 0], bag: [0, 0], bagved: [0, 0] },   /* [point med sted, vundet] pr. bånd */
@@ -5888,11 +5914,45 @@ function nvProTal(k) {
       if (p.dl === 1 || p.dl === 2 || p.dl === 3) { const o = ud.duel[p.dl === 1 ? "kort" : p.dl === 2 ? "mellem" : "lang"]; o[0]++; if (V) o[1]++; }
     }
     if (pb && V && a === "mod_tvunget") { const z = bnZone(pb[0], pb[1], false); if (z.zone === "ind") { _pres.n++; if (z.d < 130) _pres.kort++; else if (z.d < 190) _pres.midt++; else _pres.dyb++; if (z.kant < 28) _pres.kant++; } }
+    if (sp && lb && (p.h === 1 || p.h === 2) && ((V && a === "vinder") || (!V && (a === "uf" || a === "tvunget")))) { _ret[V ? "vinder" : "fejl"][p.h === 1 ? "fh" : "bh"][nvRetningAf(sp, lb)]++; _retN++; }   /* ⭐ 5.25.1 · samme slag som pro.vinder og pro.fejl, når også landingen er sat med fingeren */
     if (p.st === 1) { ud.stop.n++; if (V) { ud.stop.vundet++; if (a === "vinder") ud.stop.vinder++; else if (a === "mod_tvunget") ud.stop.pres++; } }
   }
   if (!ud.saet.length) ud.saet.push([0, 0]);
   if (_pres.n) ud.pres = _pres;
+  if (_retN) ud.retning = _ret;   /* ⭐ 5.25.1 · kontrakten A (analyse-kamp v47): uden retning er pro tegn for tegn som i 5.25.0 */
   return ud;
+}
+/* ⭐ 5.25.1 · KRYDS ELLER LONGLINE (ejeren 20/12: «Når der bliver lavet fejl i pro, så ved vi jo også om det er kryds eller longline. Det vil vi også
+   gerne have med» · valgt: fejl og vinderslag · analysen + BANEN-kortet). Regnes af de to tryk, Pro allerede gemmer: hvor spilleren stod (sp) og hvor
+   bolden landede (lb) — ingen ny registrering. Banen er tegnet fra spillerens side: midten x = 179, nettet y = 280, modstanderens baglinje y = 40.
+   · Endepunktet: landede bolden i nettet (|y − 280| ≤ 14), forlænges linjen fra sp gennem lb til y = 40, og x dér er endepunktet; ellers lb's x.
+     (Står spilleren ikke under bolden — sp's y ikke større end lb's — kan linjen ikke forlænges op ad banen: så gælder lb's x.)
+   · Står spilleren inden for 30 af midten, eller ligger endepunktet inden for 30 af midten → midt (samme bånd som bnSide).
+   · Ellers: samme side af midten → longline · modsat side → kryds.
+   Returnerer pladsen i [kryds, longline, midt]: 0 · 1 · 2. */
+function nvRetningAf(sp, lb) {
+  let x = lb[0];
+  if (Math.abs(lb[1] - 280) <= 14 && sp[1] > lb[1]) x = sp[0] + (lb[0] - sp[0]) * (40 - sp[1]) / (lb[1] - sp[1]);
+  const s = sp[0] - 179, e = x - 179;
+  if (Math.abs(s) < 30 || Math.abs(e) < 30) return 2;
+  return (s > 0) === (e > 0) ? 1 : 0;
+}
+/* BANEN-kortet: pr. hånd én linje — kun når der er tal. Tallene er de samme, analysen får (nvProTal · pro.retning), og nævneren står
+   efter hver gruppe («af N» = slag med både sted og landing sat med fingeren). Appens egne farver: intet rødt. */
+function bnRetningHtml(k, EN) {
+  const pro = nvProTal(k), r = pro && pro.retning; if (!r) return "";
+  const del = function (l, ord) {
+    const n = l[0] + l[1] + l[2]; if (!n) return "";
+    return '<span style="display:inline-block">' + ord + (EN ? " crosscourt " : " kryds ") + '<b>' + l[0] + '</b> \u00b7 ' + (EN ? "down the line " : "longline ") + '<b>' + l[1] + '</b>' +
+      (l[2] ? ' \u00b7 ' + (EN ? "middle " : "midt ") + '<b>' + l[2] + '</b>' : '') + (EN ? " of " : " af ") + '<b>' + n + '</b></span>';   /* en gruppe brydes kun, hvis den ikke kan stå på én linje */
+  };
+  let h = "";
+  [["fh", EN ? "Forehand" : "Forh\u00e5nd"], ["bh", EN ? "Backhand" : "Bagh\u00e5nd"]].forEach(function (x) {
+    const v = del(r.vinder[x[0]], EN ? "winners" : "vindere"), f = del(r.fejl[x[0]], EN ? "errors" : "fejl");
+    if (v || f) h += '<p class="bn-tegn" data-bn="retning-' + x[0] + '" data-bn-tal="' + r.vinder[x[0]].join(",") + "|" + r.fejl[x[0]].join(",") + '">' +
+      '<b>' + x[1] + '</b> \u00b7 ' + [v, f].filter(Boolean).join(" \u00b7 ") + '</p>';
+  });
+  return h;
 }
 /* ⭐ 5.21.1 · «KOPIÉR MED PRO-TRYK» — ejerens prøvebænk: kun med tilladelsen, kun på en afsluttet kamp uden noget fra banen.
    Ét tryk lægger en NY kamp på telefonen: samme point, stilling og dato — turneringen hedder «Simulering» — hvor hvert
@@ -6097,7 +6157,7 @@ function bnKortHtml(k, EN) {
       : "Banen set oppefra med spilleren nederst: " + nV + " vindere, " + nF + " egne fejl og " + nS + " steder, spilleren stod.") + '">' +
     bnBaneSvg(g, "hel", "") + '</div>' + navn(bnSpiller(EN)) +
     '<p class="bn-tegn"><b style="color:#3AD68A">\u25cf</b> ' + (EN ? "winners " : "vindere ") + '<b>' + nV + '</b> \u00b7 <b style="color:#F07A80">\u2715</b> ' + (EN ? "own errors " : "egne fejl ") + '<b>' + nF + '</b> \u00b7 <b style="color:#7B9BFF">\u25cb</b> ' +
-    (EN ? "where " + esc(bnSpiller(EN)) + " stood " : "hvor " + esc(bnSpiller(EN)) + " stod ") + '<b>' + nS + '</b>' + (nP ? ' \u00b7 <b style="color:#F0CF61">\u25cf</b> ' + (EN ? "forced their error " : "presset dem i fejl ") + '<b>' + nP + '</b>' : '') + '</p></div>';
+    (EN ? "where " + esc(bnSpiller(EN)) + " stood " : "hvor " + esc(bnSpiller(EN)) + " stod ") + '<b>' + nS + '</b>' + (nP ? ' \u00b7 <b style="color:#F0CF61">\u25cf</b> ' + (EN ? "forced their error " : "presset dem i fejl ") + '<b>' + nP + '</b>' : '') + '</p>' + bnRetningHtml(k, EN) + '</div>';   /* ⭐ 5.25.1 · kryds · longline pr. hånd, kun når der er tal */
 }
 /* ── fingeren på banen: sigtekors og tekst følger med, mens man trækker; stedet sættes, når man slipper.
    Lytterne sidder på #app (render() skifter indholdet ud), og elementerne slås op ved hvert kald. ── */
@@ -6599,6 +6659,59 @@ function _profilHtml(EN) {
   return h;
 }
 
+/* ⭐ 5.25.1 · DATAHEGNET — KAMPE, DER IKKE BLEV AFSLUTTET (20/12: «vi må aldrig kunne miste data»). Kommer «kampen, der var i gang» fra boksen ikke ind
+   som aktiv kamp (hegn ① ② ③ i fletInd), gemmes den her som en kamp, der ikke blev afsluttet, når den har mindst én bold. Den bor i sin EGEN liste
+   (S.iGangKampe), sin EGEN lager-nøgle (sai-kampe-igang) og sit EGET felt i boksen (kampeIGang) — aldrig i sai-kampe eller boksens kampe. En ældre
+   version kender ikke feltet og ser den aldrig (den lægges hverken i dens kampe, statistik, arkiv eller klubbens resumé). Gemmer en ældre enhed
+   boksen uden feltet, ligger kampen stadig i denne telefons lager, og den næste gemning (også efter «forældet»-fletningen) bærer den igen: en boks
+   uden feltet rører aldrig listen her. Den starter ikke af sig selv og tæller ikke med noget sted. Under KAMPENE står den med appens mærke for en kamp,
+   der ikke er afsluttet (⏰, guld), og kan kun slettes ved spillerens eget valg.
+   Aldrig to gange: en kamp, der er en del af en anden (samme dato, samme modstander, og dens bolde er de første bolde i den anden), lægges ikke ind
+   — og står den længere udgave af en parkeret kamp i boksen, afløser den den korte (intet går tabt). Står hele kampen gemt som en almindelig kamp
+   (den blev afsluttet på den anden telefon), tages den parkerede ud af listen: alle dens bolde står i den gemte kamp. */
+function iGangDel(a, b) {
+  if (!a || !b || !Array.isArray(a.point) || !Array.isArray(b.point) || a.point.length > b.point.length) return false;
+  if (String(a.dato || "") !== String(b.dato || "") || _trim(a.modstander || "") !== _trim(b.modstander || "")) return false;
+  const ra = rensKamp(a), rb = rensKamp(b); if (!ra || !rb) return false;
+  for (let i = 0; i < ra.point.length; i++) if (JSON.stringify(ra.point[i]) !== JSON.stringify(rb.point[i])) return false;
+  return true;
+}
+function iGangParker(k) {
+  const ny = rensKamp(k); if (!ny || !ny.point.length) return false;   /* 0 bolde: intet at gemme — hegnene gælder som før */
+  ny.iGang = true; ny.afsluttet = false; if (!ny.id) ny.id = udledtKampId(ny);
+  if (S.aktiv && iGangDel(ny, S.aktiv)) return false;   /* en del af telefonens egen kamp i gang */
+  if ((S.gemte || []).some(function (g) { return g.id === ny.id || iGangDel(ny, g); })) return false;   /* står i listen (eller i en gemt kamp) */
+  const L = S.iGangKampe = S.iGangKampe || [];
+  if (L.some(function (p) { return p.id === ny.id || iGangDel(ny, p); })) return false;   /* står der allerede (eller i en længere udgave) */
+  const i = L.findIndex(function (p) { return iGangDel(p, ny); });
+  if (i >= 0) L[i] = ny; else L.push(ny);   /* den længere udgave afløser den korte — alle bolde er med */
+  L.sort(function (a, b) { return String(b.dato || "").localeCompare(String(a.dato || "")); });
+  return true;
+}
+/* en parkeret kamp, hvis bolde alle står i en gemt kamp (den blev afsluttet), tages ud — intet går tabt */
+function iGangRyd() {
+  const L = S.iGangKampe || [], ny = L.filter(function (p) { return !(S.gemte || []).some(function (g) { return iGangDel(p, g); }); });
+  if (ny.length !== L.length) S.iGangKampe = ny;
+  return L.length - ny.length;
+}
+/* det ene sted, listen skrives: sin egen nøgle, og så sikres boksen (gemAlle rører den ikke). Kunne listen ikke læses ved opstart, skrives der ikke
+   oven i den (samme bremse som kampene: det, vi ikke kunne læse, røres ikke). */
+function gemIGang() {
+  if (S.iGangLaast) return;
+  lager.gem("sai-kampe-igang", JSON.stringify(S.iGangKampe || []));
+  try { A.skySik(); } catch (_e) {}
+}
+function iGangListeHtml(EN) {
+  const L = S.iGangKampe || []; if (!L.length) return "";
+  return L.map(function (k, i) {
+    const n = (k.point || []).length, b = EN ? (n === 1 ? " ball" : " balls") : (n === 1 ? " bold" : " bolde");
+    return '<div class="kort dev-kant dev-kant-guld" data-ig="' + i + '" style="padding:10px 12px;margin:10px 0 0"><b style="color:var(--guld)">\u23f0 ' + (EN ? "Not finished" : "Ikke afsluttet") +
+      '</b> \u00b7 vs ' + esc(k.modstander || "") + ' \u00b7 ' + esc(String(k.dato || "")) + ' \u00b7 ' + n + b +
+      (S.iGangSlet === i
+        ? '<div class="raekke" style="margin:8px 0 0"><button class="knap" style="min-height:44px;background:var(--tabt);color:#fff" data-a="iGangSletJa" data-v="' + i + '">' + (EN ? "Yes, delete \u2014 " + n + b + " are discarded" : "Ja, slet \u2014 " + n + b + " forsvinder") + '</button><button class="knap valg" style="min-height:44px" data-a="iGangSlet" data-v="' + i + '">' + (EN ? "Keep it" : "Behold den") + '</button></div>'
+        : '<div style="margin-top:8px"><button class="knap valg" style="min-height:44px" data-a="iGangSlet" data-v="' + i + '">' + (EN ? "Delete the match\u2026" : "Slet kampen\u2026") + '</button></div>') + '</div>';
+  }).join("");
+}
 // ⭐ v4.138.0 · EN GAMMEL KAMP ER IKKE LIVE (Nicolai 12/9). En aktiv kamp med
 //   dato før i dag holdes ikke i live af telefonen — og skærmen siger det.
 function _iDag() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -7251,12 +7364,15 @@ const A = {
         //     at overskrive en igangværende kamp er værre end at miste en gammel
         //   ② og den er kun frisk, hvis kopien er under et døgn gammel.
         //     En halv kamp fra i marts skal ikke vågne op på en ny telefon.
+        //   ③ ⭐ 5.25.1 · og kun DAGENS kamp (ejeren 20/12: «Den starter altid op og jeg skal slette den»). Døgn-hegnet måler boksens alder,
+        //     ikke kampens: en anden enhed på kontoen med en halv kamp fra en tidligere dag gemmer boksen hver dag. Den enhed beholder sin
+        //     kamp (①); her lægges kun en kamp med dagens dato ind — en tabt telefon midt i dagens kamp reddes stadig.
         if (d.kampAktiv && !lager.hent("sai-kamp-aktiv")) {
           const _alder = d.tid ? (Date.now() - new Date(d.tid).getTime()) : Infinity;
           if (_alder >= 0 && _alder < 86400000) {
             try {
               const _ka = rensKamp(JSON.parse(String(d.kampAktiv)));
-              if (_ka) {
+              if (_ka && !(_ka.dato && String(_ka.dato) < _iDag())) {   /* ⭐ 5.25.1 · ③ kampens egen dato er i dag (som _aktivGammel) */
                 lager.gem("sai-kamp-aktiv", String(d.kampAktiv));
                 S.aktiv = _ka; _nvKampNul();   /* ⭐ 5.20.3 */
                 S.fletEkstra.push(S.sprog === "en" ? "the match in progress" : "kampen, der var i gang");
@@ -7265,6 +7381,14 @@ const A = {
           }
         }
       } catch (_e) {}
+      // ④ ⭐ 5.25.1 · DATAHEGNET (20/12: «vi må aldrig kunne miste data»). Kom kampen, der var i gang, ikke ind som aktiv — uanset hvilket hegn,
+      //   der stoppede den — gemmes den i listen som en kamp, der ikke blev afsluttet, når den har mindst én bold. Boksens kampeIGang lægges til,
+      //   aldrig erstattet: en boks uden feltet (en ældre enhed) rører ikke listen. Ikke to gange (iGangParker), og en kamp, der står afsluttet, tages ud.
+      let _igNye = 0;
+      if (Array.isArray(d.kampeIGang)) d.kampeIGang.forEach(function (k) { if (iGangParker(k)) _igNye++; });
+      if (d.kampAktiv) { try { const _kp = rensKamp(JSON.parse(String(d.kampAktiv))); if (_kp && iGangParker(_kp)) _igNye++; } catch (_e) {} }
+      if (iGangRyd() + _igNye) gemIGang();
+      if (_igNye) S.fletEkstra.push(_igNye + (S.sprog === "en" ? (_igNye === 1 ? " unfinished match" : " unfinished matches") : (_igNye === 1 ? " kamp, der ikke blev afsluttet" : " kampe, der ikke blev afsluttet")));
       return tilfoejet;
     } catch (_e) { return null; }
   },
@@ -7278,6 +7402,7 @@ const A = {
       S.ttLog = Array.isArray(d.ttLog) ? d.ttLog : [];
       // F1 (20/8): en gendannet backup kan bære en blandet orden med sig ind.
       S.gemte = sorterNyestFoerst(S.gemte, "dato");
+      if (Array.isArray(d.kampeIGang)) { d.kampeIGang.forEach(function (k) { iGangParker(k); }); gemIGang(); }   /* ⭐ 5.25.1 · kampe, der ikke blev afsluttet, lægges til — aldrig erstattet */
       S.fysLog = sorterNyestFoerst(S.fysLog, "d");
       S.ttLog = sorterNyestFoerst(S.ttLog, "d");
       gemAlle();
@@ -7314,9 +7439,12 @@ const A = {
   nvModBane: () => { if (!banenTil()) return; _nvMb = !nvModBane(); lager.gem("sai-modfejl-bane", _nvMb ? "1" : "0"); render(); },   /* ⭐ 5.20.3 · kun på telefonen, skrives kun her */
   nvStop: () => { if (!banenTil() || !S.afventer || !S.aarsagValgt || S.efterTryk !== "haand") return; S.nvSt = !S.nvSt; render(); },
   nvDl: (v) => {
-    if (!banenTil() || !S.afventer || !S.aarsagValgt || S.efterTryk !== "bn-bold" || _NET_IKKE[S.aarsagValgt]) return;
+    if (!banenTil() || !S.afventer || !S.aarsagValgt || S.efterTryk !== "bn-bold" || _NET_IKKE[S.aarsagValgt] || !nvDuelTil()) return;
     const n = [1, 2, 3].indexOf(+v) >= 0 ? +v : 0; S.nvDl = S.nvDl === n ? 0 : n; render();
   },
+  /* ⭐ 5.25.1 · kontakten «Duellængde» (sai-duel) — kun med tilladelsen; et skift fjerner et valg, der ikke er gemt · rækken i Simpel og Basis */
+  duelToggle: () => { if (S.banenLov !== true) return; lager.gem("sai-duel", nvDuelTil() ? "0" : "1"); S.nvDl = 0; render(); },
+  nvDuel: (v) => { if (banenTil() || !nvDuelTil() || !S.aktiv) return; const n = [1, 2, 3].indexOf(+v) >= 0 ? +v : 0; S.nvDl = S.nvDl === n ? 0 : n; render(); },
   nvEksport: (v) => { const i = +v; if (!S.banenLov || !(S.gemte || [])[i]) return; S.nvEks = S.nvEks === i ? null : i; S.nvEksBesked = null; render(); },
   nvCsv: (v) => { nvCsvDel(+v); },
   nvRapport: (v) => { nvRapportAabn(+v); },
@@ -8044,6 +8172,7 @@ const A = {
     // er den væk.» Den følger med som RÅ tekst — appen renser den selv, når
     // den flettes ind, og den flettes kun ind på en telefon uden en kamp.
     try { const k = lager.hent("sai-kamp-aktiv"); if (k) ud.kampAktiv = k; } catch (_e) {}
+    if (S.iGangKampe && S.iGangKampe.length) ud.kampeIGang = S.iGangKampe;   /* ⭐ 5.25.1 · kampe, der ikke blev afsluttet, i deres EGET felt — en ældre version kender det ikke og ser dem aldrig */
     return ud;
   },
 
@@ -8109,11 +8238,16 @@ const A = {
     if (!_aktivGammel() || !S.gammelAnnul) return;
     _gammelKampLuk();
     S.aktiv = null; S.afventer = null; S.resInput = ""; S.wiz = 1; S.gammelAnnul = false; _gammelLukket = false; gemAktiv(); render();
+    try { A.skySik(); } catch (_e) {}   /* ⭐ 5.25.1 · som kampSlutUdenGemJa: boksen får det at vide (kun hvis den bar kampen — aftrykket) */
   },
   kampAnnuller: () => {
     if (!S.aktiv || (S.aktiv.point && S.aktiv.point.length)) return;
     S.aktiv = null; S.afventer = null; S.resInput = ""; S.wiz = 1; gemAktiv(); render();
+    try { A.skySik(); } catch (_e) {}   /* ⭐ 5.25.1 · som kampSlutUdenGemJa */
   },
+  /* ⭐ 5.25.1 · en kamp, der ikke blev afsluttet (datahegnet), slettes kun ved spillerens eget valg — i to trin (princip 82); gemIGang sikrer boksen */
+  iGangSlet: (v) => { const i = +v; S.iGangSlet = (S.iGangSlet === i ? null : i); render(); },
+  iGangSletJa: (v) => { const i = +v, L = S.iGangKampe || []; if (S.iGangSlet !== i || !L[i]) return; L.splice(i, 1); S.iGangSlet = null; gemIGang(); render(); },
   /* ⭐ 5.18.1 · AFSLUT UDEN AT GEMME — midt i en kamp med bolde, i to trin (princip 82, samme mønster som den gamle kamp) */
   kampSlutUdenGem: () => { if (!S.aktiv || _aktivGammel()) return; S.udenGemSpoerg = !S.udenGemSpoerg; render(); },
   kampSlutUdenGemJa: () => {
@@ -8287,7 +8421,7 @@ const A = {
         //   blive sendt, fordi de tre længder ovenfor stod uændret.
         String(JSON.stringify(krop.scout || {}).length) + ":" +
         String(JSON.stringify(krop.indst || {}).length) + ":" +
-        String((krop.navn || "").length) + ":" + String((krop.kampAktiv || "").length) + ":" + String(JSON.stringify(krop.teams || []).length); } catch (_e) {}   /* v5.7.0 · teamene */
+        String((krop.navn || "").length) + ":" + String((krop.kampAktiv || "").length) + ":" + String(JSON.stringify(krop.teams || []).length) + (krop.kampeIGang ? ":" + String(JSON.stringify(krop.kampeIGang).length) : ""); } catch (_e) {}   /* v5.7.0 · teamene */
       if (!straks && aftryk && aftryk === lager.hent("sai-sky-aftryk")) return;
       try {
         S.skySender = true; if (straks) render();
@@ -8310,7 +8444,7 @@ const A = {
             try { aftryk = String(JSON.stringify(krop2.kampe).length) + ":" +
               String(JSON.stringify(krop2.fysLog).length) + ":" + String(JSON.stringify(krop2.ttLog).length) + ":" +
               String(JSON.stringify(krop2.scout || {}).length) + ":" + String(JSON.stringify(krop2.indst || {}).length) + ":" +
-              String((krop2.navn || "").length) + ":" + String((krop2.kampAktiv || "").length) + ":" + String(JSON.stringify(krop2.teams || []).length); } catch (_e) {}   /* v5.7.0 */
+              String((krop2.navn || "").length) + ":" + String((krop2.kampAktiv || "").length) + ":" + String(JSON.stringify(krop2.teams || []).length) + (krop2.kampeIGang ? ":" + String(JSON.stringify(krop2.kampeIGang).length) : ""); } catch (_e) {}   /* v5.7.0 */
             krypt = await skyLaas(krop2, bits);
             r = await skyKald("gem", { krypt, salt, basis: foer.opdateret || null,
               enhed: skyEnhed() });
@@ -17267,6 +17401,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
         }
         h += nvHaandRumHtml(EN) + nvFejlTrinHtml(EN);   /* ⭐ 5.20.0 · Banen: «Hvor røg 1. serven hen?» — tomt uden for niveauet Banen */
         if (S.netspil && !banenTil() && !kunStilling() && _sv && !S.aarsagValgt) h += '<div class="raekke" data-vednet="raekke"><button class="knap valg'+(S.vedNet?" gul":"")+'" style="min-height:44px" data-a="vedNetToggle" data-vednet="'+(S.vedNet?"1":"0")+'">🕸️ '+(EN?"At the net · applies to the next ball":"Ved nettet · gælder næste bold")+'</button></div>';   /* ⭐ 5.18.0 net */
+        h += nvDuelRaekkeHtml(EN, _sv);   /* ⭐ 5.25.1 · duellængden i Simpel og Basis (kontakten TIL) — Pro har den på bold-trinet */
         if (!S.afventer) {
           h += '<div class="raekke"><button class="knap stor" style="background:var(--vundet)' + (_sv ? '' : ';opacity:.35;filter:grayscale(.6)') + '" data-a="udfald" data-v="vundet"' + (_sv ? '' : ' disabled') + '>'+(EN?(SPILLER+" won"):(SPILLER+" vandt"))+'</button><button class="knap stor" style="background:var(--tabt)' + (_sv ? '' : ';opacity:.35;filter:grayscale(.6)') + '" data-a="udfald" data-v="tabt"' + (_sv ? '' : ' disabled') + '>'+(EN?"Lost":"Tabt")+'</button></div>';
         } else {
@@ -18184,6 +18319,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
     //   Åbnet flise spænder over begge kolonner (grid-column:1/-1), præcis
     //   som en åben modstander — indholdet er URØRT.
     // ══════════════════════════════════════════════════════════════
+    if (_sp === "kampe" && _aabenI < 0) h += iGangListeHtml(EN);   /* ⭐ 5.25.1 · kampe, der ikke blev afsluttet — over «Afviklede kampe», med appens mærke (⏰, guld) */
     if (S.gemte.length && _sp === "kampe" && _aabenI < 0) h += '<h2 style="font-size:15px;color:var(--is);margin:14px 0 8px;text-transform:uppercase;letter-spacing:1px">\ud83c\udfbe ' + (EN?"Matches played":"Afviklede kampe") + ' \u00b7 ' + S.gemte.length + '</h2>';
     if (_sp === "kampe" || _sp === "seneste") h += '<div class="dev-grid" style="margin:2px 0 10px">' + S.gemte.map((k,i) => {
       if (!_visKamp(i)) return '';   /* v5.13.0 */

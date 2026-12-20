@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.25.0
+Passer til: StreakTennis v5.25.1
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -122,7 +122,7 @@ Det står under **Indstillinger** → **DIN KONTO** → **LIVE-KAMPE**. Se også
 Fliserne **SENESTE KAMP**, **KAMPENE**, **UDVIKLING** og **ARBEJDSPUNKTER** — og en flise med dit forbillede, hvor du ser dine tal ved siden af de bedste.
 
 ### Sådan læser du et kampkort
-Åbn **KAMPENE** og tryk på en kamp. Kortet viser kampens nøgletal: vindere og gaver, 1. serv i spil, vundet på 1. og 2. serv, returpoint og breakbolde. Guldstregen er dit forbilledes niveau.
+Åbn **KAMPENE** og tryk på en kamp. Kortet viser kampens nøgletal: vindere og gaver, 1. serv i spil, vundet på 1. og 2. serv, returpoint og breakbolde. Guldstregen er dit forbilledes niveau. Står en kamp øverst med ⏰ **Ikke afsluttet**, blev den aldrig afsluttet: den er gemt, så ingen bolde går tabt, men den tæller ikke med i dine tal, og «Slet kampen…» fjerner den i to trin.
 
 ### Sådan henter du en analyse
 Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, hvad der virkede, og hvad næste skridt er. Der er én analyse pr. kamp. Er analysen på engelsk, kan du trykke **Vis på dansk**.
@@ -336,13 +336,13 @@ Dette kapitel gælder kun, når funktionen er åbnet for dig: så står flisen *
 **Simpel** — hvem vandt pointet, ét tryk pr. point. **Basis** — hvordan pointet endte, som i kapitel 3. **Pro** — også hvor på banen. Du vælger niveauet ved kampstart, under NIVEAU i Indstillinger, eller midt i kampen under **Ret kampen**; det gælder fra næste point.
 
 ### Kontakterne bor ved niveauet
-Med niveauerne åbnet står kontakterne under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. I Simpel er der ingen.
+Med niveauerne åbnet står kontakterne under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. **Duellængde** står under NIVEAU i Indstillinger i alle tre niveauer — TIL fra start i Pro, FRA i Simpel og Basis — og er den TIL, står **Kort duel**, **Mellem duel** og **Lang duel** på hver bold, i Simpel og Basis under 1. og 2. serv.
 
 ### Modstanderens fejl på banen
 Som standard står kontakten på **FRA**: modstanderens fejl gemmes uden tryk på banen — straks efter årsagen. **Modst. presset til fejl** er dit eget slag og sættes altid på banen (se herunder). Modstanderens vinderslag og serve-es sættes stadig på banen. På modstanderens serv spørger appen heller ikke om, hvor 1. serven røg hen. Slår du den til, sætter du også modstanderens fejl på banen.
 
 ### Sådan taster du i Pro
-Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren stod, så svarer du på **Hvor landede bolden?** Stod spilleren ved nettet, spørger appen til sidst, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte. **Fortryd hele pointet** øverst sletter pointet igen. På en fejlet førsteserv spørger appen **Hvor røg 1. serven hen?** — tryk på stedet, eller **2. serv · ved ikke hvor**. Du kan sætte duellens længde: **Kort duel**, **Mellem duel** eller **Lang duel**. Vandt du pointet på **Modst. presset til fejl**, spørger appen efter «Hvor stod …?» om, hvor dit slag landede — «Hvor slog … bolden hen?» i modstanderens halvdel. Slaget lander inde, som et vinderslag; **Spring over — gem pointet** gemmer uden stedet. På kortet **BANEN** står de pressede slag som guldprikker.
+Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren stod, så svarer du på **Hvor landede bolden?** Stod spilleren ved nettet, spørger appen til sidst, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte. **Fortryd hele pointet** øverst sletter pointet igen. På en fejlet førsteserv spørger appen **Hvor røg 1. serven hen?** — tryk på stedet, eller **2. serv · ved ikke hvor**. Du kan sætte duellens længde: **Kort duel**, **Mellem duel** eller **Lang duel**. Vandt du pointet på **Modst. presset til fejl**, spørger appen efter «Hvor stod …?» om, hvor dit slag landede — «Hvor slog … bolden hen?» i modstanderens halvdel. Slaget lander inde, som et vinderslag; **Spring over — gem pointet** gemmer uden stedet. På kortet **BANEN** står de pressede slag som guldprikker. Under banen står for hver hånd, hvor mange af dine vinderslag og fejl der gik kryds, longline eller midt, og af hvor mange slag — kun slag, hvor både dit sted og boldens landing er sat med fingeren.
 
 ### Stopbold
 Med FH / BH til kan du slå **Stopbold** til på forhånd/baghånd-trinet. En stopbold, der vinder pointet, lander kort — foran servelinjen. En stopbold, der bliver din egen fejl, ryger i nettet eller bred: tryk «I nettet» eller «Bred».
@@ -354,7 +354,7 @@ Pro bruger den hånd, du har valgt på DIN PROFIL eller i STIL (kapitel 12). Har
 På kampkortet i STATS står **Eksport**: **CSV · point for point** gemmer en fil med hvert point, og **Rapport** åbner en side, du kan sende videre med **Udskriv / gem som PDF**. Filen laves på telefonen, og dine noter kommer ikke med.
 
 ### Analysen bruger stederne
-Henter du en analyse på en kamp med tryk på banen, får analysen også tallene fra banen: hvor du stod, da pointet sluttede, hvor dine vinderslag landede, duellens længde, stopbolde, og hvor 1. serven røg hen. Det er kun tal — stederne selv og dine noter kommer ikke med.
+Henter du en analyse på en kamp med tryk på banen, får analysen også tallene fra banen: hvor du stod, da pointet sluttede, hvor dine vinderslag landede, om dine vinderslag og fejl gik kryds eller longline, duellens længde, stopbolde, og hvor 1. serven røg hen. Det er kun tal — stederne selv og dine noter kommer ikke med.
 
 ### Kopiér en kamp med Pro-tryk
 På en afsluttet kamp uden tryk på banen står **Kopiér med Pro-tryk** under **Mere** på kampkortet under **KAMPENE**. Et tryk lægger en ny kamp lige efter: de samme point, samme stilling og dato — og på hvert point de tryk, Pro ville have givet det. Modstanderen står med 🧪 foran, og turneringen hedder «Simulering». Kopien er sin egen kamp med sin egen analyse og sine egne billeder, og den slettes som enhver kamp, under **Mere**.

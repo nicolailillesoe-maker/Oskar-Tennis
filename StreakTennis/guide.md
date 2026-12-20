@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.24.2
+Passer til: StreakTennis v5.25.0
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -51,6 +51,9 @@ Tryk **START KAMP** på HJEM (eller fanen **KAMP**).
 1. «Hvem spiller du mod?» — skriv modstander og turnering. Du kan også vælge en modstander-type; den driver kampplanen. Tryk **Videre**.
 2. «Format — forudfyldt» — vælg **Sæt til 6 (standard)** eller **Sæt til 4 (NextGen)**, **3. sæt = match-tiebreak (10)** eller **Fuldt 3. sæt**, og **Med fordelspoint** eller **Afgørende point ved lige (no-ad)**. Tryk **Start kamp**.
 3. På banen spørger tavlen **HVEM SERVER FØRST?** Vælg, når lodtrækningen er taget — så åbner tavlen. Det kan rettes på første bold.
+
+### Min plan før kampen
+Tryk **MIN PLAN** på kampstarten, og vælg 1–3 mål. **MÅLT I BOLDENE** regnes af kampens bolde — fx 1. serv i spil 60 % eller hold serven 3 af 4. **DIN EGEN FORNEMMELSE** er mål, du selv mærker — fx nulstil mellem point; dem trykker du på efter kampen. Har du spillet mod modstanderen før, foreslår appen to mål øverst: det mål, der lå længst fra målet sidst, og det, jeres egen scouting peger på. Tryk **Gem planen**. Under kampen står intet om planen — der er fokus på tennis.
 
 ### Sådan taster du et point — to tryk
 Først hvem der vandt pointet: knappen med dit navn og «vandt», eller **Tabt**. Så «Hvordan endte bolden?»:
@@ -123,6 +126,12 @@ Fliserne **SENESTE KAMP**, **KAMPENE**, **UDVIKLING** og **ARBEJDSPUNKTER** — 
 
 ### Sådan henter du en analyse
 Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, hvad der virkede, og hvad næste skridt er. Der er én analyse pr. kamp. Er analysen på engelsk, kan du trykke **Vis på dansk**.
+
+### Planen mod kampen
+Lagde du en plan, står **PLANEN MOD KAMPEN** øverst i **SENESTE KAMP** og på kampen under **KAMPENE** — også uden en analyse. Første gang du åbner kampen bagefter, spørger appen **Hvordan gik dine egne mål?** Tryk **Lykkedes**, **Delvist** eller **Næste gang** for hvert af dine egne mål. Kortet viser, hvad der er nået (grønt), tæt på (guld) og til næste gang (blåt). Kan et mål ikke regnes — fx 2. serv i en kamp uden 2. server — står der «kan ikke måles».
+
+### Spørg ind til kampen
+På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under analysen. Tryk først på, hvordan kampen føltes — trykket bliver på telefonen og gør kun svaret kortere og roligere. Vælg så et spørgsmål, fx «Hvad afgjorde kampen?» eller «Hvad øver jeg til næste gang?». Svaret bygger kun på kampens egne tal og din plan, og det gemmes på kampen, så det samme spørgsmål ikke skal hentes igen. Tryk **Spørg om noget andet** for et nyt spørgsmål. Spørg ind til kampen er med i Fuld adgang og i en klub — i Basis uden klub står der «kræver Fuld adgang» på flisen.
 
 ### Sådan sender du analysen til din træner
 Er du i en klub, står **Send til klubbens trænere** på kampkortet. De kan læse den, til du trækker den tilbage.
@@ -330,10 +339,10 @@ Dette kapitel gælder kun, når funktionen er åbnet for dig: så står flisen *
 Med niveauerne åbnet står kontakterne under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. I Simpel er der ingen.
 
 ### Modstanderens fejl på banen
-Som standard står kontakten på **FRA**: modstanderens fejl gemmes uden tryk på banen — straks efter årsagen. Er FH / BH til, spørger appen først om forhånd eller baghånd, når modstanderen blev presset til fejl. Modstanderens vinderslag og serve-es sættes stadig på banen. På modstanderens serv spørger appen heller ikke om, hvor 1. serven røg hen. Slår du den til, sætter du også modstanderens fejl på banen.
+Som standard står kontakten på **FRA**: modstanderens fejl gemmes uden tryk på banen — straks efter årsagen. **Modst. presset til fejl** er dit eget slag og sættes altid på banen (se herunder). Modstanderens vinderslag og serve-es sættes stadig på banen. På modstanderens serv spørger appen heller ikke om, hvor 1. serven røg hen. Slår du den til, sætter du også modstanderens fejl på banen.
 
 ### Sådan taster du i Pro
-Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren stod, så svarer du på **Hvor landede bolden?** Stod spilleren ved nettet, spørger appen til sidst, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte. **Fortryd hele pointet** øverst sletter pointet igen. På en fejlet førsteserv spørger appen **Hvor røg 1. serven hen?** — tryk på stedet, eller **2. serv · ved ikke hvor**. Du kan sætte duellens længde: **Kort duel**, **Mellem duel** eller **Lang duel**.
+Efter årsagen trykker du to gange på en tegnet bane: først hvor spilleren stod, så svarer du på **Hvor landede bolden?** Stod spilleren ved nettet, spørger appen til sidst, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte. **Fortryd hele pointet** øverst sletter pointet igen. På en fejlet førsteserv spørger appen **Hvor røg 1. serven hen?** — tryk på stedet, eller **2. serv · ved ikke hvor**. Du kan sætte duellens længde: **Kort duel**, **Mellem duel** eller **Lang duel**. Vandt du pointet på **Modst. presset til fejl**, spørger appen efter «Hvor stod …?» om, hvor dit slag landede — «Hvor slog … bolden hen?» i modstanderens halvdel. Slaget lander inde, som et vinderslag; **Spring over — gem pointet** gemmer uden stedet. På kortet **BANEN** står de pressede slag som guldprikker.
 
 ### Stopbold
 Med FH / BH til kan du slå **Stopbold** til på forhånd/baghånd-trinet. En stopbold, der vinder pointet, lander kort — foran servelinjen. En stopbold, der bliver din egen fejl, ryger i nettet eller bred: tryk «I nettet» eller «Bred».

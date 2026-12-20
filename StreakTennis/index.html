@@ -634,7 +634,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.25.1 · 20. december 2026";
+const VERSION = "v5.25.2 · 21. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -4434,6 +4434,107 @@ function livePrisTekst(EN) {
   if (p === "gaest") return EN ? "3 free in total · then 20 kr" : "3 gratis i alt · derefter 20 kr";
   return "";
 }
+/* ══ ⭐ 5.25.2 · DIT EGET SPØRGSMÅL i «Spørg ind til kampen» (ejeren 20/12: «Spørg ind til kampen skal også være fri tekst» · valgt «Fri tekst
+   med værn» · «Men der skal også være de opstillede muligheder») ══
+   Under de opstillede spørgsmål (N5) står feltet «Skriv dit eget spørgsmål» (højst 150 tegn, med tæller) og knappen «Spørg». Svaret står under
+   spørgsmålet (N6), som det blev sendt — med navnene fjernet — og «← Spørg om noget andet» fører tilbage. Døren er de opstilledes (klub og betalende).
+   VÆRNET (krFriRens): navnene fjernes på telefonen, før spørgsmålet rejser — spillerens eget navn bliver «jeg», modstandernes (alle i kamplisten,
+   de parkerede, kampen i gang og scoutingen) «modstanderen», vennernes «en ven» — med appens egen maskering (navnMaskeret). Links og adresser
+   (et ord med @, http eller www) tages ud, og usynlige tegn og kontroltegn tæller ikke.
+   KONTRAKTEN A (analyse-kamp v48 · rettet 20/12 af coordinatoren, før noget gik ud): kroppen {sprog, handling:"spoerg", spoerg:"fri", tekst, nonce,
+   tone?, kamp} — intet andet. nonce er 16 tegn hex fra crypto.getRandomValues, ny for hvert spørgsmål; nøglen er "fri:" + nonce, og aftrykket til
+   analyse-lov er sha256hex("spoerg|fri:" + nonce + "|" + kampAftryk) (krSpAftryk som de opstillede). Teksten indgår ikke i noget aftryk eller
+   nogen hash — analyse-lovs tæller gemmer aftrykket, og det må ikke kunne føres tilbage til teksten. nonce gemmes ingen steder.
+   INTET GEMMES: spørgsmålet og svaret bor kun i skærmens tilstand (S.krFri · S.krFriSendt · S.krFriSvar) — aldrig på kampen, i lageret, i boksen
+   eller i arkivet. Forlader man rummet, er det væk (krFriRyd, også fra render, når rummet ikke står). Et svar, der kommer, efter rummet er
+   forladt, vises aldrig (S.krFriNr). Intet rødt her. */
+function krFriHar() { return !!(S.krFri || S.krFriSendt || S.krFriSvar || S.krFriBesked || S.krFriHenter || S.krSpV === "fri"); }
+function krFriRyd(alt) {
+  S.krFriNr = (S.krFriNr || 0) + 1; S.krFriHenter = false; S.krFriSendt = null; S.krFriSvar = null; S.krFriBesked = null;
+  if (S.krSpV === "fri") S.krSpV = null;
+  if (alt) S.krFri = "";
+}
+/* de navne, appen kender: [spillerens egne, modstandernes, vennernes] — kun tekst, og hvert navn én gang */
+function krFriNavne() {
+  const tekst = function (L) { const set = {}; L.forEach(function (n) { const v = typeof n === "string" ? n.trim() : ""; if (v) set[v] = 1; }); return Object.keys(set); };
+  let hold = []; try { hold = teamsListe().map(function (t) { return t && t.navn; }); } catch (_e) {}
+  const egne = [SPILLER, S.mitNavn, S.portStatus && S.portStatus.fornavn].concat(hold);
+  const kampe = [].concat(S.gemte || [], S.iGangKampe || [], S.aktiv ? [S.aktiv] : []);
+  const mod = kampe.map(function (k) { return k && k.modstander; }).concat(Object.keys(S.scout || {}));
+  const venner = [];
+  (S.venner || []).forEach(function (v) { if (v) ["navn", "fornavn", "kaldenavn", "brugernavn"].forEach(function (f) { venner.push(v[f]); }); });
+  return [tekst(egne), tekst(mod), tekst(venner)];
+}
+/* VÆRNET: teksten, som den rejser — navnene erstattet af neutrale ord, links og adresser ude, højst 150 tegn */
+function krFriRens(raa, EN) {
+  let t = String(raa || "").replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
+    .replace(/[\u00AD\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u27E6\u27E7]/g, "");
+  t = t.split(/\s+/).filter(function (w) { return w && !/@|https?|www/i.test(w); }).join(" ");
+  const ORD = EN ? [["I", "my"], ["the opponent", "the opponent\u2019s"], ["a friend", "a friend\u2019s"]] : [["jeg", "min"], ["modstanderen", "modstanderens"], ["en ven", "en vens"]];
+  krFriNavne().forEach(function (L, j) {
+    L.forEach(function (n) { t = navnMaskeret(t, n); });
+    t = t.replace(/\u27e6M\u27e7(s?)/g, function (_m, s, pos, hel) {   /* i begyndelsen af en sætning med stort */
+      const o = s ? ORD[j][1] : ORD[j][0];
+      return (pos === 0 || /[.?!]\s*$/.test(hel.slice(0, pos))) ? o.charAt(0).toUpperCase() + o.slice(1) : o;
+    });
+  });
+  t = t.replace(/\s+/g, " ").trim();
+  if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+  return t.slice(0, 150).trim();
+}
+/* N5 · feltet og knappen under de opstillede spørgsmål (tælleren følger med, mens der skrives — uden gentegning). Feltet har to linjer (som
+   appens notefelt), så eksemplet og et langt spørgsmål kan læses, og knappen står ved siden af, så begge ses, når tastaturet er ude. Enter spørger. */
+function krFriFeltHtml(EN) {
+  const n = String(S.krFri || "").length, l = S.krSpHenter || S.krFriHenter;
+  return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 8px"><span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--daempet)">' + (EN ? "WRITE YOUR OWN QUESTION" : "SKRIV DIT EGET SPØRGSMÅL") + '</span>' +
+    '<span id="krfri-taeller" data-kr="taeller" style="font-size:11px;font-weight:700;color:var(--daempet)">' + n + ' / 150</span></div>' +
+    '<div data-kr="fri" style="display:flex;gap:8px;align-items:stretch">' +
+    '<textarea data-felt="krFri" data-kr="fri-felt" maxlength="150" rows="2" placeholder="' + (EN ? "E.g. Why did I lose the long rallies?" : "Fx: Hvorfor tabte jeg de lange dueller?") + '" aria-label="' + (EN ? "Write your own question" : "Skriv dit eget spørgsmål") + '" autocapitalize="sentences" enterkeyhint="send" style="flex:1;min-width:0;height:68px;margin:0;resize:none;font-family:inherit;color:var(--kridt);line-height:1.35">' + esc(S.krFri || "") + '</textarea>' +
+    '<button class="knap" data-a="krFriSend" data-kr="fri-knap"' + (l ? " disabled" : "") + ' style="flex:none;width:auto;min-height:46px;padding:0 18px;background:var(--grus)">' + (EN ? "Ask" : "Spørg") + '</button></div>';
+}
+/* N6 · dit eget spørgsmål, som det blev sendt, og svaret — som de opstilledes N6 */
+function krFriSvarHtml(EN) {
+  let h = '<div class="dev-grid" style="margin:0 0 12px"><div class="dev-flise dev-kant dev-kant-is nv-flise til" data-kr-valgt="fri" style="cursor:default;min-height:0;flex-direction:row;align-items:center;gap:10px">' +
+    '<span class="dev-ikon" style="font-size:20px;margin:0">✍️</span><b data-kr="fri-sendt" style="font-size:13px;letter-spacing:.01em;line-height:1.3;text-wrap:balance;word-break:break-word">' + esc(S.krFriSendt || "") + '</b></div></div>';
+  if (S.krFriSvar) h += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px;margin:0 0 12px" data-kr-svar="fri"><b style="color:var(--guld);font-size:11px;letter-spacing:.06em">✍️ ' + (EN ? "THE ANSWER" : "SVARET") + '</b>' +
+    '<p class="lille" style="margin:8px 0 0;white-space:pre-wrap;color:var(--kridt);line-height:1.6">' + esc(S.krFriSvar) + '</p></div>';
+  else if (S.krFriHenter) h += '<p class="lille" data-kr="henter" style="margin:0 0 12px;color:var(--guld)">\u23f3 ' + (EN ? "The answer is on its way \u2026" : "Svaret er på vej \u2026") + '</p>';
+  else if (S.krFriBesked) h += '<p class="lille" data-kr="besked" style="margin:0 0 12px;color:var(--guld)">' + esc(S.krFriBesked) + '</p>';
+  return h + '<div class="raekke" style="margin:0"><button class="knap valg" style="min-height:48px" data-a="krSpTilbage" data-kr="andet">\u2190 ' + (EN ? "Ask about something else" : "Spørg om noget andet") + '</button></div>';
+}
+/* nonce: 16 tegn hex (8 tilfældige bytes) — ny for hvert spørgsmål, kun i dette ene kald (kontrakten A) */
+function krFriNonce() {
+  const b = new Uint8Array(8); crypto.getRandomValues(b);
+  return Array.from(b).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+}
+/* kaldet: som krSpKald (urørt for de opstillede) — tilladelsen fra analyse-lov med aftrykket for netop teksten, så analyse-kamp med kroppen
+   {sprog, handling, spoerg:"fri", tekst, nonce, tone?, kamp}. kamp = analysens nyttelast + plan (aldrig svar). Med en klubkode og ingen
+   spillernøgle: x-klub-noegle direkte, som de opstillede. nonce lever kun i dette kald. */
+async function krFriKald(k, tekst, tone, EN) {
+  const nyttelast = byggAnalysePayload(k);
+  if (S.banenLov === true) { const _pro = nvProTal(k); if (_pro) nyttelast.pro = _pro; }
+  const pl = krPlanRens(k.plan); if (pl) nyttelast.plan = pl;
+  const medSpiller = !!S.spillerNoegle, nonce = krFriNonce(), styring = new AbortController(), ur = setTimeout(function () { styring.abort(); }, 120000);
+  try {
+    let hoveder;
+    if (S.klubKode && !S.spillerNoegle) hoveder = { "x-klub-noegle": S.klubKode };
+    else {
+      const aftryk = await krSpAftryk("fri:" + nonce, nyttelast);
+      const r = await fetch(LOV_URL, { method: "POST", signal: styring.signal,
+        headers: Object.assign({ "content-type": "application/json", "x-spiller-noegle": S.spillerNoegle }, S.klubKode ? { "x-klub-noegle": S.klubKode } : {}),
+        body: JSON.stringify({ handling: "spoerg", aftryk: aftryk }) });
+      const d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.token) { clearTimeout(ur); return { ok: false, s: r.status, d: { kode: d.kode }, medSpiller: true }; }
+      hoveder = { "x-analyse-token": d.token };
+    }
+    const r2 = await fetch(ANALYSE_URL, { method: "POST", signal: styring.signal,
+      headers: Object.assign({ "content-type": "application/json" }, hoveder),
+      body: JSON.stringify(Object.assign({ sprog: EN ? "en" : "da", handling: "spoerg", spoerg: "fri", tekst: tekst, nonce: nonce }, tone ? { tone: tone } : {}, { kamp: nyttelast })) });
+    const d2 = await r2.json().catch(function () { return {}; });
+    clearTimeout(ur);
+    return { ok: r2.ok, s: r2.status, d: d2, medSpiller: medSpiller };
+  } catch (_e) { clearTimeout(ur); return { ok: false, s: 0, d: {}, medSpiller: medSpiller }; }
+}
 /* ══ ⭐ 5.25.0 · KAMPENS REJSE (tegningen 19/12, runde 2 · ejerens valg 19/12 kl. 20.12: «Begge i én version») ══
    MIN PLAN før kampen (N1/N2) · intet om planen under kampen (N3 udgår — fokus er på tennis) · «Hvordan gik dine egne mål?» (N4c) ·
    kortet «Planen mod kampen» (N4) · «Spørg ind til kampen» (N4b/N5/N6).
@@ -4646,6 +4747,7 @@ function krEgneHtml(k, i, EN) {
 function krSpRumHtml(k, i, EN) {
   const sv = krSvarRens(k.svar) || {}, liste = krSpListe(k, EN);
   let h = krHoved(k, EN);
+  if (S.krSpV === "fri") return h + krFriSvarHtml(EN);   /* ⭐ 5.25.2 · N6 for dit eget spørgsmål: spørgsmålet, som det blev sendt, og svaret */
   const q = S.krSpV ? liste.filter(function (x) { return x.n === S.krSpV; })[0] : null;
   if (q) {
     h += '<div class="dev-grid" style="margin:0 0 12px"><div class="dev-flise dev-kant dev-kant-is nv-flise til" data-kr-valgt="' + q.n + '" style="cursor:default;min-height:0;flex-direction:row;align-items:center;gap:10px">' +
@@ -4674,7 +4776,7 @@ function krRumSaet(sp, aabenI, EN) {
   if (!k) return;
   const tilbage = "\u2039 " + (sp === "seneste" ? (EN ? "Latest match" : "Seneste kamp") : esc(String(k.modstander || "").slice(0, 24)));
   if (S.krSpI === i && S.krSpK === krNoegle(k, i) && krSpKan(k)) {
-    _rumAaben = { id: "kamp-spoerg", a: "krSpLuk", v: "", tilbage: tilbage, titel: "💬 " + (EN ? "ASK ABOUT THE MATCH" : "SPØRG IND TIL KAMPEN"), html: krSpRumHtml(k, i, EN) };
+    _rumAaben = { id: "kamp-spoerg", a: "krSpLuk", v: "", tilbage: tilbage, titel: "💬 " + (EN ? "ASK ABOUT THE MATCH" : "SPØRG IND TIL KAMPEN"), html: krSpRumHtml(k, i, EN) + (S.krSpV ? "" : krFriFeltHtml(EN)) };   /* ⭐ 5.25.2 · N5: «Skriv dit eget spørgsmål» under de opstillede */
     return;
   }
   const mangler = (krPlanRens(k.plan) || []).some(function (m) { return krMaal(m.n).s === "e" && !m.tryk; });
@@ -7569,7 +7671,26 @@ const A = {
   /* N5/N6 · «Spørg ind til kampen». Et besvaret spørgsmål viser det gemte svar uden kald. Basis uden klub sender intet. */
   krSpAabn: (v) => { const i = +v, k = (S.gemte || [])[i]; if (!krSpKan(k)) return; S.krSpI = i; S.krSpK = krNoegle(k, i); S.krSpV = null; S.krSpBesked = null; render(); },
   krSpLuk: () => { S.krSpI = null; S.krSpK = null; S.krSpV = null; S.krSpBesked = null; render(); },
-  krSpTilbage: () => { S.krSpV = null; S.krSpBesked = null; render(); },
+  krSpTilbage: () => { krFriRyd(false); S.krSpV = null; S.krSpBesked = null; render(); },   /* ⭐ 5.25.2 · tilbage fra dit eget spørgsmål: svaret er væk */
+  /* ⭐ 5.25.2 · dit eget spørgsmål: værnet (krFriRens) først, så døren som de opstillede, så kaldet. Intet gemmes — kun skærmens tilstand. */
+  krFriSend: () => {
+    const i = S.krSpI, k = (S.gemte || [])[i], EN = S.sprog === "en";
+    if (!k || !krSpKan(k) || S.krSpHenter || S.krFriHenter) return;
+    const raa = String(S.krFri || ""), tekst = krFriRens(raa, EN);
+    if (!tekst) return;
+    S.krSpV = "fri"; S.krSpBesked = null; S.krFriSendt = tekst; S.krFriSvar = null; S.krFriBesked = null; S.krFri = "";
+    if (_rivalBasis()) { S.krFriBesked = krSpFejltekst("kraever-plan", 402, EN, true); S.krFri = raa; render(); return; }
+    if (!S.klubKode && !S.spillerNoegle) { S.krFriBesked = analyseFejltekst("mangler-adgang", 0, EN); S.krFri = raa; render(); return; }
+    const nr = S.krFriNr = (S.krFriNr || 0) + 1;
+    S.krFriHenter = true; render();
+    krFriKald(k, tekst, krStemning(k, i), EN).then(function (sv) {
+      if (nr !== S.krFriNr) return;   /* rummet er forladt (krFriRyd): svaret vises aldrig og gemmes ingen steder */
+      S.krFriHenter = false;
+      if (sv.ok && sv.d && typeof sv.d.svar === "string" && sv.d.svar.trim()) S.krFriSvar = sv.d.svar.slice(0, 2000);
+      else { S.krFriBesked = krSpFejltekst(sv.d && sv.d.kode, sv.s, EN, sv.medSpiller); S.krFri = raa; }
+      render();
+    });
+  },
   krFoelelse: (v) => { const i = S.krSpI, k = (S.gemte || [])[i]; if (!k || ["god", "midt", "svaer"].indexOf(v) < 0) return; krStemningGem(k, i, v); render(); },
   krSpValg: (v) => {
     const i = S.krSpI, k = (S.gemte || [])[i], EN = S.sprog === "en";
@@ -13502,6 +13623,7 @@ function render() {
   var _stRul = null;   /* ⭐ v5.13.0 · STATS' rum beholder rullen, så længe det er SAMME rum */
   { const q = document.getElementById("rum-skaerm"); const id = q ? (q.getAttribute("data-rum-skaerm") || "") : ""; if (id.indexOf("stat-") === 0) _stRul = { id: id, top: q.scrollTop }; }
   _tegn();
+  if (krFriHar() && !document.querySelector('#rum-skaerm[data-rum-skaerm="kamp-spoerg"]')) krFriRyd(true);   /* ⭐ 5.25.2 · forlader man rummet, er dit eget spørgsmål og svaret væk — intet gemmes */
   _bundNavTegn();   /* ⭐ v4.135.0 */
   _fladeMaal();
   if (_stRul) { const q = document.getElementById("rum-skaerm"); if (q && q.getAttribute("data-rum-skaerm") === _stRul.id) { try { q.scrollTop = _stRul.top; } catch (_e) {} } }
@@ -14484,7 +14606,7 @@ function _tegn() {
             '<b style="font-size:17px">' + (S.sprog === "en" ? "Terms & privacy" : "Betingelser & privatliv") + '</b></div>' +
           '<div class="kort" style="padding:16px;text-align:left">' +
           (S.sprog === "en"
-            ? _b("What lives on the phone", "Your notes and all free text stay on the phone. Analyses are computed from numbers — never from what you write. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match.") +
+            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent in that one call — names are removed first — and neither the question nor the answer is kept. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match.") +
               _b("The backup", "Your matches (every ball, the result, the plan, the analysis and the answers to your questions) and your development letter are kept readable with us — without opponents’ names and without your notes — so they come back with your account alone. Names and notes are kept only in a box locked with your password; we cannot open it. The coach's locked copies are also kept for up to 90 days, so they can be brought back after an error. We cannot open them. If the coach deletes their account, they are deleted at once.") +
               _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log.") +
               _b("What friends see", "Your nickname, your username, your avatar, the few words you may write about yourself (never shown to anyone but friends), your streak and — while a match is live — the score. Never your messages. If you share a match (live or from the archive), the score, tournament and opponent travel with it; friends see the opponent shortened.") +
@@ -14493,7 +14615,7 @@ function _tegn() {
               _b("Messages", "A message disappears a day after your friend has read it — never before. At most 200 per conversation, and after 30 days at the latest. Delete removes it for both of you. Notifications show a name and a place — never content.") +
               _b("Price", "If you are in a club, the club pays — and free streaming can be added on top for 49 kr/month. Basic is free and includes 3 AI analyses and 3 live-streamed matches in total; after that one match can be bought for 20 kr (live + AI analysis). Full access is 49 kr/month with 40 AI analyses a month, incl. 3 live-streamed matches per month — an extra live match is 15 kr. Full + free streaming is 99 kr/month with live and no limit. Watching is always free. " + (PLATFORM.betaling === "apple" ? "You buy through the App Store: Apple charges the first month when you buy, then every month. You cancel under your Apple subscriptions." : "On the web you pay with MobilePay: the first month is charged when you buy, then every month, and you cancel in MobilePay. In the app from the App Store you buy through Apple and cancel in the App Store. If you pay with MobilePay, the buyer must be 18 or over.")) +
               _b("Leaving", "Log out wipes the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : !S.klubPlusKendt ? ". A subscription in MobilePay stops with the account. A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in MobilePay. It cannot be undone."))
-            : _b("Hvad der bor på telefonen", "Jeres noter og al fritekst bliver på telefonen. Analyser regnes på tal — aldrig på det, I skriver. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen.") +
+            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med i det ene kald — navne fjernes først — og hverken spørgsmålet eller svaret gemmes. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen.") +
               _b("Sikkerhedskopien", "Jeres kampe (hver bold, resultatet, planen, analysen og svarene på jeres spørgsmål) og udviklingsbrevet gemmes læsbart hos os — uden modstandernes navne og uden jeres noter — så de kommer tilbage med kontoen alene. Navne og noter gemmes kun i en boks, der er låst med jeres kodeord; den kan vi ikke åbne. Trænerens låste udgaver gemmes også i op til 90 dage, så de kan hentes frem igen efter en fejl. Vi kan ikke åbne dem. Sletter træneren sin konto, slettes de med det samme.") +
               _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log.") +
               _b("Hvad venner ser", "Kaldenavn, brugernavn, avatar, de få ord I selv skriver om jer (vises kun for venner — aldrig i søgning), streaken og — mens en kamp er live — stillingen. Aldrig jeres beskeder. Deler I en kamp (live eller fra arkivet), rejser stillingen, turneringen og modstanderens navn med — venner ser modstanderen forkortet.") +
@@ -18974,6 +19096,7 @@ window.__oskarInit = function(){
     }
     // ⭐ v4.91.0 · GRATIS ADGANG: listen filtreres, mens ejeren skriver.
     if (f === "bioUdkast") { try { const _e = document.getElementById("bio-taeller"); if (_e) _e.textContent = String(e.target.value || "").length + " / 120"; } catch (_e2) {} }   /* ⭐ v4.143.0 */
+    if (f === "krFri") { try { const _e = document.getElementById("krfri-taeller"); if (_e) _e.textContent = String(e.target.value || "").length + " / 150"; } catch (_e2) {} }   /* ⭐ 5.25.2 · tælleren følger med uden gentegning */
     if (f === "gaveSoeg") {
       clearTimeout(window.__gaveUr);
       window.__gaveUr = setTimeout(function(){ try { render(); } catch (_e) {} }, 300);
@@ -19002,6 +19125,7 @@ window.__oskarInit = function(){
     setTimeout(function(){ if (!_skriver()) { S._udskudt = false; render(); } }, 60);
   });
   rod.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.felt === "spoergTekst") { e.preventDefault(); spoergSend(); } });   /* ⭐ 5.21.0 · Enter spørger */
+  rod.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.felt === "krFri") { e.preventDefault(); A.krFriSend(); } });   /* ⭐ 5.25.2 · Enter spørger */
   rod.addEventListener("change", function(e){
     if (e.target.dataset.felt === "nyMod") render();
     if (e.target.dataset.felt === "logoFil") A.logoValgt(e.target);

@@ -1504,7 +1504,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.40.0 \u00b7 16. december 2026";
+const VERSION = "v6.41.0 \u00b7 21. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2921,6 +2921,20 @@ Object.assign(EN, {   /* ⭐ v6.40.0 · Slet min konto */
   "Det gik ikke igennem — intet er slettet. Prøv igen.": "It did not go through — nothing was deleted. Try again.",
   "Din konto er slettet.": "Your account is deleted."
 });
+Object.assign(EN, {   /* ⭐ v6.41.0 · den gratis klub · telefonens Indstillinger */
+  "Gratis": "Free",
+  "Pladser med Fuld adgang": "Places with Full access",
+  "{n} af {n} brugt": "{n} of {n} used",
+  "Til og med": "Through",
+  "gratis": "free",
+  "gratis · {n} af {n} pladser": "free · {n} of {n} places",
+  "Notifikationer er slået fra for appen. Slå dem til i telefonens Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil.": "Notifications are off for the app. Turn them on in the phone's Settings → StreakTennis → Notifications, and come back here."
+});
+Object.assign(EN, {   /* ⭐ v6.41.0 (runde 2) · spillerens prioritet på sæson-rækken */
+  "1. prioritet": "1st priority",
+  "2. prioritet": "2nd priority",
+  "3. prioritet": "3rd priority"
+});
 /* ⭐⭐ v6.31.1 · «Engelsk hele vejen» — posterne herunder står FORREST i ordbogen. Opslaget tager det FØRSTE mønster, der passer:
    lagt sidst er en snæver post død bag en bredere (sådan døde 12 nøgler i 6.30.0). Rækkefølgen her er de snævre før de brede. */
 var EN_FORREST = {
@@ -3911,7 +3925,7 @@ function indstNotif(){   /* ⭐ v6.24.0 · 🔔 NOTIFIKATIONER */
     '<p class="lille" style="margin:6px 0 4px">' + T("Kl. 20 får du besked, hvis et af dine pas i dag ikke er registreret. Et tryk åbner ✅ Action Center.") + '</p>' +
     (adm ? '<p class="lille" style="margin:0 0 4px">' + T("Som admin får du klubbens pas — og besked, når klubben rykker op på spillertrappen.") + '</p>' : '');
   if (PLATFORM.app && (st === "afvist" || st === "app-uden")) h += '<p class="lille" data-notif-status="' + st + '" style="margin:8px 0 0;color:var(--guld)">' +   /* ⭐ v6.39.0 · appens egne sætninger */
-    T(st === "afvist" ? "Notifikationer er slået fra for appen. Slå dem til i Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil." : "Notifikationer kommer i web-udgaven af StreakCoach. Alt andet virker her.") + '</p>';
+    T(st === "afvist" ? "Notifikationer er slået fra for appen. Slå dem til i telefonens Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil." : "Notifikationer kommer i web-udgaven af StreakCoach. Alt andet virker her.") + '</p>';
   else
   if (st === "kraever-hjem") h += '<p class="lille" data-notif-status="kraever-hjem" style="margin:8px 0 0;color:var(--guld)">' + T("På iPhone kommer beskeder kun, når StreakCoach ligger på hjemmeskærmen: tryk Del → «Føj til hjemmeskærm», åbn StreakCoach derfra, log ind, og slå notifikationer til her.") + '</p>';
   else if (st === "ikke-understoettet") h += '<p class="lille" data-notif-status="ikke-understoettet" style="margin:8px 0 0;color:var(--guld)">' + T("Denne browser kan ikke modtage notifikationer. Brug Safari fra hjemmeskærmen på iPhone, eller Chrome.") + '</p>';
@@ -3944,6 +3958,7 @@ function aftaleFliseStatus(){
     return a.fejl ? "kunne ikke hentes — åbn" : "henter …";
   }
   if (!d.aftale) return "ikke registreret endnu";
+  if (d.aftale === "gratis") return aftaleGratisFlise(d);   /* ⭐ v6.41.0 · den gratis klub (klub-aftale v4) — pladserne som tal */
   if (d.trin == null) return (d.aftale === "pilot" ? "pilot · " : "") + "trappen er ikke sat endnu";   /* ⭐ v6.24.2 */
   return (d.aftale === "pilot" ? "pilot · " : "") + "trin " + d.trin + " · " + d.aktive + (d.aktive === 1 ? " aktiv" : " aktive") + " denne måned";
 }
@@ -3955,35 +3970,48 @@ function aftalePris(n){   /* ⭐ v6.24.2 · på engelsk med komma (3,999 kr/mont
 function aftaleRk(label, vaerdi, farve){
   return '<div class="lille" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><span>' + T(label) + '</span><b style="text-align:right' + (farve ? ';color:' + farve : '') + '">' + vaerdi + '</b></div>';
 }
+/* ⭐⭐ v6.41.0 · DEN GRATIS KLUB (klub-aftale v4: aftale «gratis» · pladser {af, brugt, til, regel} · tekst). Ejerens valg 20/12: «klubben har
+   platformen gratis, trænerne er ambassadørerne, spillerne betaler gildet». Pladserne som tal, aldrig navne — samme regel som motorens tekst
+   («Gratis · 3 af 10 pladser · til og med 31/12-2027», når af > 0 og datoen står; ellers «Gratis»). Ingen trin, ingen pris, ingen trappe. */
+function aftaleGratisP(d){ var p = d && d.pladser;
+  return (p && typeof p.af === "number" && p.af > 0 && typeof p.brugt === "number" && /^\d{4}-\d{2}-\d{2}/.test(String(p.til || ""))) ? p : null; }
+function aftaleDato(iso){ var s = String(iso); return parseInt(s.slice(8, 10), 10) + "/" + parseInt(s.slice(5, 7), 10) + "-" + s.slice(0, 4); }   /* husets form: 31/12-2027 */
+function aftaleGratisFlise(d){ var p = aftaleGratisP(d); return p ? "gratis · " + p.brugt + " af " + p.af + " pladser" : "gratis"; }
+function aftaleGratis(d){
+  var p = aftaleGratisP(d);
+  return '<div data-aftale-gratis="' + (p ? 'pladser' : 'uden') + '">' + aftaleRk("Aftale", '<span>' + T("Gratis") + '</span>') +
+    (p ? aftaleRk("Pladser med Fuld adgang", '<span>' + T(p.brugt + " af " + p.af + " brugt") + '</span>') + aftaleRk("Til og med", '<span>' + aftaleDato(p.til) + '</span>') : '') + '</div>';
+}
 function aftalePlusRk(d){   /* ⭐ v6.32.0 · KLUB+ i klubbens aftale: til/fra og trinnets tillæg, som motoren giver det (plus_kr) — appen regner ingen pris ud.
      Uden feltet klub_plus (en motor før Klub+) tegnes intet. */
   if (!d || typeof d.klub_plus !== "boolean") return '';
-  var pris = (typeof d.plus_kr === "number") ? '<span>' + aftalePris(d.plus_kr) + '</span>' : '';
+  var pris = (typeof d.plus_kr === "number" && !PLATFORM.app) ? '<span>' + aftalePris(d.plus_kr) + '</span>' : '';   /* ⭐ v6.41.0 · i appen intet beløb */
   return '<div class="lille" data-aftale-plus="' + (d.klub_plus ? 'med' : 'ikke-med') + '" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><span>' + T(d.klub_plus ? "Klub+ · med" : "Klub+ · ikke med") + '</span>' +
     '<b style="text-align:right">' + pris + '</b></div>';
 }
 function indstAftale(){   /* ⭐ v6.24.0 · 🏷️ KLUBBENS AFTALE — det, klubben betaler for, og hvad der sker, når den vokser */
-  var a = S.aftale || {}, d = a.d;
+  var a = S.aftale || {}, d = a.d, gratis = !!(d && d.aftale === "gratis"), kr = !PLATFORM.app;   /* ⭐ v6.41.0 · den gratis klub · i appen intet beløb */
   var h = '<div class="kort" data-aftale-rum="1" style="--tone:var(--guld)">' +
     '<div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--guld)">🏷️ ' + T("KLUBBENS AFTALE") + '</div>';
   if (a.henter && !d) h += '<p class="lille" style="margin:8px 0 0">' + T("Henter aftalen …") + '</p>';
   if (a.fejl) h += '<p class="lille" data-aftale-fejl="1" style="margin:8px 0 0;color:var(--tabt)">' + esc(a.fejl) + '</p>';
   if (d && !d.aftale) h += '<p class="lille" style="margin:8px 0 0">' + T("Klubbens aftale er ikke registreret endnu. Skriv til os, så sætter vi den op.") + '</p>';
-  if (d && d.aftale && d.trin == null) h += '<p class="lille" data-aftale-ingen-trappe="1" style="margin:8px 0 0">' + T("Spillertrappen er ikke sat for klubben endnu. Skriv til os, så sætter vi den op.") + '</p>';   /* ⭐ v6.24.2 */
-  if (d && (!d.aftale || d.trin == null)) h += aftalePlusRk(d);   /* ⭐ v6.32.0 · også uden trin: til/fra, uden pris */
-  if (d && d.aftale && d.trin != null) {
+  if (d && d.aftale && !gratis && d.trin == null) h += '<p class="lille" data-aftale-ingen-trappe="1" style="margin:8px 0 0">' + T("Spillertrappen er ikke sat for klubben endnu. Skriv til os, så sætter vi den op.") + '</p>';   /* ⭐ v6.24.2 */
+  if (gratis) h += aftaleGratis(d);   /* ⭐ v6.41.0 · Gratis · pladserne · datoen */
+  if (d && (!d.aftale || d.trin == null || gratis)) h += aftalePlusRk(d);   /* ⭐ v6.32.0 · også uden trin: til/fra, uden pris */
+  if (d && d.aftale && !gratis && d.trin != null) {   /* ⭐ v6.41.0 · en gratis klub falder aldrig i «Betalende» */
     var pilot = d.aftale === "pilot";
     var aft = pilot ? (d.pilot_til ? '<span>' + T("Pilot") + '</span> · <span>' + T("til " + parseInt(d.pilot_til.slice(8, 10), 10) + "/" + parseInt(d.pilot_til.slice(5, 7), 10)) + '</span>' : '<span>' + T("Pilot") + '</span>')
       : '<span>' + T(d.aftale === "partner" ? "Udviklingspartner" : "Betalende") + '</span>';
     h += aftaleRk("Aftale", aft) +
       aftaleRk("Trin", '<span>' + d.trin + '</span> · <span>' + T(d.trin_navn || "") + '</span>' + (d.graense ? ' · <span>' + T("op til " + d.graense + " aktive") + '</span>' : '')) +
-      aftaleRk("Pris", '<span>' + aftalePris(d.pris_kr) + '</span>' + (pilot ? ' · <span>' + T("gratis i pilotperioden") + '</span>' : '')) +
+      (kr ? aftaleRk("Pris", '<span>' + aftalePris(d.pris_kr) + '</span>' + (pilot ? ' · <span>' + T("gratis i pilotperioden") + '</span>' : '')) : '') +   /* ⭐ v6.41.0 · i appen intet beløb */
       aftalePlusRk(d) +   /* ⭐ v6.32.0 */
       aftaleRk("Aktive spillere denne måned", '<span>' + d.aktive + '</span>', d.over ? "var(--guld)" : "") +
-      (d.naeste ? aftaleRk(d.over ? "Rykker op til" : "Næste trin", '<span>' + d.naeste.trin + '</span> · <span>' + T(d.naeste.navn) + '</span> · <span>' + aftalePris(d.naeste.pris_kr) + '</span>') : '');
+      (d.naeste ? aftaleRk(d.over ? "Rykker op til" : "Næste trin", '<span>' + d.naeste.trin + '</span> · <span>' + T(d.naeste.navn) + '</span>' + (kr ? ' · <span>' + aftalePris(d.naeste.pris_kr) + '</span>' : '')) : '');
     if (d.over) h += '<p class="lille" data-aftale-over="1" style="margin:10px 0 0;color:var(--guld)">' + T("I er over trinnet — klubben rykker automatisk op til trin " + (d.naeste ? d.naeste.trin : d.trin + 1) + ". Intet bliver spærret.") + '</p>';
   }
-  h += '<p class="lille" style="margin:12px 0 0;color:var(--daempet)">' + T("En aktiv spiller har mindst én registrering i måneden — et fremmøde, en træning eller en kamp. Kommer klubben over trinnet, rykker den automatisk op til det trin, der passer, fra næste måned, og du får besked. Intet bliver spærret.") + '</p>';
+  if (!gratis) h += '<p class="lille" style="margin:12px 0 0;color:var(--daempet)">' + T("En aktiv spiller har mindst én registrering i måneden — et fremmøde, en træning eller en kamp. Kommer klubben over trinnet, rykker den automatisk op til det trin, der passer, fra næste måned, og du får besked. Intet bliver spærret.") + '</p>';
   return h + '</div>';
 }
 function coachRuteGaa(sti){   /* ⭐ v6.24.0 · en notifikation peger på et rum: #goer-nu → ✅ Gør nu · #aftale → klubbens aftale */
@@ -5740,6 +5768,10 @@ async function wkTraek(v) {
   else S.wkBesked = { fejl: true, t: wkFejl(r && r.fejl) };
   render();
 }
+/* ⭐ v6.41.0 · SPILLERENS PRIORITET (saeson.prio, klub-liste) — spillerens egen rækkefølge af SINE turneringer i en uge. Kun tallene 1, 2, 3
+   tegnes; alt andet (null, ingen nøgle, en streng, et objekt) giver linjen som før. Teksten er sidens egen — aldrig svarets. Den bruges ikke til at sortere. */
+var WK_PRIO = ["", "1. prioritet", "2. prioritet", "3. prioritet"];
+function wkPrio(r) { var n = r ? r.prio : null; return (typeof n === "number" && (n === 1 || n === 2 || n === 3)) ? ' · <span data-wk-prio="' + n + '">' + WK_PRIO[n] + '</span>' : ""; }
 function traenerWeekenden() {
   var h = "";
   var STATUS = { mulig: "mulig", valgt: "har sagt ja", tilmeldt: "✓ tilmeldt", nej: "ikke denne gang", inde: "inde", spillet: "spillet", fri: "fri" };
@@ -5750,7 +5782,7 @@ function traenerWeekenden() {
       '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0">' +
       '<div style="font-size:13.5px;font-weight:800">' + esc(wkNavn(r)) + '</div>' +
       '<div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-raa="1">' + (r.slags === "holdkamp" ? "🤝 " : "🏆 ") + esc(r.titel) + '</div>' +
-      '<div class="lille" style="margin:0;color:var(--daempet)">' + wkDK(r.dato) + (r.slut && r.slut !== r.dato ? "–" + wkDK(r.slut) : "") + (r.raekke ? " · " + esc(r.raekke) : "") + '</div></div>' +
+      '<div class="lille" style="margin:0;color:var(--daempet)">' + wkDK(r.dato) + (r.slut && r.slut !== r.dato ? "–" + wkDK(r.slut) : "") + (r.raekke ? " · " + esc(r.raekke) : "") + wkPrio(r) + '</div></div>' +
       '<span style="flex:none;font-size:10.5px;font-weight:800;letter-spacing:.4px;color:' + (FARVE[r.status] || "var(--daempet)") + '">' + st + '</span></div>' + (ekstra || "") + '</div>';
   };
   var overskrift = function(n, t) { return '<p class="lille" data-wk-sektion="' + n + '" style="margin:14px 0 6px;letter-spacing:1.2px;font-weight:800">' + t + '</p>'; };
@@ -7345,7 +7377,7 @@ function indstOversigt(){   /* v6.8.0 · fliserne — hver bærer sin status, s�
     prgFlise("indst-vis", "streak", "🔥", "Streak",
       _stige ? _stige + (_stige === 1 ? ' gruppe har stigen til' : ' grupper har stigen til') : 'stigen er fra for alle grupper', "dev-kant-staal") +
     prgFlise("indst-vis", "spejl", "\ud83e\ude9e", "Spejlet", spejlFliseStatus(), lager.hent("spejl-til", "") ? "dev-kant-is" : "dev-kant-staal") +   /* v6.14.0 */
-    prgFlise("indst-vis", "notif", "🔔", "Notifikationer", notifFliseStatus(), (S.notif && S.notif.status === "til") ? "dev-kant-is" : "dev-kant-staal") +   /* ⭐ v6.24.0 */
+    ((PLATFORM.app && !notifNativ()) ? "" : prgFlise("indst-vis", "notif", "🔔", "Notifikationer", notifFliseStatus(), (S.notif && S.notif.status === "til") ? "dev-kant-is" : "dev-kant-staal")) +   /* ⭐ v6.24.0 · ⭐ v6.41.0 · et byg af appen uden pluginet viser ikke flisen */
     (((S.minRolle || lager.hent("minrolle", "")) === "admin") ? prgFlise("indst-vis", "aftale", "🏷️", "Klubbens aftale", aftaleFliseStatus(), (S.aftale && S.aftale.d && S.aftale.d.over) ? "dev-kant-guld" : "dev-kant-staal") : "") +   /* ⭐ v6.24.0 · kun admin */
     (beskKendt() ? prgFlise("indst-vis", "beskeder", "💬", "Beskeder", "sendte beskeder · ny besked om et pas", "dev-kant-staal") : "") +   /* ⭐ v6.33.0 */
     (scoreKendt() ? prgFlise("indst-vis", "score", "🎯", "Trænerens score", scoreFliseStatus(), "dev-kant-staal") : "") +   /* ⭐ v6.34.0 · alle trænere ser den — kun admin ændrer */

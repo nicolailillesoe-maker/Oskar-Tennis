@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.25.2
+Passer til: StreakTennis v5.25.3
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -131,7 +131,7 @@ Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, 
 Lagde du en plan, står **PLANEN MOD KAMPEN** øverst i **SENESTE KAMP** og på kampen under **KAMPENE** — også uden en analyse. Første gang du åbner kampen bagefter, spørger appen **Hvordan gik dine egne mål?** Tryk **Lykkedes**, **Delvist** eller **Næste gang** for hvert af dine egne mål. Kortet viser, hvad der er nået (grønt), tæt på (guld) og til næste gang (blåt). Kan et mål ikke regnes — fx 2. serv i en kamp uden 2. server — står der «kan ikke måles».
 
 ### Spørg ind til kampen
-På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under analysen. Tryk først på, hvordan kampen føltes — trykket bliver på telefonen og gør kun svaret kortere og roligere. Vælg så et spørgsmål, fx «Hvad afgjorde kampen?» eller «Hvad øver jeg til næste gang?». Svaret bygger kun på kampens egne tal og din plan, og det gemmes på kampen, så det samme spørgsmål ikke skal hentes igen. Tryk **Spørg om noget andet** for et nyt spørgsmål. Under spørgsmålene kan du skrive dit eget under **SKRIV DIT EGET SPØRGSMÅL** (højst 150 tegn) og trykke **Spørg**: navnene tages ud, før det sendes, og spørgsmålet og svaret står kun på skærmen, til du forlader rummet. Spørg ind til kampen er med i Fuld adgang og i en klub — i Basis uden klub står der «kræver Fuld adgang» på flisen.
+På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under analysen. Tryk først på, hvordan kampen føltes — trykket gemmes kun på telefonen og sendes kun med, når du spørger ind til kampen; det gør svaret kortere og roligere. Vælg så et spørgsmål, fx «Hvad afgjorde kampen?» eller «Hvad øver jeg til næste gang?». Svaret bygger kun på kampens egne tal og din plan, og det gemmes på kampen, så det samme spørgsmål ikke skal hentes igen. Tryk **Spørg om noget andet** for et nyt spørgsmål. Under spørgsmålene kan du skrive dit eget under **SKRIV DIT EGET SPØRGSMÅL** (højst 150 tegn) og trykke **Spørg**: navnene tages ud, før det sendes, og spørgsmålet og svaret står kun på skærmen, til du forlader rummet. Spørg ind til kampen er med i Fuld adgang og i en klub — i Basis uden klub står der «kræver Fuld adgang» på flisen.
 
 ### Sådan sender du analysen til din træner
 Er du i en klub, står **Send til klubbens trænere** på kampkortet. De kan læse den, til du trækker den tilbage.
@@ -166,7 +166,7 @@ Indtil din første kamp viser STATS et eksempel-kort med opdigtede tal. Det fors
 Flisen **Modstandere** på HJEM samler hver modstander, du har spillet mod, under **DINE MODSTANDERE** — hvad hver især kræver af dig, kamp for kamp.
 
 ### Sådan får du en kampplan
-Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på alle dine registrerede kampe mod spilleren og bliver skarpere med flere. Kampplanen er med i Fuld adgang og i en klub — i Basis uden klub står der **Kampplan · kræver Fuld adgang** på knappen.
+Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på alle dine registrerede kampe mod spilleren og bliver skarpere med flere. Den bygger også på det, der er gået godt i dine seneste 8 kampe mod alle modstandere, og den er ca. et halvt minut om at komme. Kampplanen er med i Fuld adgang og i en klub — i Basis uden klub står der **Kampplan · kræver Fuld adgang** på knappen.
 
 ### Sådan sammenligner du to
 Vælg to modstandere under **Sammenlign to modstandere** og se side om side, hvad hver især kræver. **Sammenlign med AI** skriver forskellen ud — i Basis uden klub står der **Sammenlign med AI · kræver Fuld adgang**.

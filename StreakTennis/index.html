@@ -634,7 +634,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.25.2 · 21. december 2026";
+const VERSION = "v5.25.3 · 21. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -4198,6 +4198,72 @@ function kampResume() {
              vundet: k.facitVandt !== undefined ? !!k.facitVandt : V > p.length - V };
   });
 }
+/* ══ ⭐ 5.25.3 · KAMPPLANEN BYGGER PÅ DET, DER ER GÅET GODT (ejeren 20/12: «Tager kamp-planen højde for hvad der er gået godt over de sidste
+   8 kampe? Det tænker jeg ville være godt.»). Kontrakten A (analyse-rival v26): `styrker` er hele tal, regnet på telefonen af spillerens seneste
+   afsluttede kampe med mindst 8 bolde — højst 8, alle modstandere. KUN appens egne tal, kamp for kamp og lagt sammen: statistik() · klnTal()
+   (samme tal som kortet «KAMPEN LIGE NU») · krTal() (hold serven og retur i spil, som Kampens rejse) · rivalRecord() (vundet, som modstanderkortet).
+   Uden en sådan kamp er der intet `styrker`, og kroppen er tegn for tegn som 5.25.2. Intet gemmes: tallene regnes ved hvert tryk og bor kun i kaldet.
+   Står et tal uden for kontrakten (kan ikke ske med appens egne tal), sendes intet `styrker` — planen hentes som før. ══ */
+const RIVAL_STYRKE_MAKS = 8, RIVAL_STYRKE_NU = 4;
+/* kampene: S.gemte er nyest først — de seneste afsluttede med mindst 8 bolde, højst 8 */
+function rivalStyrkeKampe() {
+  return (S.gemte || []).filter(function (k) { return !!k && k.afsluttet === true && Array.isArray(k.point) && k.point.length >= 8; }).slice(0, RIVAL_STYRKE_MAKS);
+}
+/* én kamp: tallene, som appens egne funktioner regner dem */
+function rivalStyrkeTal(k) {
+  const s = statistik(k), d = klnTal(k, s), t = krTal(k), h = d.haand;
+  return { vundet: rivalRecord([k])[0], bolde: d.n, s1: [d.s1[1], d.serv[1]], s1v: [d.s1[0], d.s1[1]], s2v: [d.s2[0], d.s2[1]], ret: [d.retur[0], d.retur[1]],
+    retSpil: [t.returISpil, t.retur], hold: [t.holdt, t.egne], bp: [d.bpFor[0], d.bpFor[1]], bpm: [d.bpMod[0], d.bpMod[1]],
+    vind: d.vindere, pres: d.modTv, gratis: d.foraeret, fh: [h.vinderFH, h.ufFH], bh: [h.vinderBH, h.ufBH], net: [d.netspil.vundet, d.netspil.ialt] };
+}
+/* summen af kampene for de nævnte nøgler (et tal lægges til et tal, et par til et par) */
+function rivalStyrkeSum(tal, noegler) {
+  const ud = {};
+  noegler.forEach(function (n) {
+    ud[n] = tal.reduce(function (a, x) { return Array.isArray(x[n]) ? [a[0] + x[n][0], a[1] + x[n][1]] : a + x[n]; }, Array.isArray(tal[0][n]) ? [0, 0] : 0);
+  });
+  return ud;
+}
+/* en del (nu · foer): serven, returen, hold serven og de gratis fejl mod boldene */
+function rivalStyrkeDel(tal) {
+  const z = rivalStyrkeSum(tal, ["s1", "ret", "hold", "gratis", "bolde"]);
+  return { s1: z.s1, ret: z.ret, hold: z.hold, gratis: [z.gratis, z.bolde] };
+}
+/* kontraktens vagt på telefonen: hele tal ≥ 0 · i hvert par er det første ≤ det andet (fh og bh er to tællere) · kampe 1–8 · vundet ≤ kampe */
+function rivalStyrkeGyldig(o) {
+  const helt = function (x) { return typeof x === "number" && isFinite(x) && Math.floor(x) === x && x >= 0; };
+  const par = function (p, frit) { return Array.isArray(p) && p.length === 2 && helt(p[0]) && helt(p[1]) && (frit || p[0] <= p[1]); };
+  const del = function (d) { return !!d && par(d.s1) && par(d.ret) && par(d.hold) && par(d.gratis) && Object.keys(d).length === 4; };
+  if (!o || o.v !== 1 || !helt(o.kampe) || o.kampe < 1 || o.kampe > RIVAL_STYRKE_MAKS || !helt(o.vundet) || o.vundet > o.kampe) return false;
+  if (!helt(o.bolde) || !helt(o.vind) || !helt(o.pres) || !helt(o.gratis)) return false;
+  if (!["s1", "s1v", "s2v", "ret", "retSpil", "hold", "bp", "bpm", "net"].every(function (n) { return par(o[n]); }) || !par(o.fh, true) || !par(o.bh, true)) return false;
+  return del(o.nu) && (o.foer === undefined ? o.kampe < 5 : del(o.foer));
+}
+/* det, der sendes: null uden en kamp med mindst 8 bolde (så er kroppen som 5.25.2) */
+function rivalStyrker() {
+  try {
+    const kampe = rivalStyrkeKampe();
+    if (!kampe.length) return null;
+    const tal = kampe.map(rivalStyrkeTal);
+    const z = rivalStyrkeSum(tal, ["vundet", "bolde", "s1", "s1v", "s2v", "ret", "retSpil", "hold", "bp", "bpm", "vind", "pres", "gratis", "fh", "bh", "net"]);
+    const ud = { v: 1, kampe: tal.length, vundet: z.vundet, bolde: z.bolde, s1: z.s1, s1v: z.s1v, s2v: z.s2v, ret: z.ret, retSpil: z.retSpil, hold: z.hold,
+      bp: z.bp, bpm: z.bpm, vind: z.vind, pres: z.pres, gratis: z.gratis, fh: z.fh, bh: z.bh, net: z.net, nu: rivalStyrkeDel(tal.slice(0, RIVAL_STYRKE_NU)) };
+    if (tal.length > RIVAL_STYRKE_NU) ud.foer = rivalStyrkeDel(tal.slice(RIVAL_STYRKE_NU));
+    return rivalStyrkeGyldig(ud) ? ud : null;
+  } catch (_e) { return null; }
+}
+/* linjen under knappen: «… og dine seneste 8 kampe» — tallet er det, der sendes (samme udvalg) */
+function rivalDineSeneste(n, EN) {
+  return n === 1 ? (EN ? "your latest match" : "din seneste kamp") : (EN ? "your latest " + n + " matches" : "dine seneste " + n + " kampe");
+}
+function rivalStyrkeHale(foran, EN) { const n = rivalStyrkeKampe().length; return n ? foran + rivalDineSeneste(n, EN) : ""; }
+/* modstanderens kort: « mod Bertram og dine seneste 8 kampe.» — tom uden en kamp med mindst 8 bolde (så står linjen som i 5.25.2) */
+function rivalGrundlagMod(navn, EN) { const hale = rivalStyrkeHale(EN ? " and " : " og ", EN); return hale ? (EN ? " against " : " mod ") + esc(navn) + hale + "." : ""; }
+/* knappen, mens planen hentes (målt: kaldet tager 20–30 sekunder) */
+function rivalVenteTekst(EN) {
+  return EN ? "\u23F3 Fetching the plan \u2014 about half a minute. Keep the app open." : "\u23F3 Henter planen \u2014 ca. \u00bd minut. Hold appen \u00e5ben.";
+}
+
 // Nøglen indeholder ANTAL KAMPE. Kommer der en ny kamp mod samme modstander,
 // er den gemte plan forældet, nøglen skifter, og den hentes automatisk igen.
 function rivalNoegle(navne, grupper) {
@@ -6803,15 +6869,24 @@ function gemIGang() {
   lager.gem("sai-kampe-igang", JSON.stringify(S.iGangKampe || []));
   try { A.skySik(); } catch (_e) {}
 }
+/* ⭐ 5.25.3 · en kamp, der ikke blev afsluttet, kendes på sit id — det felt, den parkerede kamp har (sat ved opstart og i iGangParker, ellers
+   udledtKampId, samme regel som ved opstart). Knapperne bærer id'et, og handlingen slår kampen op i listen, som den er NU: præcis én kamp med
+   det id, ellers intet (en synk kan have flyttet eller fjernet den). Aldrig pladsen i listen — så rammer «Ja, slet» aldrig en anden kamp. */
+function iGangNoegle(k) { return String((k && k.id) || udledtKampId(k)); }
+function iGangFind(n) {
+  const L = S.iGangKampe || [], fundet = [];
+  L.forEach(function (k, i) { if (iGangNoegle(k) === n) fundet.push(i); });
+  return fundet.length === 1 ? fundet[0] : -1;
+}
 function iGangListeHtml(EN) {
   const L = S.iGangKampe || []; if (!L.length) return "";
   return L.map(function (k, i) {
     const n = (k.point || []).length, b = EN ? (n === 1 ? " ball" : " balls") : (n === 1 ? " bold" : " bolde");
     return '<div class="kort dev-kant dev-kant-guld" data-ig="' + i + '" style="padding:10px 12px;margin:10px 0 0"><b style="color:var(--guld)">\u23f0 ' + (EN ? "Not finished" : "Ikke afsluttet") +
       '</b> \u00b7 vs ' + esc(k.modstander || "") + ' \u00b7 ' + esc(String(k.dato || "")) + ' \u00b7 ' + n + b +
-      (S.iGangSlet === i
-        ? '<div class="raekke" style="margin:8px 0 0"><button class="knap" style="min-height:44px;background:var(--tabt);color:#fff" data-a="iGangSletJa" data-v="' + i + '">' + (EN ? "Yes, delete \u2014 " + n + b + " are discarded" : "Ja, slet \u2014 " + n + b + " forsvinder") + '</button><button class="knap valg" style="min-height:44px" data-a="iGangSlet" data-v="' + i + '">' + (EN ? "Keep it" : "Behold den") + '</button></div>'
-        : '<div style="margin-top:8px"><button class="knap valg" style="min-height:44px" data-a="iGangSlet" data-v="' + i + '">' + (EN ? "Delete the match\u2026" : "Slet kampen\u2026") + '</button></div>') + '</div>';
+      (S.iGangSlet === iGangNoegle(k)   /* ⭐ 5.25.3 · bekræftelsen hører til kampen (id), ikke pladsen */
+        ? '<div class="raekke" style="margin:8px 0 0"><button class="knap" style="min-height:44px;background:var(--tabt);color:#fff" data-a="iGangSletJa" data-v="' + esc(iGangNoegle(k)) + '">' + (EN ? "Yes, delete \u2014 " + n + b + " are discarded" : "Ja, slet \u2014 " + n + b + " forsvinder") + '</button><button class="knap valg" style="min-height:44px" data-a="iGangSlet" data-v="' + esc(iGangNoegle(k)) + '">' + (EN ? "Keep it" : "Behold den") + '</button></div>'
+        : '<div style="margin-top:8px"><button class="knap valg" style="min-height:44px" data-a="iGangSlet" data-v="' + esc(iGangNoegle(k)) + '">' + (EN ? "Delete the match\u2026" : "Slet kampen\u2026") + '</button></div>') + '</div>';
   }).join("");
 }
 // ⭐ v4.138.0 · EN GAMMEL KAMP ER IKKE LIVE (Nicolai 12/9). En aktiv kamp med
@@ -8367,8 +8442,12 @@ const A = {
     try { A.skySik(); } catch (_e) {}   /* ⭐ 5.25.1 · som kampSlutUdenGemJa */
   },
   /* ⭐ 5.25.1 · en kamp, der ikke blev afsluttet (datahegnet), slettes kun ved spillerens eget valg — i to trin (princip 82); gemIGang sikrer boksen */
-  iGangSlet: (v) => { const i = +v; S.iGangSlet = (S.iGangSlet === i ? null : i); render(); },
-  iGangSletJa: (v) => { const i = +v, L = S.iGangKampe || []; if (S.iGangSlet !== i || !L[i]) return; L.splice(i, 1); S.iGangSlet = null; gemIGang(); render(); },
+  iGangSlet: (v) => { const n = String(v || ""); S.iGangSlet = (!n || S.iGangSlet === n) ? null : n; render(); },   /* ⭐ 5.25.3 · kampens id, ikke pladsen */
+  iGangSletJa: (v) => {   /* ⭐ 5.25.3 · kampen slås op på sit id i listen, som den er nu — findes den ikke (præcis én), slettes intet, og listen tegnes igen */
+    const n = String(v || ""), L = S.iGangKampe || [], i = n ? iGangFind(n) : -1;
+    if (S.iGangSlet !== n || i < 0) { S.iGangSlet = null; render(); return; }
+    L.splice(i, 1); S.iGangSlet = null; gemIGang(); render();
+  },
   /* ⭐ 5.18.1 · AFSLUT UDEN AT GEMME — midt i en kamp med bolde, i to trin (princip 82, samme mønster som den gamle kamp) */
   kampSlutUdenGem: () => { if (!S.aktiv || _aktivGammel()) return; S.udenGemSpoerg = !S.udenGemSpoerg; render(); },
   kampSlutUdenGemJa: () => {
@@ -11550,12 +11629,13 @@ const A = {
         return o; }) };
     }).filter(function(r){ return r.kampe.length; });
     if (!rivaler.length) return;
+    const _styrker = rivalStyrker();   /* ⭐ 5.25.3 · kontrakten A: det, der er gået godt i de seneste (højst 8) kampe — null uden en kamp med mindst 8 bolde */
     S.rivalHenter = true; S.rivalBesked = null; render();
     const styring = new AbortController();
     const ur = setTimeout(function(){ styring.abort(); }, 150000);
     fetch(RIVAL_URL, { method: "POST",
       headers: Object.assign({ "content-type": "application/json" }, _medSpiller ? { "x-spiller-noegle": S.spillerNoegle } : {}, S.klubKode ? { "x-klub-noegle": S.klubKode } : {}),
-      body: JSON.stringify({ sprog: EN ? "en" : "da", spiller: (SPILLER), rivaler: rivaler }),
+      body: JSON.stringify(Object.assign({ sprog: EN ? "en" : "da", spiller: (SPILLER), rivaler: rivaler }, _styrker ? { styrker: _styrker } : {})),   /* ⭐ 5.25.3 · uden styrker tegn for tegn som 5.25.2 */
       signal: styring.signal
     }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { s: r.status, ok: r.ok, d: d }; }); })
       .then(function(sv){
@@ -17738,11 +17818,11 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
           h += '<div style="margin-top:10px;border-top:1px solid var(--kant);padding-top:10px">';
           if (!gemt) {
             h += '<button class="knap" style="width:100%;background:var(--grus);font-size:12.5px'+(S.rivalHenter?';opacity:.6':'')+'" data-a="hentRival" data-v="'+esc(arg)+'">' +
-              (S.rivalHenter ? (EN?"\u23F3 Building the plan\u2026":"\u23F3 Bygger planen\u2026") : _rivalBasis() ? _rivalBasisKnap(navne.length === 2, EN)
+              (S.rivalHenter ? rivalVenteTekst(EN) : _rivalBasis() ? _rivalBasisKnap(navne.length === 2, EN)
                 : (navne.length === 2 ? (EN?"\uD83E\uDDE0 Compare with AI":"\uD83E\uDDE0 Sammenlign med AI")
                                       : (EN?"\uD83E\uDDE0 Match plan for next meeting":"\uD83E\uDDE0 Kampplan til n\u00e6ste m\u00f8de"))) + '</button>';
             h += '<p class="lille" style="margin:5px 0 0">'+(EN?"Built on all ":"Bygget p\u00e5 alle ")+antalK+(EN?" registered matches against ":" registrerede kampe mod ")+
-              esc(navne.join(EN?" and ":" og "))+'.</p>';
+              esc(navne.join(EN?" and ":" og "))+rivalStyrkeHale(EN?" plus ":" samt ", EN)+'.</p>';   /* ⭐ 5.25.3 · «… samt dine seneste 8 kampe» */
           } else {
             h += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
@@ -17823,9 +17903,9 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
             let u = '<div data-a="ingen" style="margin-top:10px;padding-top:9px;border-top:1px solid var(--kant)">';
             if (!gemtP) {
               u += '<button class="knap" style="width:100%;background:var(--grus);font-size:12.5px'+(S.rivalHenter?';opacity:.6':'')+'" data-a="hentRival" data-v="'+esc(navn)+'">' +
-                (S.rivalHenter ? (EN?"\u23F3 Building the plan\u2026":"\u23F3 Bygger planen\u2026") : _rivalBasis() ? _rivalBasisKnap(false, EN) : (EN?"\uD83E\uDDE0 Match plan for next meeting":"\uD83E\uDDE0 Kampplan til n\u00e6ste m\u00f8de")) + '</button>';
+                (S.rivalHenter ? rivalVenteTekst(EN) : _rivalBasis() ? _rivalBasisKnap(false, EN) : (EN?"\uD83E\uDDE0 Match plan for next meeting":"\uD83E\uDDE0 Kampplan til n\u00e6ste m\u00f8de")) + '</button>';
               u += '<p class="lille" style="margin:5px 0 0">'+(EN?"Built on ":"Bygget p\u00e5 ")+liste.length+(EN?(liste.length===1?" match":" matches"):(liste.length===1?" kamp":" kampe"))+
-                (liste.length < 3 ? (EN?" \u2014 gets sharper with more.":" \u2014 bliver skarpere med flere.") : ".")+'</p>';
+                (rivalGrundlagMod(navn, EN) || (liste.length < 3 ? (EN?" \u2014 gets sharper with more.":" \u2014 bliver skarpere med flere.") : "."))+'</p>';   /* ⭐ 5.25.3 · «… mod Bertram og dine seneste 8 kampe.» */
             } else {
               u += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +

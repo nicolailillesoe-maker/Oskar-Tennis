@@ -274,6 +274,7 @@ html input,html textarea,html select,html [contenteditable="true"]{-webkit-user-
 textarea{width:100%;height:140px;background:var(--dyb);color:var(--is);border:1px solid var(--kant);border-radius:14px;padding:10px;font-size:16px;font-family:ui-monospace,Menlo,monospace;line-height:1.45}
 .fod{font-size:10.5px;color:var(--fod);margin-top:22px;border-top:1px dashed var(--kant);padding-top:9px}
 .lille{font-size:11.5px;color:var(--daempet);margin:0 0 6px}
+[data-kr="fri"]:has([data-kr="tale-knap"][aria-pressed="true"]) textarea::placeholder{color:transparent}
 .kln-titel{font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--is);margin:0 0 4px}   /* v5.17.0 · kampen lige nu */
 .kln-gruppe{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:13px 0 2px;font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--daempet)}
 .kln-gruppe small{font-size:10.5px;font-weight:400;letter-spacing:0;color:var(--daempet)}
@@ -634,7 +635,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v5.26.0 · 21. december 2026";
+const VERSION = "v5.27.0 · 22. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -1360,8 +1361,23 @@ function _navnDele(navn) {
   if (!v || /^(ukendt modstander|modstander|unknown opponent|opponent)$/i.test(v)) return [];
   return v.split(/[\s,.\-\[\]()\/]+/).filter(function(t){ return t.length >= 2 && /^[\p{L}]+$/u.test(t) && !/^(ukendt|modstander|unknown|opponent)$/i.test(t); });
 }
-function navnMaskeret(tekst, navn) {
+/* ⭐ 5.27.0 · MODSTANDERENS navn deles på ALT, der ikke er et bogstav («Bertram2», «Bertram🎾», «Emil&Bertram», «D'Angelo») — her og i navnMaskeret. Alle
+   andre navne og brugernavne deles af _navnDele og maskeres af navnMaskeretAndre, som før: «tennis_emma» og «top_spin7» bærer almindelige ord, og de
+   skal blive stående i et spørgsmål. */
+function _modstanderDele(navn) {
+  return String(navn || "").split(/[^\p{L}]+/u).filter(function(t){ return t.length >= 2 && !/^(ukendt|modstander|unknown|opponent)$/i.test(t); });
+}
+function navnMaskeretAndre(tekst, navn) {
   var t = String(tekst || ""); var dele = _navnDele(navn);
+  if (!t || !dele.length) return t;
+  dele.forEach(function(d){
+    var re = new RegExp("(^|[^\\p{L}])" + d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(s?)(?![\\p{L}])", "giu");
+    t = t.replace(re, function(m, p, gen){ return p + "\u27e6M\u27e7" + (gen || ""); });
+  });
+  return t;
+}
+function navnMaskeret(tekst, navn) {
+  var t = String(tekst || ""); var dele = String(navn || "").split(/[^\p{L}]+/u).filter(function(t){ return t.length >= 2 && !/^(ukendt|modstander|unknown|opponent)$/i.test(t); });   /* ⭐ 5.27.0 · modstanderens navn (_modstanderDele, ordret) */
   if (!t || !dele.length) return t;
   dele.forEach(function(d){
     var re = new RegExp("(^|[^\\p{L}])" + d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(s?)(?![\\p{L}])", "giu");
@@ -1381,7 +1397,7 @@ function navnTilbage(tekst, navn) {
   var t = String(tekst || ""); if (t.indexOf("\u27e6M\u27e7") < 0) return t;
   var v = String(navn || "").trim();
   var erd = !v || v === "Modstander" || v === "Ukendt modstander";
-  var f = _navnDele(v)[0] || v;   // fornavnet — sådan stod det i analysen
+  var f = _modstanderDele(v)[0] || v;   // fornavnet — sådan stod det i analysen
   return t.replace(/\u27e6M\u27e7/g, erd ? (S.sprog === "en" ? "the opponent" : "modstanderen") : f);
 }
 function sikrePasId(liste) {
@@ -2547,6 +2563,7 @@ try { if (lager.hent("sai-side") === "0") S.side = false; } catch(e) {}   // ⭐
 try { if (lager.hent("sai-netspil") === "1") S.netspil = true; } catch(e) {}   /* ⭐ 5.18.0 net · net-kontakten har sin egen nøgle (standard FRA) */
 try { const _n0 = lager.hent("sai-niveau"); S.niveau = (_n0 === "s" || _n0 === "d" || _n0 === "b") ? _n0 : (lager.hent("sai-banen") === "1" ? "b" : "d"); } catch(e) { S.niveau = "d"; }   /* ⭐ 5.20.0 · niveauet: "s" kun stillingen · "d" som i dag (standard) · "b" Banen. Den, der havde Banen TIL i 5.19.0 (sai-banen = "1"), står på Banen */
 try { if (window.localStorage.getItem("sai-banen-lov") === "1") S.banenLov = true; } catch(e) {} try { if (nvHaandGemt()) S.haand = nvHaandGemt(); } catch(e) {}   /* ⭐ 5.21.2 · den gemte hånd gælder fra opstart — for alle (5.20.1–5.21.1: kun med tilladelsen), så STIL og profilen viser den efter en genstart. Nøglen følger visningen (lageret lægger den i teamets eget rum) */   /* ⭐ 5.19.0 · låsen: serverens seneste ja huskes på telefonen, så Banen virker uden net */
+try { if (window.localStorage.getItem("sai-tale-lov") === "1") S.taleLov = true; } catch(e) {}   /* ⭐ 5.27.0 · stemmens lov: serverens seneste ja huskes, som Banens */
 // ⭐⭐ v4.41.0 · SKADEN BOR PAA TELEFONEN OG INTET ANDET STED.
 // `gdpr-notat-v01.md` afsnit 2 lover skriftligt, at SKADESREGISTRERING
 // ikke behandles og er teknisk blokeret. Det loefte holder kun, hvis
@@ -2758,6 +2775,7 @@ async function inviteretTjek() {
   // tredje — og saa maa vi ikke konkludere noget som helst.
   if (!r.fejl && typeof r.kendt === "boolean") {
     if (VISNING !== "team") _bnLovSaet(r.banen === true);   /* ⭐ 5.19.0 · Banen er låst: kun et rigtigt svar med banen === true åbner; et rigtigt svar uden lukker; en netværksfejl når aldrig hertil */
+    if (VISNING !== "team") _taleLovSaet(r.tale === true);   /* ⭐ 5.27.0 · stemmen: samme regel, sin egen kontakt (ejer-port v37) */
     // ⭐⭐⭐ v4.77.0 · EN DØD NØGLE RYDDER SIG SELV.
     //   Nicolai 30/8: «Sletter du ikke døde nøgler hos min søster?»
     //   `kendt:false` er et 200-svar fra porten, der siger: serveren har
@@ -4535,6 +4553,7 @@ function krFriHar() { return !!(S.krFri || S.krFriSendt || S.krFriSvar || S.krFr
 function krFriRyd(alt) {
   S.krFriNr = (S.krFriNr || 0) + 1; S.krFriHenter = false; S.krFriSendt = null; S.krFriSvar = null; S.krFriBesked = null;
   if (S.krSpV === "fri") S.krSpV = null;
+  stemmeRyd();   /* ⭐ 5.27.0 · mikrofon og oplæsning stopper med rummet */
   if (alt) S.krFri = "";
 }
 /* de navne, appen kender: [spillerens egne, modstandernes, vennernes] — kun tekst, og hvert navn én gang */
@@ -4555,7 +4574,7 @@ function krFriRens(raa, EN) {
   t = t.split(/\s+/).filter(function (w) { return w && !/@|https?|www/i.test(w); }).join(" ");
   const ORD = EN ? [["I", "my"], ["the opponent", "the opponent\u2019s"], ["a friend", "a friend\u2019s"]] : [["jeg", "min"], ["modstanderen", "modstanderens"], ["en ven", "en vens"]];
   krFriNavne().forEach(function (L, j) {
-    L.forEach(function (n) { t = navnMaskeret(t, n); });
+    L.forEach(function (n) { t = (j === 1 ? navnMaskeret : navnMaskeretAndre)(t, n); });   /* ⭐ 5.27.0 · gruppe 1 er modstanderne; resten deles som før */
     t = t.replace(/\u27e6M\u27e7(s?)/g, function (_m, s, pos, hel) {   /* i begyndelsen af en sætning med stort */
       const o = s ? ORD[j][1] : ORD[j][0];
       return (pos === 0 || /[.?!]\s*$/.test(hel.slice(0, pos))) ? o.charAt(0).toUpperCase() + o.slice(1) : o;
@@ -4572,15 +4591,15 @@ function krFriFeltHtml(EN) {
   return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 8px"><span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--daempet)">' + (EN ? "WRITE YOUR OWN QUESTION" : "SKRIV DIT EGET SPØRGSMÅL") + '</span>' +
     '<span id="krfri-taeller" data-kr="taeller" style="font-size:11px;font-weight:700;color:var(--daempet)">' + n + ' / 150</span></div>' +
     '<div data-kr="fri" style="display:flex;gap:8px;align-items:stretch">' +
-    '<textarea data-felt="krFri" data-kr="fri-felt" maxlength="150" rows="2" placeholder="' + (EN ? "E.g. Why did I lose the long rallies?" : "Fx: Hvorfor tabte jeg de lange dueller?") + '" aria-label="' + (EN ? "Write your own question" : "Skriv dit eget spørgsmål") + '" autocapitalize="sentences" enterkeyhint="send" style="flex:1;min-width:0;height:68px;margin:0;resize:none;font-family:inherit;color:var(--kridt);line-height:1.35">' + esc(S.krFri || "") + '</textarea>' +
-    '<button class="knap" data-a="krFriSend" data-kr="fri-knap"' + (l ? " disabled" : "") + ' style="flex:none;width:auto;min-height:46px;padding:0 18px;background:var(--grus)">' + (EN ? "Ask" : "Spørg") + '</button></div>';
+    '<textarea data-felt="krFri" data-kr="fri-felt" maxlength="150" rows="2" placeholder="' + (EN ? "E.g. Why did I lose the long rallies?" : "Fx: Hvorfor tabte jeg de lange dueller?") + '" aria-label="' + (EN ? "Write your own question" : "Skriv dit eget spørgsmål") + '" autocapitalize="sentences" enterkeyhint="send" style="flex:1;min-width:0;height:68px;margin:0;resize:none;font-family:inherit;color:var(--kridt);line-height:1.35">' + esc(S.krFri || "") + '</textarea>' + taleKnapHtml(EN) +
+    '<button class="knap" data-a="krFriSend" data-kr="fri-knap"' + (l ? " disabled" : "") + ' style="flex:none;width:auto;min-height:46px;padding:0 18px;background:var(--grus)">' + (EN ? "Ask" : "Spørg") + '</button></div>' + taleBeskedHtml(EN);
 }
 /* N6 · dit eget spørgsmål, som det blev sendt, og svaret — som de opstilledes N6 */
 function krFriSvarHtml(EN) {
   let h = '<div class="dev-grid" style="margin:0 0 12px"><div class="dev-flise dev-kant dev-kant-is nv-flise til" data-kr-valgt="fri" style="cursor:default;min-height:0;flex-direction:row;align-items:center;gap:10px">' +
     '<span class="dev-ikon" style="font-size:20px;margin:0">✍️</span><b data-kr="fri-sendt" style="font-size:13px;letter-spacing:.01em;line-height:1.3;text-wrap:balance;word-break:break-word">' + esc(S.krFriSendt || "") + '</b></div></div>';
-  if (S.krFriSvar) h += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px;margin:0 0 12px" data-kr-svar="fri"><b style="color:var(--guld);font-size:11px;letter-spacing:.06em">✍️ ' + (EN ? "THE ANSWER" : "SVARET") + '</b>' +
-    '<p class="lille" style="margin:8px 0 0;white-space:pre-wrap;color:var(--kridt);line-height:1.6">' + esc(S.krFriSvar) + '</p></div>';
+  if (S.krFriSvar) h += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px;margin:0 0 12px" data-kr-svar="fri">' + laesHoved('<b style="color:var(--guld);font-size:11px;letter-spacing:.06em">✍️ ' + (EN ? "THE ANSWER" : "SVARET") + '</b>', "fri", S.krFriSvar, EN) +
+    '<p class="lille" style="margin:8px 0 0;white-space:pre-wrap;color:var(--kridt);line-height:1.6">' + esc(S.krFriSvar) + '</p>' + laesBund(S.krFriSvar, EN) + '</div>';
   else if (S.krFriHenter) h += '<p class="lille" data-kr="henter" style="margin:0 0 12px;color:var(--guld)">\u23f3 ' + (EN ? "The answer is on its way \u2026" : "Svaret er på vej \u2026") + '</p>';
   else if (S.krFriBesked) h += '<p class="lille" data-kr="besked" style="margin:0 0 12px;color:var(--guld)">' + esc(S.krFriBesked) + '</p>';
   return h + '<div class="raekke" style="margin:0"><button class="knap valg" style="min-height:48px" data-a="krSpTilbage" data-kr="andet">\u2190 ' + (EN ? "Ask about something else" : "Spørg om noget andet") + '</button></div>';
@@ -4618,6 +4637,306 @@ async function krFriKald(k, tekst, tone, EN) {
     return { ok: r2.ok, s: r2.status, d: d2, medSpiller: medSpiller };
   } catch (_e) { clearTimeout(ur); return { ok: false, s: 0, d: {}, medSpiller: medSpiller }; }
 }
+/* ══ ⭐ 5.27.0 · STEMMEN i «Spørg ind til kampen» (ejeren 21/12: «Vi skal have lavet stemme-delen.» · «Og tale ind må virke.») ══
+   🔑 taleHar() er DET ENE STED, der afgør, hvem der har stemmen: ejer-ports svar på min-status med tale === true (husket i sai-tale-lov, som
+   Banens lov). Et rigtigt svar uden feltet lukker igen; en netværksfejl ændrer intet. Uden loven er rummet tegn for tegn som før.
+   🎤 TAL (N5) findes KUN i appen fra App Store, gennem pluginet SpeechRecognition (6.0.1) — skrevet efter pluginets Swift-kilde:
+     · start svarer straks ja, når der bedes om delresultater; en senere fejl når aldrig hertil, kun hændelsen listeningState «stopped»;
+     · checkPermissions ser kun på talegenkendelsen; et nej til mikrofonen kommer fra requestPermissions eller som en afvisning af start;
+     · hver hændelse bærer ALT det sagte i denne lytning;
+     · fejler genkendelsen, FØR lydmotoren er tændt, afvises start — og motoren tændes alligevel bagefter (l. 110–127). Derfor lukkes enhver
+       «started», som ingen lytning venter på, og efter en afvisning kaldes stop med det samme og igen lidt efter;
+     · efter stop kommer to «stopped» (stoppet selv og genkendelsens afslutning), og afslutningen standser den motor, der kører lige nu — også en
+       ny. Derfor en spærretid fra stop til næste start: mindst 0,7 s og, til afslutningen er kommet (højst 2 s).
+   Det sagte lægges TIL det, der står i feltet (S.krFri, højst 150 tegn), og rejser kun, når spilleren selv trykker «Spørg» — gennem værnet og det
+   samme kald som det skrevne. Hver lytning har sit nummer; ord, der kommer efter et stop, røres ikke.
+   🔊 LÆS HØJT (N6) er browserens egen oplæsning, på web og i appen, kun med en stemme, der bor på telefonen. Andres navne siges ikke højt.
+   Der lyttes og læses aldrig samtidig. Begge stopper, når rummet forlades, og når appen går i baggrunden. Intet rødt, og intet gemmes. */
+function taleHar() { return S.taleLov === true; }
+function _taleLovSaet(ja) {
+  S.taleLov = ja === true;
+  try { if (S.taleLov) window.localStorage.setItem("sai-tale-lov", "1"); else window.localStorage.removeItem("sai-tale-lov"); } catch (_e) {}
+  if (!S.taleLov) stemmeRyd();
+}
+function nativTale() {
+  try {
+    if (!PLATFORM.app) return null;
+    const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition;
+    return P && ["checkPermissions", "requestPermissions", "start", "stop", "addListener"].every(function (n) { return typeof P[n] === "function"; }) ? P : null;
+  } catch (_e) { return null; }
+}
+const TALE_UR = { ord: 3000, tavs: 6000, alt: 20000, ro: 700, slut: 2000 };   /* ms: efter de sidste nye ord · helt uden ord · i alt · spærretiden · højst */
+const _tale = { nr: 0, til: "", bedt: false, startes: false, foer: "", skrevet: "", hoert: "", besked: "", mangler: 0, roFra: -1e9, trykt: -1e9, aaben: false, lytter: false, ure: {} };   /* til: "" · "starter" · "lytter" */
+function taleNu() { return performance.now(); }   /* ikke klokken: den kan stilles tilbage */
+function taleUr(n, ms, f) { clearTimeout(_tale.ure[n]); _tale.ure[n] = ms ? setTimeout(f, ms) : null; }
+function taleOptaget() {   /* spærretiden: den forrige lytning er ikke lukket endnu */
+  const gaaet = taleNu() - _tale.roFra;
+  return _tale.startes || gaaet < TALE_UR.ro || (_tale.mangler > 0 && gaaet < TALE_UR.slut);
+}
+function taleRo(mangler) {
+  _tale.roFra = taleNu(); _tale.mangler = mangler;
+  taleUr("ro", TALE_UR.ro + 20, taleTegn); taleUr("slut", TALE_UR.slut + 20, taleTegn);
+}
+/* luk telefonens mikrofon — også når appen selv mener, at intet lytter. aaben: start er kaldt, siden pluginet sidst sagde «stopped» */
+function taleLuk() {
+  const P = nativTale(); if (!P) return;
+  try { Promise.resolve(P.stop()).catch(function () {}); } catch (_e) {}
+}
+/* ét tryk på knappen. Et dobbelttryk gør intet: 0,4 s fra det sidste tryk, der startede eller stoppede noget — et slugt tryk forlænger dem ikke */
+function taleTryk() {
+  const nu = taleNu();
+  if (nu - _tale.trykt < 400) return;
+  if (_tale.til) { _tale.trykt = nu; taleStop("tryk"); } else if (taleStart()) _tale.trykt = nu;
+}
+/* svarer ja, når en lytning er sat i gang */
+function taleStart() {
+  const T = _tale, P = nativTale(), felt = document.querySelector('#rum-skaerm [data-kr="fri-felt"]');
+  if (!P || !taleHar() || !felt) return false;
+  if (T.til || taleOptaget()) { taleTegn(); return false; }
+  laesStop(); T.besked = "";
+  if (document.activeElement === felt) felt.blur();   /* tastaturet ned, så knappen og sætningen kan ses */
+  const foer = String(S.krFri || "").replace(/\s+$/, "");
+  if (foer.length >= 149) { taleTaeller(true); taleTegn(); return false; }   /* feltet er fuldt: tælleren lyser op */
+  const nr = ++T.nr, min = function () { return nr === T.nr && T.til !== ""; };
+  T.til = "starter"; T.bedt = false; T.startes = true; T.foer = foer; T.skrevet = String(S.krFri || ""); T.hoert = "";
+  taleTegn();
+  Promise.resolve().then(function () {
+    if (!T.lytter) { T.lytter = true; P.addListener("partialResults", taleOrd); P.addListener("listeningState", taleTilstand); }
+    return P.checkPermissions();
+  }).then(function (r) {
+    return !min() || (r && r.speechRecognition === "granted") ? r : P.requestPermissions();   /* telefonen spørger: talegenkendelse, så mikrofon */
+  }).then(function (r) {
+    if (!min()) return null;
+    if (!r || r.speechRecognition !== "granted") { taleStop("lov"); return null; }
+    T.bedt = T.aaben = true;
+    return P.start({ language: S.sprog === "en" ? "en-GB" : "da-DK", maxResults: 1, partialResults: true }).then(function () {
+      if (min()) taleLytter(); else if (T.aaben) { taleRo(2); taleLuk(); }   /* fortrudt, mens den startede */
+    });
+  }).catch(function (e) {
+    const t = String((e && e.message) || e || "");
+    if (T.bedt) { taleRo(0); taleLuk(); setTimeout(function () { if (!T.til) taleLuk(); }, 500); }   /* start er afvist: motoren kan være tændt alligevel */
+    if (min()) taleStop(/permission|denied/i.test(t) ? "lov" : "fejl");
+  }).then(function () { T.startes = false; taleTegn(); });
+  return true;
+}
+function taleLytter() {
+  if (_tale.til !== "starter") return;
+  _tale.til = "lytter";
+  taleUr("tavs", TALE_UR.tavs, function () { taleStop("tavs"); });
+  taleUr("alt", TALE_UR.alt, function () { taleStop("alt"); });
+  taleTegn();
+}
+/* et delresultat: hele det sagte i denne lytning */
+function taleOrd(h) {
+  const T = _tale; if (!T.til || !T.bedt) return;
+  const t = String((h && h.matches && h.matches[0]) || "").replace(/\s+/g, " ").trim();
+  if (!t || t === T.hoert) return;
+  taleLytter();
+  if (String(S.krFri || "") !== T.skrevet) { taleStop("skrevet"); return; }   /* spilleren har selv rettet i feltet: det skrevne gælder */
+  T.hoert = t;
+  const hel = (T.foer ? T.foer + " " : "") + t, ny = hel.slice(0, 150).replace(/[\uD800-\uDBFF]$/, "");
+  S.krFri = T.skrevet = ny;
+  const felt = document.querySelector('#rum-skaerm [data-kr="fri-felt"]');
+  if (felt) { felt.value = ny; taleFeltet(true); }
+  taleTaeller(false);
+  taleUr("tavs", 0); taleUr("ord", TALE_UR.ord, function () { taleStop("ord"); });
+  if (hel.length >= 150) taleStop("fuld");
+}
+function taleTilstand(h) {
+  const T = _tale, s = h && h.status;
+  if (s === "started") {
+    T.aaben = true;
+    if (T.til && T.bedt) taleLytter(); else { taleRo(2); taleLuk(); }   /* ingen venter på den */
+    return;
+  }
+  if (s !== "stopped") return;
+  T.aaben = false;
+  if (T.til === "lytter") { taleStop("selv"); return; }   /* telefonen lukkede selv lytningen */
+  if (T.mangler > 0) { T.mangler--; taleTegn(); }
+}
+/* ét sted at stoppe. grund: tryk · ord · tavs · alt · fuld · selv · spoerg · flise · skrevet · laes · baggrund · forladt · lov · fejl */
+function taleStop(grund) {
+  const T = _tale; if (!T.til) return;
+  const koerte = T.til === "lytter";
+  T.nr++; T.til = ""; ["ord", "tavs", "alt"].forEach(function (n) { taleUr(n, 0); });
+  if (koerte) {
+    taleRo(grund === "selv" ? 0 : 2);
+    if (grund !== "selv") taleLuk();
+  }
+  T.besked = grund === "lov" ? "lov" : (!T.hoert && ["tavs", "selv", "fejl"].indexOf(grund) >= 0) ? "tom" : "";   /* «ingen ord» kun, når appen selv gav op */
+  taleTegn();
+}
+function taleTaeller(fuld) {
+  const e = document.getElementById("krfri-taeller"); if (!e) return;
+  e.textContent = String(S.krFri || "").length + " / 150"; e.style.color = fuld ? "var(--guld)" : "var(--daempet)";
+}
+/* der skrives i feltet: mikrofonen stopper, det skrevne gælder, og en sætning fra før er væk */
+function taleRettet() {
+  if (!taleHar()) return;
+  taleStop("skrevet"); if (_tale.besked) { _tale.besked = ""; taleTegn(); }
+  taleTaeller(false); taleFeltet(false);
+}
+/* fylder teksten mere end de to linjer, viser feltet tre HELE linjer (3 × 22 px) med 6 px luft over og under: luften er feltets kant i feltets egen
+   farve, for tekst ruller aldrig ind over en kant (det gør den over en padding) — og den tynde streg tegnes udenom */
+function taleFeltet(rul) {
+  const f = document.querySelector('#rum-skaerm [data-kr="fri-felt"]'); if (!f || !taleHar() || !nativTale()) return;
+  const top = f.scrollTop, s = f.style;
+  s.padding = s.border = s.boxShadow = ""; s.lineHeight = "1.35"; s.height = "68px";
+  if (f.value && f.scrollHeight > f.clientHeight) { s.padding = "0 5px"; s.border = "6px solid var(--dyb)"; s.boxShadow = "0 0 0 1px var(--kant)"; s.lineHeight = "22px"; s.height = "78px"; }
+  f.scrollTop = rul ? f.scrollHeight : Math.round(top / 22) * 22;
+}
+function taleKnapHtml(EN) {
+  if (!taleHar() || !nativTale()) return "";
+  const l = _tale.til === "lytter", v = !l && (_tale.til === "starter" || taleOptaget());
+  return '<button class="knap' + (l ? '' : ' valg') + '" data-a="krTale" data-kr="tale-knap" aria-pressed="' + (l ? 'true' : 'false') + '"' + (v ? ' aria-busy="true"' : '') +
+    ' style="flex:none;width:' + (EN ? "84px" : "68px") + (l ? ';background:var(--guld);color:var(--dyb)' : '') + ';min-height:46px;padding:0 4px' + (v ? ';opacity:.55' : '') + '">' +
+    (l ? "■ Stop" : "🎤 " + (EN ? "Speak" : "Tal")) + '</button>';
+}
+/* linjen under rækken: tom i hvile · «Lytter …» · en sætning for udfaldet */
+function taleBeskedTekst(EN) {
+  if (_tale.til === "lytter") return EN ? "Listening \u2026" : "Lytter \u2026";
+  if (_tale.besked === "lov") return EN ? "Let StreakTennis listen: turn on Microphone and Speech Recognition in your phone\u2019s settings \u2014 or write your question." : "Giv StreakTennis lov til at lytte: slå Mikrofon og Talegenkendelse til i telefonens indstillinger \u2014 eller skriv dit spørgsmål.";
+  if (_tale.besked === "tom") return EN ? "No words came through \u2014 try again, or write your question." : "Der kom ingen ord med \u2014 prøv igen, eller skriv dit spørgsmål.";
+  return "";
+}
+function taleBeskedHtml(EN) {
+  if (!taleHar() || !nativTale()) return "";
+  return '<p class="lille" role="status" data-kr="tale-besked" style="margin:8px 0 0;color:var(--guld);font-size:13px;line-height:1.4">' + taleBeskedTekst(EN) + '</p>';
+}
+/* knappen og sætningen skiftes alene — siden tegnes ikke om, mens der tales */
+function taleTegn() {
+  const EN = S.sprog === "en", b = document.querySelector('#rum-skaerm [data-kr="tale-knap"]'), p = document.querySelector('#rum-skaerm [data-kr="tale-besked"]');
+  if (b) { const h = taleKnapHtml(EN); if (h && h !== b.outerHTML) { const f = document.activeElement === b; b.outerHTML = h; if (f) { const n = document.querySelector('#rum-skaerm [data-kr="tale-knap"]'); if (n) n.focus({ preventScroll: true }); } } }
+  if (p && p.textContent !== taleBeskedTekst(EN)) p.textContent = taleBeskedTekst(EN);
+}
+
+/* ── 🔊 LÆS HØJT ── */
+const _laes = { nr: 0, hvad: "", i: false, u: null, besked: "", ur: null, vagt: null, venter: 0 };
+/* en stemme, der bor på telefonen (localService), på det rigtige sprog — først da-DK/en-GB, så sproget. Listen kan være tom første gang. */
+function laesStemme(en) {
+  try {
+    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") return null;
+    const alle = Array.from(window.speechSynthesis.getVoices() || []);
+    if (!alle.length) { laesVent(); return null; }
+    const kode = function (v) { return String(v.lang || "").toLowerCase().replace(/_/g, "-"); };
+    const mine = alle.filter(function (v) { return v.localService === true && kode(v).split("-")[0] === (en ? "en" : "da"); });
+    const helt = mine.filter(function (v) { return kode(v) === (en ? "en-gb" : "da-dk"); }), L = helt.length ? helt : mine;
+    return L.filter(function (v) { return v.default; })[0] || L[0] || null;
+  } catch (_e) { return null; }
+}
+function laesVent() {   /* stemmerne er ikke klar: hændelsen eller et kig igen (højst seks) — så tegnes svaret med knappen */
+  if (_laes.venter) return;
+  const syn = window.speechSynthesis; let n = 0;
+  const kig = function () {
+    if (!_laes.venter) return;
+    if ((syn.getVoices() || []).length) { clearInterval(_laes.venter); _laes.venter = 0; if (document.querySelector('#rum-skaerm [data-kr-svar]')) render(); }
+    else if (++n >= 6) { clearInterval(_laes.venter); _laes.venter = -1; }
+  };
+  _laes.venter = setInterval(kig, 500);
+  try { if (syn.addEventListener) syn.addEventListener("voiceschanged", kig); else syn.onvoiceschanged = kig; } catch (_e) {}
+}
+/* svarets eget sprog — et gemt svar kan stå på det andet sprog, og det gemmes der ikke noget om: de små ord tælles */
+function laesEn(t, EN) {
+  const n = function (re) { return (String(t).match(re) || []).length; };
+  const da = n(/[æøå]|\b(og|er|du|det|den|ikke|din|var|til)\b/gi), en = n(/\b(the|and|you|your|was|were|with|is|of|to)\b/gi);
+  return da === en ? !!EN : en > da;
+}
+function laesRaa(hvad) {
+  if (hvad === "fri") return String(S.krFriSvar || "");
+  const k = (S.gemte || [])[S.krSpI]; return String((k && (krSvarRens(k.svar) || {})[hvad]) || "");
+}
+/* det, der siges: andres navne bliver til værnets egne ord (krFriRens) — modstanderens til «modstanderen», en vens og en holdspillers til «en ven» —
+   og overskrifter og tegn, der ikke er ord, siges ikke. Det ordrette navn tages først, så dets dele (modstanderens og de andres hver efter værnets regel), men ikke
+   småord som «de» i et efternavn, for de står også i sproget. Skærmens tekst røres ikke. */
+function laesTekst(raa, en) {
+  const M = "\u27e6M\u27e7", N = krFriNavne(), SMAA = /^(de|den|der|du|da|di|van|von|af|la|le|el|al|the|og|i|er|en|et|to)$/i;
+  let t = String(raa || "").normalize("NFC").replace(/[\u27e6\u27e7\uE000\uE001]/g, "");
+  const lig = function (a, b) { return a.concat(b); }, smaat = function (d) { return d.toLowerCase(); };
+  const egne = [SPILLER, S.mitNavn, S.portStatus && S.portStatus.fornavn].map(function (n) { return _navnDele(n); }).reduce(lig, []).map(smaat);
+  const hold = N[0].filter(function (n) { return n !== String(S.mitNavn || "").trim() && !_navnDele(n).some(function (d) { return egne.indexOf(smaat(d)) >= 0; }); });   /* andre spilleres navne på telefonens hold */
+  const flugt = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['\u2019\u00b4`]/g, "['\u2019\u00b4`]").replace(/\s+/g, "\\s+"); };
+  const alle = N[1].map(function (n) { return [n, 1, "\uE000"]; }).concat(N[2].map(function (n) { return [n, 2, "\uE001"]; }), hold.map(function (n) { return [n, 0, "\uE001"]; }));
+  alle.sort(function (a, b) { return b[0].length - a[0].length; }).forEach(function (x) {
+    const hel = x[0].normalize("NFC").trim(), dele = x[1] === 1 ? _modstanderDele(hel) : _navnDele(hel), saet = function () { t = t.split(M).join(x[2]); };
+    if (/^(ukendt modstander|modstander|unknown opponent|opponent)[^\p{L}]*$/iu.test(hel)) return;   /* standardnavnet er ikke et navn */
+    /* bogstav for bogstav; et tegn i kanten («Bertram🎾») hører med. Ét enkelt bogstav («A») er også et ord og tages ikke */
+    if ((hel.match(/\p{L}/gu) || []).length >= 2) t = t.replace(new RegExp((/^[\p{L}\p{N}]/u.test(hel) ? "(^|[^\\p{L}\\p{N}])" : "()") + flugt(hel) + (/[\p{L}\p{N}]$/u.test(hel) ? "(?=s?(?![\\p{L}\\p{N}]))" : ""), "giu"), function (_m, p) { return p + M; });
+    const rest = dele.length > 1 ? dele.filter(function (d) { return !SMAA.test(d); }) : dele;
+    rest.forEach(function (d) { t = navnMaskeret(t, d); });
+    t = t.replace(/(^|[^\p{L}])\p{L}['\u2019\u00b4`]\u27e6M\u27e7/gu, "$1" + M).replace(/\u27e6M\u27e7['\u2019\u00b4`]s(?!\p{L})/giu, M + "s");
+    saet();
+  });
+  t = t.replace(/([\uE000\uE001])(?:[ '\u2019\-]+\1)+/g, "$1");
+  const O = en ? { "\uE000": ["your opponent", "your opponent\u2019s"], "\uE001": ["a friend", "a friend\u2019s"] } : { "\uE000": ["modstanderen", "modstanderens"], "\uE001": ["en ven", "en vens"] };
+  t = t.replace(/([\uE000\uE001])(s(?!\p{L}))?/giu, function (_m, k, s, pos, hel) { const o = O[k][s ? 1 : 0]; return (pos === 0 || /([.?!]\s*|\n[^\p{L}\n]*)$/u.test(hel.slice(0, pos))) ? o.charAt(0).toUpperCase() + o.slice(1) : o; });
+  const linjer = t.split(/\n+/), erOverskrift = function (l) {
+    const b = l.replace(/[^\p{L}]/gu, "");
+    return /^\s*#/.test(l) || /^\s*(\*\*|__)[^*_]+(\*\*|__)\s*:?\s*$/.test(l) || (b.length >= 3 && b === b.toUpperCase() && !/\d/.test(l));   /* lutter store bogstaver — men «6-2 4-6 MTB 10-8» er en stilling */
+  };
+  /* tegn, der bærer betydning, siges: «<50 %» · «>50 %» · «-3 point». En pil er en pause, og en streg efter et tal er en stilling («6 -2») */
+  const ord = function (l) {
+    return l.replace(/\s*(?:-+>|=+>|[\u2192\u21d2\u2794\u279c])\s*/g, ", ").replace(/(?:<=|\u2264)\s*(?=\d)/g, en ? " at most " : " højst ").replace(/(?:>=|\u2265)\s*(?=\d)/g, en ? " at least " : " mindst ")
+      .replace(/<\s*(?=\d)/g, " under ").replace(/>\s*(?=\d)/g, " over ").replace(/(^\s*|\(|[^\d\s]\s+)[-\u2212\u2013](?=\d)/g, "$1minus ");
+  };
+  const rens = function (L) {
+    return L.map(function (l) { return ord(l).replace(/[\u200D\uFE00-\uFE0F\u20E3]/g, "").replace(/[^\p{L}\p{N}\s.,;:!?%'\u2019()\-\u2013\u2014+/&]/gu, " ").replace(/\s+/g, " ").replace(/^(?:[\s\-\u2013\u2014/&.,;:]|\+(?!\d))+/, "").replace(/\s+([.,;:!?])/g, "$1").trim(); })
+      .filter(function (l) { return /[\p{L}\p{N}]/u.test(l); }).map(function (l) { return /[.!?:]$/.test(l) ? l : l + "."; }).join(" ");
+  };
+  return rens(linjer.filter(function (l) { return !erOverskrift(l); })) || rens(linjer);
+}
+function laesStart(hvad) {
+  const EN = S.sprog === "en", raa = laesRaa(hvad), en = laesEn(raa, EN), st = laesStemme(en), t = laesTekst(raa, en);
+  if (!taleHar() || !t) return;
+  taleStop("laes"); laesStop();
+  const nr = ++_laes.nr, min = function () { return nr === _laes.nr; }, slut = function (galt) { laesStop(); _laes.besked = galt ? "stemme" : ""; laesTegn(); };
+  if (!st) { slut(true); return; }
+  try {
+    const u = new window.SpeechSynthesisUtterance(t); _laes.u = u;   /* holdes fast, til den er færdig */
+    u.voice = st; u.lang = String(st.lang || (en ? "en-GB" : "da-DK")).replace(/_/g, "-");
+    u.onstart = function () { if (!min()) return; _laes.i = true; clearTimeout(_laes.ur); _laes.besked = ""; laesTegn(); };
+    u.onend = function () { if (min()) slut(false); };
+    u.onerror = function (e) { if (min()) slut(!/^(canceled|interrupted)$/.test(String((e && e.error) || ""))); };
+    _laes.hvad = hvad; _laes.besked = "";
+    _laes.ur = setTimeout(function () { if (min() && !_laes.i) slut(true); }, 3000);
+    let tavs = 0;   /* slutter oplæsningen uden en hændelse, går knappen selv tilbage */
+    _laes.vagt = setInterval(function () { if (!min() || !_laes.i) return; const s = window.speechSynthesis; tavs = (s.speaking || s.pending) ? 0 : tavs + 1; if (tavs >= 2) slut(false); }, 1000);
+    window.speechSynthesis.speak(u);
+    laesTegn();
+  } catch (_e) { slut(true); }
+}
+function laesStop() {
+  const iGang = !!_laes.hvad;
+  _laes.nr++; _laes.hvad = ""; _laes.i = false; _laes.u = null; _laes.besked = ""; clearTimeout(_laes.ur); clearInterval(_laes.vagt);
+  if (iGang) { try { window.speechSynthesis.cancel(); } catch (_e) {} laesTegn(); }
+}
+function laesKnapTekst(hvad, EN) { return _laes.hvad === hvad ? "■ Stop" : "🔊 " + (EN ? "Read aloud" : "Læs højt"); }
+function laesBeskedTekst(EN) { return _laes.besked ? (EN ? "The voice isn\u2019t answering right now \u2014 read the answer on the screen." : "Stemmen svarer ikke lige nu \u2014 læs svaret på skærmen.") : ""; }
+/* svarets overskrift (b) med knappen ved siden af — uden loven eller uden en stemme er det overskriften alene */
+function laesHoved(b, hvad, t, EN) {
+  if (!taleHar() || !laesStemme(laesEn(t, EN))) return b;
+  const til = _laes.hvad === hvad;
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' + b +
+    '<button class="knap valg" data-a="krLaes" data-v="' + hvad + '" data-kr="laes-knap" aria-pressed="' + (til ? 'true' : 'false') + '" style="flex:none;width:auto;min-height:44px;margin:0;padding:0 14px">' + laesKnapTekst(hvad, EN) + '</button></div>';
+}
+/* linjen under svaret: tom (og uden højde), til stemmen ikke svarer */
+function laesBund(t, EN) {
+  if (!taleHar() || !laesStemme(laesEn(t, EN))) return "";
+  const b = laesBeskedTekst(EN);
+  return '<p class="lille" role="status" data-kr="laes-besked" style="margin:' + (b ? "8px" : "0") + ' 0 0;line-height:1.6">' + b + '</p>';
+}
+function laesTegn() {
+  const EN = S.sprog === "en", b = document.querySelector('#rum-skaerm [data-kr="laes-knap"]'), p = document.querySelector('#rum-skaerm [data-kr="laes-besked"]');
+  if (b) { const v = b.getAttribute("data-v"); b.textContent = laesKnapTekst(v, EN); b.setAttribute("aria-pressed", _laes.hvad === v ? "true" : "false"); b.classList.toggle("til", _laes.hvad === v); }
+  if (p && p.textContent !== laesBeskedTekst(EN)) { p.textContent = laesBeskedTekst(EN); p.style.margin = _laes.besked ? "8px 0 0" : "0"; }
+}
+/* rummet er forladt eller ryddet, eller loven er lukket: alt stopper, og sætningerne er væk */
+function stemmeRyd() { taleStop("forladt"); if (_tale.aaben) taleLuk(); _tale.besked = ""; laesStop(); }
+try {
+  const _stemmeVaek = function () { taleStop("baggrund"); if (_tale.aaben) taleLuk(); laesStop(); };
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") _stemmeVaek(); });
+  window.addEventListener("pagehide", _stemmeVaek);
+} catch (_e) {}
+
 /* ══ ⭐ 5.25.0 · KAMPENS REJSE (tegningen 19/12, runde 2 · ejerens valg 19/12 kl. 20.12: «Begge i én version») ══
    MIN PLAN før kampen (N1/N2) · intet om planen under kampen (N3 udgår — fokus er på tennis) · «Hvordan gik dine egne mål?» (N4c) ·
    kortet «Planen mod kampen» (N4) · «Spørg ind til kampen» (N4b/N5/N6).
@@ -4835,8 +5154,8 @@ function krSpRumHtml(k, i, EN) {
   if (q) {
     h += '<div class="dev-grid" style="margin:0 0 12px"><div class="dev-flise dev-kant dev-kant-is nv-flise til" data-kr-valgt="' + q.n + '" style="cursor:default;min-height:0;flex-direction:row;align-items:center;gap:10px">' +
       '<span class="dev-ikon" style="font-size:20px;margin:0">' + q.ikon + '</span><b style="font-size:13px;letter-spacing:.01em;line-height:1.3;text-wrap:balance">' + esc(q.t) + '</b></div></div>';
-    if (sv[q.n]) h += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px;margin:0 0 12px" data-kr-svar="' + q.n + '"><b style="color:var(--guld);font-size:11px;letter-spacing:.06em">' + q.ikon + ' ' + (EN ? "THE ANSWER" : "SVARET") + '</b>' +
-      '<p class="lille" style="margin:8px 0 0;white-space:pre-wrap;color:var(--kridt);line-height:1.6">' + esc(sv[q.n]) + '</p></div>';
+    if (sv[q.n]) h += '<div style="border:1.5px solid var(--guld);border-radius:10px;padding:10px 12px;margin:0 0 12px" data-kr-svar="' + q.n + '">' + laesHoved('<b style="color:var(--guld);font-size:11px;letter-spacing:.06em">' + q.ikon + ' ' + (EN ? "THE ANSWER" : "SVARET") + '</b>', q.n, sv[q.n], EN) +
+      '<p class="lille" style="margin:8px 0 0;white-space:pre-wrap;color:var(--kridt);line-height:1.6">' + esc(sv[q.n]) + '</p>' + laesBund(sv[q.n], EN) + '</div>';
     else if (S.krSpHenter) h += '<p class="lille" data-kr="henter" style="margin:0 0 12px;color:var(--guld)">\u23f3 ' + (EN ? "The answer is on its way \u2026" : "Svaret er på vej \u2026") + '</p>';
     else if (S.krSpBesked) h += '<p class="lille" data-kr="besked" style="margin:0 0 12px;color:var(--guld)">' + esc(S.krSpBesked) + '</p>';
     return h + '<div class="raekke" style="margin:0"><button class="knap valg" style="min-height:48px" data-a="krSpTilbage" data-kr="andet">\u2190 ' + (EN ? "Ask about something else" : "Spørg om noget andet") + '</button></div>';
@@ -7831,7 +8150,10 @@ const A = {
   krSpLuk: () => { S.krSpI = null; S.krSpK = null; S.krSpV = null; S.krSpBesked = null; render(); },
   krSpTilbage: () => { krFriRyd(false); S.krSpV = null; S.krSpBesked = null; render(); },   /* ⭐ 5.25.2 · tilbage fra dit eget spørgsmål: svaret er væk */
   /* ⭐ 5.25.2 · dit eget spørgsmål: værnet (krFriRens) først, så døren som de opstillede, så kaldet. Intet gemmes — kun skærmens tilstand. */
+  krTale: () => { taleTryk(); },   /* ⭐ 5.27.0 · 🎤 Tal · tryk igen: stop */
+  krLaes: (v) => { if (_laes.hvad === v) laesStop(); else laesStart(v); },   /* ⭐ 5.27.0 · 🔊 Læs højt · tryk igen: stop */
   krFriSend: () => {
+    taleStop("spoerg");   /* ⭐ 5.27.0 · mikrofonen stopper først, så sendes det, der står i feltet */
     const i = S.krSpI, k = (S.gemte || [])[i], EN = S.sprog === "en";
     if (!k || !krSpKan(k) || S.krSpHenter || S.krFriHenter) return;
     const raa = String(S.krFri || ""), tekst = krFriRens(raa, EN);
@@ -7851,6 +8173,7 @@ const A = {
   },
   krFoelelse: (v) => { const i = S.krSpI, k = (S.gemte || [])[i]; if (!k || ["god", "midt", "svaer"].indexOf(v) < 0) return; krStemningGem(k, i, v); render(); },
   krSpValg: (v) => {
+    taleStop("flise");   /* ⭐ 5.27.0 */
     const i = S.krSpI, k = (S.gemte || [])[i], EN = S.sprog === "en";
     if (!k || S.krSpHenter || !krSpListe(k, EN).some(function (q) { return q.n === v; })) return;
     S.krSpV = v; S.krSpBesked = null;
@@ -13796,6 +14119,8 @@ function render() {
   { const q = document.getElementById("rum-skaerm"); const id = q ? (q.getAttribute("data-rum-skaerm") || "") : ""; if (id.indexOf("stat-") === 0) _stRul = { id: id, top: q.scrollTop }; }
   _tegn();
   if (krFriHar() && !document.querySelector('#rum-skaerm[data-rum-skaerm="kamp-spoerg"]')) krFriRyd(true);   /* ⭐ 5.25.2 · forlader man rummet, er dit eget spørgsmål og svaret væk — intet gemmes */
+  if ((_tale.til || _tale.besked || _laes.hvad) && !document.querySelector('#rum-skaerm[data-rum-skaerm="kamp-spoerg"]')) stemmeRyd();   /* ⭐ 5.27.0 · også fra et opstillet svar */
+  if (taleHar()) taleFeltet(true);
   _bundNavTegn();   /* ⭐ v4.135.0 */
   _fladeMaal();
   if (_stRul) { const q = document.getElementById("rum-skaerm"); if (q && q.getAttribute("data-rum-skaerm") === _stRul.id) { try { q.scrollTop = _stRul.top; } catch (_e) {} } }
@@ -14778,7 +15103,7 @@ function _tegn() {
             '<b style="font-size:17px">' + (S.sprog === "en" ? "Terms & privacy" : "Betingelser & privatliv") + '</b></div>' +
           '<div class="kort" style="padding:16px;text-align:left">' +
           (S.sprog === "en"
-            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent in that one call — the names the app knows are removed first — and neither the question nor the answer is kept. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer.") +
+            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent in that one call — the names the app knows are removed first — and neither the question nor the answer is kept. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer. On the phone, the app keeps how many analyses each match has received. If you speak a question, the phone turns your speech into text with Apple’s speech recognition. The sound may be sent to Apple, and we only get the text. The app can read the answer aloud with the phone’s own voice.") +
               _b("The backup", "Your matches (every ball, the result, the plan, the analysis and the answers to your questions) and your development letter are kept readable with us — without opponents’ names and without your notes — so they come back with your account alone. Names and notes are kept only in a box locked with your password; we cannot open it. The coach's locked copies are also kept for up to 90 days, so they can be brought back after an error. We cannot open them. If the coach deletes their account, they are deleted at once.") +
               _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log.") +
               _b("What friends see", "Your nickname, your username, your avatar, the few words you may write about yourself (never shown to anyone but friends), your streak and — while a match is live — the score. Never your messages. If you share a match (live or from the archive), the score, tournament and opponent travel with it; friends see the opponent shortened.") +
@@ -14787,7 +15112,7 @@ function _tegn() {
               _b("Messages", "A message disappears a day after your friend has read it — never before. At most 200 per conversation, and after 30 days at the latest. Delete removes it for both of you. Notifications show a name and a place — never content.") +
               _b("Price", "If your club pays for its players, you have Full access through the club — and free streaming can be added on top for 49 kr/month. If your club has places with Full access, the first who say yes get a place through a fixed date. The date is shown under Your account. Basic is free and includes 3 AI analyses and 3 live-streamed matches in total; after that one match can be bought for 20 kr (live + AI analysis). Full access is 49 kr/month with 40 AI analyses a month, incl. 3 live-streamed matches per month — an extra live match is 15 kr. Each match can be analysed twice. Full + free streaming is 99 kr/month with live and no limit. Watching is always free. " + (PLATFORM.betaling === "apple" ? "You buy through the App Store: Apple charges the first month when you buy, then every month. You cancel under your Apple subscriptions." : "On the web you pay with MobilePay: the first month is charged when you buy, then every month, and you cancel in MobilePay. In the app from the App Store you buy through Apple and cancel in the App Store. If you pay with MobilePay, the buyer must be 18 or over.") + " If you get a place from your club, we keep which club it is from, when you said yes, and when the place began and ended, for as long as the account exists. The club's administrator only sees how many places are used.") +
               _b("Leaving", "Log out wipes the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : !S.klubPlusKendt ? ". A subscription in MobilePay stops with the account. A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in MobilePay. It cannot be undone.") + " If you are a coach, you can delete your coach account under Your account in StreakCoach — on the web and in the StreakTennis app from the App Store, where StreakCoach is also found.")
-            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med i det ene kald — de navne, appen kender, fjernes først — og hverken spørgsmålet eller svaret gemmes. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret.") +
+            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med i det ene kald — de navne, appen kender, fjernes først — og hverken spørgsmålet eller svaret gemmes. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret. På telefonen gemmer appen, hvor mange analyser hver kamp har fået. Taler du et spørgsmål ind, laver telefonen din tale om til tekst med Apples talegenkendelse. Lyden kan blive sendt til Apple, og vi får kun teksten. Appen kan læse svaret højt med telefonens egen stemme.") +
               _b("Sikkerhedskopien", "Jeres kampe (hver bold, resultatet, planen, analysen og svarene på jeres spørgsmål) og udviklingsbrevet gemmes læsbart hos os — uden modstandernes navne og uden jeres noter — så de kommer tilbage med kontoen alene. Navne og noter gemmes kun i en boks, der er låst med jeres kodeord; den kan vi ikke åbne. Trænerens låste udgaver gemmes også i op til 90 dage, så de kan hentes frem igen efter en fejl. Vi kan ikke åbne dem. Sletter træneren sin konto, slettes de med det samme.") +
               _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log.") +
               _b("Hvad venner ser", "Kaldenavn, brugernavn, avatar, de få ord I selv skriver om jer (vises kun for venner — aldrig i søgning), streaken og — mens en kamp er live — stillingen. Aldrig jeres beskeder. Deler I en kamp (live eller fra arkivet), rejser stillingen, turneringen og modstanderens navn med — venner ser modstanderen forkortet.") +
@@ -19276,6 +19601,7 @@ window.__oskarInit = function(){
     // ⭐ v4.91.0 · GRATIS ADGANG: listen filtreres, mens ejeren skriver.
     if (f === "bioUdkast") { try { const _e = document.getElementById("bio-taeller"); if (_e) _e.textContent = String(e.target.value || "").length + " / 120"; } catch (_e2) {} }   /* ⭐ v4.143.0 */
     if (f === "krFri") { try { const _e = document.getElementById("krfri-taeller"); if (_e) _e.textContent = String(e.target.value || "").length + " / 150"; } catch (_e2) {} }   /* ⭐ 5.25.2 · tælleren følger med uden gentegning */
+    if (f === "krFri") taleRettet();   /* ⭐ 5.27.0 · der skrives: mikrofonen stopper */
     if (f === "gaveSoeg") {
       clearTimeout(window.__gaveUr);
       window.__gaveUr = setTimeout(function(){ try { render(); } catch (_e) {} }, 300);

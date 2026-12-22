@@ -88,6 +88,10 @@ textarea{width:100%;background:var(--dyb);border:1px solid var(--kant);border-ra
   line-height:1;color:var(--is);opacity:.85}
 /* ── VELKOMST-REJSEN · tre skridt, hvert med en lille fest ── */
 .rejse{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:0 22px 70px}
+.rejse[data-skaerm="venter"],.rejse[data-skaerm^="ny-klub"]{min-height:calc(100vh - 126px - env(safe-area-inset-bottom));min-height:calc(100dvh - 126px - env(safe-area-inset-bottom));padding-bottom:0}   /* ⭐ v7.0.0 · 126 = #app's luft, foden og 32 px under den */
+.rejse[data-skaerm="venter"]~.fod,.rejse[data-skaerm^="ny-klub"]~.fod{margin-bottom:-80px}   /* ⭐ v7.0.0 · body holder 112 px fri til bundbaren — den findes ikke her */
+.rejse[data-skaerm^="ny-klub"] .felt.nej{border-color:var(--kant);background:none}.rejse[data-skaerm^="ny-klub"] .fbmrk.nej{color:var(--tekst2)}.rejse[data-skaerm^="ny-klub"] .knap:disabled{filter:grayscale(.75) brightness(.5);cursor:default}   /* ⭐ v7.0.0 · aldrig rødt her · filter, for dørens animation holder opacity på 1 */
+.indst-grid{gap:8px}.indst-grid~.fod{margin-top:16px;margin-bottom:calc(-53px - env(safe-area-inset-bottom))}   /* ⭐ v7.0.0 · Indstillinger på én side, fri af bundbaren: luften mellem fliserne og under foden */
 .rejse-trin{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--grus);margin-bottom:10px}
 .rejse h1{font-size:29px;line-height:1.15;margin:0 0 8px;letter-spacing:-.4px}
 .rejse p.und{font-size:14.5px;color:var(--tekst2);line-height:1.5;margin:0 0 22px}
@@ -928,7 +932,7 @@ async function kontoKald(handling, krop, noegle) {
     clearTimeout(ur);   /* ⭐ v6.38.0 · fristen på 20 s dækker også kroppen */
     if (d === null) return { fejl: "netvaerk", status: r.status };   /* ⭐ v6.38.0 · en krop, der ikke kan læses (afbrudt, gået i stå), er et netsvigt */
     if ((handling === "boks-hent" || handling === "boks-gem") && d && typeof d.version === "number") S.boksMotorNy = true;   /* ⭐ v6.38.0 · motoren har vist et udgavenummer i denne sidelevetid */
-    return r.ok ? d : { fejl: d.kode || "netvaerk", status: r.status, t: d.fejl, version: d.version, stempel: d.stempel, boks: d.boks };   /* ⭐ v6.38.0 · 409 «foraeldet» bærer kontoens nummer, stempel og boks */
+    return r.ok ? d : { fejl: d.kode || "netvaerk", status: r.status, t: d.fejl, version: d.version, stempel: d.stempel, boks: d.boks, klub: d.klub };   /* ⭐ v6.38.0 · 409 «foraeldet» bærer kontoens nummer, stempel og boks */
   } catch (e) { clearTimeout(ur); return { fejl: "netvaerk" }; }
 }
 
@@ -1504,7 +1508,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v6.41.0 \u00b7 21. december 2026";
+const VERSION = "v7.0.0 \u00b7 22. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2935,6 +2939,41 @@ Object.assign(EN, {   /* ⭐ v6.41.0 (runde 2) · spillerens prioritet på sæso
   "2. prioritet": "2nd priority",
   "3. prioritet": "3rd priority"
 });
+Object.assign(EN, {   /* ⭐ v7.0.0 · «Er din klub ny?» · Spørg guiden som egen flise */
+  "Er din klub ny?": "Is your club new?",
+  "Opret den selv — du bliver cheftræner": "Create it yourself — you'll be head coach",
+  "Din klub": "Your club",
+  "klubbens navn": "the club's name",
+  "mindst 2 tegn": "at least 2 characters",
+  "✕ mindst 2 tegn": "✕ at least 2 characters",
+  "kun bogstaver, tal, mellemrum, . ' - og &": "only letters, numbers, spaces, . ' - and &",
+  "✕ kun bogstaver, tal, mellemrum, . ' - og &": "✕ only letters, numbers, spaces, . ' - and &",
+  "vælg et andet navn": "choose another name",
+  "✕ vælg et andet navn": "✕ choose another name",
+  "Det navn er optaget. Er klubben allerede i StreakCoach, så bed cheftræneren invitere": "That name is taken. If the club is already in StreakCoach, ask the head coach to invite",
+  ". Er det din klub, og har den ingen cheftræner?": ". Is it your club, and does it have no head coach?",
+  "Skriv til os": "Write to us",
+  "skriv til os": "write to us",
+  "Der er oprettet mange nye klubber i dag. Prøv igen i morgen — eller": "Many new clubs have been created today. Try again tomorrow — or",
+  "Skriv dit kodeord, så ved vi, at det er dig.": "Enter your password so we know it's you.",
+  "Opret klubben": "Create the club",
+  "Ret navnet": "Change the name",
+  "Du bliver klubbens cheftræner.": "You'll be the club's head coach.",
+  "Navnet står fast, når klubben er oprettet.": "The name is fixed once the club is created.",
+  "Sådan passer vi på det, du skriver": "How we protect what you write",
+  "Din konto har allerede klubben": "Your account already has the club",
+  ". Log ind igen, så åbner den.": ". Log in again and it will open.",
+  "Din konto har allerede en klub. Log ind igen, så åbner den.": "Your account already has a club. Log in again and it will open.",
+  "Kontoen har allerede oprettet en klub. Skriv til nicolai@sportsainalytics.com.": "This account has already created a club. Write to nicolai@sportsainalytics.com.",
+  "Klubbens gave: {n} spillere får Fuld adgang til og med {x}.": "A gift from the club: {n} players get Full access until {x}.",
+  "De første {n} spillere, der siger ja, får klubbens gave: Fuld adgang til og med {x}.": "The first {n} players to say yes get a gift from the club: Full access until {x}.",
+  "Alle {n} pladser er givet. Nye spillere er med gratis på basisabonnementet. Fuld adgang køber de selv.": "All {n} places are given. New players join for free on the Basic plan. Full access is theirs to buy.",
+  "— eller opret klubben selv, hvis den er ny.": "— or create the club yourself, if it is new.",
+  "Så kan du logge ind på enhver telefon. Bagefter kommer du ind i din klub.": "Then you can log in on any phone. After that you get into your club.",
+  "Din konto er klar. Nu mangler kun din klub.": "Your account is ready. Only your club is missing.",
+  "guide med billeder": "a guide with pictures",
+  "få svar på, hvordan du gør": "get answers on how it works"
+});
 /* ⭐⭐ v6.31.1 · «Engelsk hele vejen» — posterne herunder står FORREST i ordbogen. Opslaget tager det FØRSTE mønster, der passer:
    lagt sidst er en snæver post død bag en bredere (sådan døde 12 nøgler i 6.30.0). Rækkefølgen her er de snævre før de brede. */
 var EN_FORREST = {
@@ -3266,6 +3305,14 @@ function scDom(felt, v){
     if (v.length < 2) return { ja: false, t: "skriv dit fulde navn" };
     return { ja: true, t: "" };
   }
+  if (felt === "nyKlubNavn") {   /* ⭐ v7.0.0 · et spejl af basens regel (klub_navn_form); basen er dommeren */
+    var _kn = nyKlubRen(v), _kl = nyKlubSvar();
+    if (_kn.length < 2) return { ja: false, t: "mindst 2 tegn" };
+    if (!/^[A-Za-zÆØÅæøåÄÖÜäöüÉé0-9 .'&-]+$/.test(_kn)) return { ja: false, t: "kun bogstaver, tal, mellemrum, . ' - og &" };
+    if (_kl === "ukendt") return null;
+    if (_kl) return _kl === "ledig" ? { ja: true, t: "ledigt" } : { ja: false, t: _kl === "klub-findes" ? "" : "vælg et andet navn" };   /* optaget siges i beskeden under feltet */
+    return { ja: true, t: "ser rigtigt ud \u2014 tjekker\u2026" };
+  }
   // v6.16.0 · dommen over en indtastet nøgle er væk — ingen taster en nøgle længere.
   if (felt === "doerMail") {
     if (!/^[^@\s]{1,64}@[^@\s.]+(\.[^@\s.]+)+$/.test(v)) return { ja: false, t: "ser ikke ud som en mail" };
@@ -3297,7 +3344,7 @@ function scFelt(felt, ph, opts){
 //   StreakTennis. Ingen render() på en tastetryk.
 function scMaerk(){
   ["doerNavn","doerBrugernavn","doerKode","doerKode2","doerMail","doerNoegle","doerLogNavn",
-   "lukNyNoegle", "skiftNoegle"]
+   "lukNyNoegle", "skiftNoegle", "nyKlubNavn"]
   .forEach(function(felt){
     var i = document.querySelector('[data-felt="' + felt + '"]');
     var m = document.getElementById("mrk-" + felt);
@@ -3483,7 +3530,7 @@ function tilSpiller(){   /* ⭐ v6.39.0 · i appen er mappen StreakTennis/ roden
   if (PLATFORM.app) { try { localStorage.setItem("tp-skal-side", "spiller"); } catch (_e) {} try { window.location.href = "./index.html"; } catch (_e) {} return; }
   try { window.location.href = "StreakTennis/"; } catch (_e) {} }
 function renderRejse(){
-  var h = '<div class="rejse">';
+  var h = '<div class="rejse"' + (S.doerFest && S.doerFest.u2 ? ' data-skaerm="ny-klub-fest"' : '') + '>';   /* ⭐ v7.0.0 · festen for en ny klub */
 
   // ── FESTEN. Den kommer efter noget, der LYKKEDES — aldrig efter et
   //    tryk, vi ikke har målt udfaldet af.
@@ -3494,7 +3541,8 @@ function renderRejse(){
       '<div class="stort sc-op" style="font-size:52px;line-height:1">' + f.ikon + '</div>' +
       '<h2 class="sc-op" style="animation-delay:.08s">' + esc(f.h) + '</h2>' +
       '<p class="sc-op" style="animation-delay:.14s">' + esc(f.u) + '</p>' +
-      '<button class="knap sc-op" style="animation-delay:.22s;background:var(--grus);margin:26px auto 0;max-width:250px;display:block" data-act="doer-fest-videre">' +
+      (f.u2 ? '<p class="sc-op" data-fest-pladser="1" style="animation-delay:.18s">' + esc(f.u2) + '</p>' : '') +   /* ⭐ v7.0.0 · den nye klubs pladser */
+      '<button class="knap sc-op" style="animation-delay:.22s;background:var(--grus);margin:26px 0 0;width:100%;display:block" data-act="doer-fest-videre">' +
       (f.sidste ? 'Åbn StreakCoach' : 'Videre') + '</button></div>';
     return h + '</div>';
   }
@@ -3563,7 +3611,7 @@ function renderRejse(){
   // ══ TRIN 2 · KONTOEN ═══════════════════════════════════════════════
   h += '<div class="rejse-trin sc-op">SKRIDT 2 AF 2</div>' +
     '<h1 class="sc-op" style="animation-delay:.04s">Din konto</h1>' +
-    '<p class="und sc-op" style="animation-delay:.08s">Så kan du logge ind på enhver telefon. Bagefter inviterer klubbens cheftræner dig på dit brugernavn.</p>' +
+    '<p class="und sc-op" style="animation-delay:.08s">Så kan du logge ind på enhver telefon. Bagefter kommer du ind i din klub.</p>' +
     '<div class="sc-op" style="animation-delay:.12s">' + scFelt("doerNavn", "dit navn", { maks: 60 }) + '</div>' +
     '<div class="sc-op" style="animation-delay:.16s;margin-top:9px">' + scFelt("doerBrugernavn", "brugernavn", { lille: true, maks: 20 }) + '</div>' +
     // ⭐ v4.9.0 · 👁 — man skal kunne SE, hvad man skriver (login havde det; oprettelsen ikke)
@@ -3608,14 +3656,98 @@ function tbudBeskedHer(){
   if (!S.tbudBesked) return '';
   return '<p class="lille" style="margin:9px 2px 0;line-height:1.5;color:' + (S.tbudBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.tbudBesked.t) + '</p>';
 }
+/* ⭐⭐⭐ v7.0.0 · ER DIN KLUB NY? Ejerens valg 22/12: den første træner i en ny klub opretter den selv og er cheftræner med det samme.
+   To trin på venteskærmen: ① navnet (og kodeordet, når telefonen er genindlæst) ② «Opret klubben …?». Navnet står fast bagefter, derfor trin ②.
+   Klubben ER sit navn: basen afgør, om det er optaget — skærmens «ledigt» er kun et svar undervejs og kan blive til «optaget» ved trin ②. */
+var FEST_PLADSER = "Klubbens gave: {n} spillere får Fuld adgang til og med {x}.";   /* festens linje om pladserne — ejerens ord, kun her og i ordbogen */
+var SKRIV_OS = '" style="color:var(--is);font-weight:700;white-space:nowrap" href="mailto:nicolai@sportsainalytics.com">';
+function nyKlubRen(v){ return String(v || "").normalize("NFC").replace(/[\u2018\u2019]/g, "'").replace(/ +/g, " ").trim(); }
+function nyKlubSvar(){ var L = S.nyKlubLedig; return L && L.navn === nyKlubRen(S.nyKlubNavn) ? L.dom : null; }   /* "ledig" · "klub-findes" · "klubnavn" · "ukendt" (intet svar) · null (spørger endnu) */
+function nyKlubKlar(){ var d = nyKlubSvar(); return d === "ledig" || d === "ukendt"; }
+function nyKlubOptaget(){   /* navnet er optaget: siges én gang, uden rødt, med en vej videre */
+  var k = S.konto || lager.hent("konto", null) || {};
+  return '<p class="lille" data-ny-klub-optaget="1" style="margin:9px 2px 0;line-height:1.55;color:var(--tekst2)"><span>Det navn er optaget. Er klubben allerede i StreakCoach, så bed cheftræneren invitere</span> <b data-raa="1">' + esc(k.brugernavn || "") +
+    '</b><span>. Er det din klub, og har den ingen cheftræner?</span> <a data-skriv-os="1' + SKRIV_OS + 'Skriv til os</a>.</p>';
+}
+function nyKlubBesked(n){
+  if (!n.fejl) return '';
+  return '<p class="lille" data-ny-klub-besked="1" style="margin:12px 2px 0;line-height:1.55;color:var(--guld)">' + (n.fejl === "loft-i-dag"
+    ? '<span>Der er oprettet mange nye klubber i dag. Prøv igen i morgen — eller</span> <a data-skriv-os="1' + SKRIV_OS + 'skriv til os</a>.' : esc(n.fejl)) + '</p>';
+}
+function nyKlubRejse(){
+  var n = S.nyKlub, navn = nyKlubRen(S.nyKlubNavn);
+  var stille = function(act, tekst){ return '<button class="knap valg" style="margin-top:9px;background:none;border-color:var(--kant);color:var(--daempet)"' + (n.henter ? ' disabled' : '') + ' data-act="' + act + '">' + tekst + '</button>'; };
+  var h = '<div class="rejse" data-skaerm="ny-klub-' + n.trin + '"><div style="text-align:center"><div style="font-size:46px;line-height:1">🏛</div>';
+  if (n.trin === 1) {
+    h += '<h1 style="margin-top:10px">Din klub</h1></div>' + scFelt("nyKlubNavn", "klubbens navn", { maks: 40 }) + '<div id="ny-klub-optaget">' + (nyKlubSvar() === "klub-findes" ? nyKlubOptaget() : '') + '</div>';
+    if (!S.tbudKode) h += '<div id="ny-klub-kode"' + (nyKlubSvar() === "klub-findes" ? ' style="display:none"' : '') + '><p class="lille" style="margin:14px 2px 6px;line-height:1.5;color:var(--tekst2)">Skriv dit kodeord, så ved vi, at det er dig.</p>' +
+      '<input class="felt" style="width:100%" type="password" data-felt="venterKode" value="' + esc(S.venterKode || "") + '" placeholder="dit kodeord" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="current-password"></div>';
+    return h + nyKlubBesked(n) + '<button class="knap" style="margin-top:14px;background:var(--grus)"' + (nyKlubKlar() ? '' : ' disabled') + ' data-act="ny-klub-videre">Videre</button>' + stille("ny-klub-luk", "← Tilbage") + '</div>';
+  }
+  if (n.trin === 3) return h + '<h1 style="margin-top:10px">Din klub</h1><p class="und" data-ny-klub-besked="1">' + (n.klub
+      ? '<span>Din konto har allerede klubben</span> <b data-raa="1">' + esc(n.klub) + '</b><span>. Log ind igen, så åbner den.</span>' : 'Din konto har allerede en klub. Log ind igen, så åbner den.') + '</p></div>' +
+    '<button class="knap" style="margin-top:0;background:var(--grus)" data-act="luk-log-ud">Log ind igen</button>' + stille("ny-klub-luk", "← Tilbage") + '</div>';
+  h += '<h1 style="margin-top:10px;overflow-wrap:anywhere"><span>Opret klubben</span><br><span data-raa="1" data-ny-klub-navn="1" style="color:var(--guld);font-size:1.25em">' + esc(navn) + '</span>?</h1>' +
+    '<p class="und"><span>Du bliver klubbens cheftræner.</span><br><span>Navnet står fast, når klubben er oprettet.</span></p></div>' + nyKlubBesked(n) +
+    '<button class="knap" style="margin-top:14px;background:var(--guld);color:#12203a;font-weight:800"' + (n.henter ? ' disabled' : '') + ' data-act="ny-klub-dan">' + (n.henter ? '⏳ …' : 'Opret klubben') + '</button>' +
+    stille("ny-klub-ret", "Ret navnet") +
+    '<p class="lille" style="text-align:center;margin:16px 0 0"><a href="' + PRIVATLIV_URL + '" target="_blank" rel="noopener" style="color:var(--is);font-weight:700;text-decoration:none">Sådan passer vi på det, du skriver</a></p>';
+  return h + '</div>';
+}
+/* svaret fra «er navnet ledigt» sættes ind uden gentegning (38): linjen, beskeden, kodeordet og «Videre» */
+function nyKlubMaerk(){
+  try { scMaerk(); } catch (_e) {}
+  var o = el("ny-klub-optaget"), k = el("ny-klub-kode"), v = document.querySelector('#app [data-act="ny-klub-videre"]'), taget = nyKlubSvar() === "klub-findes";
+  if (o) { o.innerHTML = taget ? nyKlubOptaget() : ''; if (taget) oversaetAlt(o); }
+  if (k) k.style.display = taget ? "none" : "";
+  if (v) v.disabled = !nyKlubKlar();
+}
+function nyKlubVidere(){
+  var n = S.nyKlub; if (!n || n.trin !== 1 || !nyKlubKlar()) return;
+  n.fejl = (S.tbudKode || S.venterKode) ? null : "Skriv dit kodeord.";
+  if (!n.fejl) n.trin = 2;
+  render();
+}
+/* mens der skrives: et halvt sekund efter sidste tast, og kun for et navn, der består formen (som brugernavnet) */
+function nyKlubTjek(){
+  S.nyKlubLedig = null; clearTimeout(window.__klubUr);
+  var navn = nyKlubRen(S.nyKlubNavn), d = scDom("nyKlubNavn", navn); if (!d || !d.ja) return;
+  window.__klubUr = setTimeout(function(){
+    kontoKald("klubnavn-ledig", { klubnavn: navn }, "").then(function(r){
+      if (nyKlubRen(S.nyKlubNavn) !== navn) return;
+      S.nyKlubLedig = { navn: navn, dom: !r || typeof r.ledig !== "boolean" ? "ukendt" : r.ledig ? "ledig" : r.kode === "klub-findes" ? "klub-findes" : "klubnavn" };   /* uden svar (net, loft): ingen dom — basen dømmer ved trin ② */
+      nyKlubMaerk();
+    });
+  }, 500);
+}
+async function nyKlubDan(){
+  var n = S.nyKlub, k = S.konto || lager.hent("konto", null) || {}; if (!n || n.trin !== 2 || n.henter) return;
+  var navn = nyKlubRen(S.nyKlubNavn), kode = S.tbudKode || S.venterKode || "";
+  n.henter = true; n.fejl = null; render();
+  var r = await kontoKald("klub-dan", { brugernavn: k.brugernavn, kode: kode, klubnavn: navn }, "");
+  n.henter = false;
+  if (r && r.taget === true && r.noegle && r.klub) {
+    S.nyKlub = null; S.nyKlubNavn = ""; S.nyKlubLedig = null;
+    indIKlubben(r, k, kode, typeof r.pladser === "number" && /^\d{4}-\d{2}-\d{2}$/.test(String(r.pladser_til || "")) ? T(FEST_PLADSER.replace("{n}", r.pladser).replace("{x}", nyKlubDato(r.pladser_til))) : "");
+    return;
+  }
+  var f = (r && r.fejl) || "";
+  if (f === "klub-findes" || f === "klubnavn") { S.nyKlubLedig = { navn: navn, dom: f }; S.nyKlub = { trin: 1 }; }
+  else if (f === "forkert") { S.tbudKode = ""; S.venterKode = ""; S.nyKlub = { trin: 1, fejl: "Kodeordet passer ikke." }; }
+  else if (f === "har-klub") S.nyKlub = { trin: 3, klub: r.klub || "" };   /* også efter et netsvigt: første kald nåede frem */
+  else n.fejl = f === "loft-i-dag" ? f : f === "loft" && r.status === 409 ? "Kontoen har allerede oprettet en klub. Skriv til nicolai@sportsainalytics.com." : f === "loft" || f === "netvaerk" ? kontoFejltekst(r, "") : "Serveren svarede ikke som ventet — prøv igen.";
+  render();
+}
+function nyKlubDato(iso){ return SPROG === "en" ? new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : aftaleDato(iso); }
 function renderVenter(){
   if (S.slet) return sletRejse();   /* ⭐ v6.40.0 · A4 (runde 3: også et trin åbnet ved åbningen med mærket) */
+  if (S.nyKlub) return nyKlubRejse();   /* ⭐ v7.0.0 · «Er din klub ny?» */
   var k = S.konto || lager.hent("konto", null) || {};
   var h = '<div class="rejse" data-skaerm="venter">';
   h += '<div style="text-align:center">' +
     '<div class="sc-op" style="font-size:46px;line-height:1">⏳</div>' +
     '<h1 class="sc-op" style="animation-delay:.04s;margin-top:10px">Venter på din klub</h1>' +
-    '<p class="und sc-op" style="animation-delay:.08s">Bed din cheftræner invitere <b>' + esc(k.brugernavn || "") + '</b>. Invitationen kommer her.</p>' +
+    '<p class="und sc-op" style="animation-delay:.08s">Bed din cheftræner invitere <b data-raa="1">' + esc(k.brugernavn || "") + '</b> — eller opret klubben selv, hvis den er ny.</p>' +
     '</div>';
   h += '<div class="kort sc-op" style="animation-delay:.12s;text-align:left">';
   if (!S.tbudKode) {
@@ -3625,6 +3757,7 @@ function renderVenter(){
   h += '<button class="knap" style="margin-top:9px;width:100%;min-height:50px;background:var(--grus)"' + (S.tbudHenter ? ' disabled' : '') + ' data-act="venter-tjek">' +
     (S.tbudHenter ? '⏳ …' : 'Tjek igen') + '</button>' + tbudBeskedHer() + '</div>';
   h += invitKort();
+  h += kontoGitter(kontoBred(prgFlise("ny-klub", "", "🏛", "Er din klub ny?", "Opret den selv — du bliver cheftræner", "dev-kant-guld")), "top");   /* ⭐ v7.0.0 · den første træner i en ny klub */
   h += '<button class="knap valg sc-op" style="animation-delay:.2s;margin-top:14px;background:none;border-color:var(--kant);color:var(--daempet)" data-act="luk-log-ud">Log ud på denne telefon</button>';
   h += '<button class="knap valg sc-op" style="animation-delay:.24s;margin-top:6px;background:none;border-color:transparent;color:var(--daempet);font-size:12.5px;min-height:40px" data-act="slet-aabn" data-v="rejse">Slet min konto</button>';   /* ⭐ v6.40.0 · A4: en konto uden klub når ikke Din konto */
   return h + '</div>';
@@ -3645,6 +3778,10 @@ async function budSvar(id, ja){
   }
   S.tbudListe = (S.tbudListe || []).filter(function(x){ return x.id !== id; });
   if (!r.taget) { S.tbudBesked = { fejl: false, t: "Du sagde nej tak til " + (b.klub || "klubben") + "." }; render(); return; }
+  indIKlubben(r, k, kode, "");
+}
+/* ⭐ v7.0.0 · INDE I KLUBBEN — ét sted for et ja til en invitation og for en klub, træneren selv har dannet. ekstra = festens linje om pladserne */
+function indIKlubben(r, k, kode, ekstra){
   // ⭐ Et ja. Var telefonen i en ANDEN klub, ryddes den først (KLUB_TING) — samme regel som før.
   var skiftede = !!(k.klub && r.klub && r.klub !== k.klub);
   if (skiftede) { notifAfmeldStille(lager.hent("klubkode", "")); ryddKlubben(); }   /* ⭐ v6.24.2 · fund U: med den gamle nøgle */
@@ -3663,7 +3800,7 @@ async function budSvar(id, ja){
   S.doerFest = { ikon: "🎉", h: "Velkommen i " + r.klub + "!",
     u: skiftede ? "Telefonen er ryddet for den forrige klub. Truppen starter tom."
       : (r.rolle === "admin" ? "Du er cheftræner i " + r.klub + "." : "Du er træner i " + r.klub + "."),
-    sidste: true, bolde: true };
+    u2: ekstra || "", sidste: true, bolde: true };
   render();
 }
 // «Tjek igen» / «Se invitationer»: login uden nøgle — svaret bærer invitationerne. `hvor` siger, hvor beskeden skal stå.
@@ -5388,7 +5525,7 @@ function renderTraener(){
   // Prototype-banneret gaelder kun eksempeldata. Har traeneren skrevet sin egen
   // trup ind, er det hans rigtige spillere — og saa maa der ikke staa "fake data".
   if (!(S.truppen||[]).length) {
-    if (S.tab === "hjem") h += '<div class="proto-note">👋 <b>Truppen er tom endnu.</b> Invitér den første spiller under ⚙️ Indstillinger → 📲 Invitér og adgang — når spilleren siger ja, står spilleren i din trup.</div>';
+    if (S.tab === "hjem") h += '<div class="proto-note" role="button" tabindex="0" style="cursor:pointer" data-act="tom-trup">👋 <b>Truppen er tom endnu.</b> Invitér den første spiller under ⚙️ Indstillinger → 📲 Invitér og adgang — når spilleren siger ja, står spilleren i din trup. <b>→</b></div>';   /* ⭐ v7.0.0 · ét tryk til Invitér og adgang */
   }
   if (S.tab==="hjem") {
     // v6.1.0 · «Vælg, hvad du vil i gang med» og statuslinjen er ude — StreakTennis har dem ikke. Status om nye
@@ -5440,7 +5577,6 @@ function renderTraener(){
       (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("adgang-") === 0) ? 'data-act="indst-vis" data-v="adgang"' :   /* v6.16.2 · fra et underrum til fliserne */
       (S.tab === "indst" && S.indstVisning === "aftale" && S.livePlusDoer) ? 'data-act="tab" data-v="live"' :   /* ⭐ v6.32.0 · kom man fra «Live nu», går ← dertil igen */
       (S.tab === "indst" && S.indstVisning === "konto-skift") ? (S.skiftJa ? 'data-act="indst-vis" data-v="konto-skift"' : 'data-act="skift-aabn"') : (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("konto-") === 0) ? 'data-act="indst-vis" data-v="konto"' :   /* ⭐ v6.37.0 · fra et trin til rummets fliser · fra «Tag imod»s trin til «Skift klub» */
-      (S.tab === "indst" && S.indstVisning === "spoerg" && S.hjaelpFra) ? 'data-act="indst-vis" data-v="hjaelp"' :   /* ⭐ v6.37.2 · fra «Spørg guiden» til «Hjælp», når den blev åbnet derfra */
       (S.tab === "indst" && S.indstVisning) ? 'data-act="indst-vis" data-v=""' :   /* v6.8.0 */
       (S.tab === "program" && S.prgVisning) ? 'data-act="prg-visning" data-v=""' : (((S.tab === "vurder" || S.tab === "registrer") && S.reg && S.reg.trin > 1 && !S.vurderOmraade && !S.vejTilbage) ? 'data-act="reg-igen"' : 'data-act="tab" data-v="' + (S.vejTilbage || "hjem") + '"');   /* v6.5.0 · fra trin 2/3 går ← til trin 1 — ⭐ v6.25.4: medmindre man kom gennem en dør, så går ← til døren */   /* v6.3.0 · fra en undervisning går ← til fliserne */
     h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px"><button class="pil-tilbage" ' + _tilbage + '>\u2190</button><b style="font-size:16px">' + faneTitel(S.tab) + '</b></div>';
@@ -6175,6 +6311,7 @@ document.addEventListener("keydown", function (e) {
 // Siger spilleren ja i StreakTennis, udsteder serveren nøglen direkte til spillerens app.
 const KLUBBUD_URL = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/klub-bud";
 const GUIDE_URL = "https://tennis.sportsainalytics.com/coach-guide.html";   /* v6.7.0 · guiden bor i ROD */
+const PRIVATLIV_URL = "https://tennis.sportsainalytics.com/privatliv.html";   /* ⭐ v7.0.0 · åbnes som guiden */
 /* ⭐ v6.16.1 · ÉN KILDE TIL LINKET TIL APPEN. QR-koden, «Kopiér» og «Del linket» bruger alle denne — og den bærer
    ingen nøgle og intet om klubben i fragmentet. Adgangen til klubben er invitationen på brugernavn. */
 const APP_URL = "https://tennis.sportsainalytics.com/StreakTennis/";
@@ -6443,9 +6580,21 @@ function koblKort(){   /* ⭐ v6.23.0 · Codes fund A: træneren bekræfter med 
   });
   return h;
 }
+/* ⭐ v7.0.0 · KLUBBENS PLADSER, DÉR HVOR DER INVITERES (ejerens valg 22/12). Klubbens egne tal fra klub-aftale. Intet, når datoen er passeret,
+   når ejeren selv giver pladserne (regel «ejer»), eller når tallene ikke er her. */
+var INV_LEDIG = "De første {n} spillere, der siger ja, får klubbens gave: Fuld adgang til og med {x}.";
+var INV_BRUGT = "Alle {n} pladser er givet. Nye spillere er med gratis på basisabonnementet. Fuld adgang køber de selv.";
+function pladsLinje(){
+  if (S.minRolle !== "admin") return '';
+  var a = S.aftale || {}, p = a.d && a.d.aftale === "gratis" ? aftaleGratisP(a.d) : null; if (!p || p.regel !== "foerste-ja") return '';
+  if (String(p.til).slice(0, 10) < new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" })) return '';
+  return '<p class="lille" data-plads-linje="' + (p.brugt >= p.af ? 'brugt' : 'ledig') + '" style="margin:8px 0 0;line-height:1.5;color:var(--tekst2)">' +
+    esc(T((p.brugt >= p.af ? INV_BRUGT : INV_LEDIG).replace("{n}", p.af).replace("{x}", nyKlubDato(String(p.til).slice(0, 10))))) + '</p>';
+}
 function budKortet() {
   let h = '<div class="kort" style="--tone:var(--guld)">' +
     '<div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--guld)">📲 INVITÉR SPILLER</div>' +
+    pladsLinje() +   /* ⭐ v7.0.0 · hvem får klubbens pladser */
     '<div style="height:10px"></div>' +   /* v6.10.0 · princip 101: ingen forklaring — feltet og knappen guider */
     '<div style="display:flex;gap:8px;align-items:center">' +
       '<input class="felt" data-felt="budNavn" placeholder="brugernavn" autocapitalize="none" autocomplete="off" value="' + esc(S.budNavn || '') + '" style="flex:1;min-width:0">' +
@@ -7202,9 +7351,8 @@ function indstKonto(){   /* v6.8.0 · 👤 din konto — log ud · skift klub ·
 }
 /* ⭐ v6.37.2 · 📖 HJÆLP — trinnet med guiden og «Spørg guiden». Hver flise er den, der stod i ⚙ Indstillinger (guiden er stadig et link) */
 function indstHjaelp(){
-  return kontoHelt("dev-kant-is", "📖", "HJÆLP", "med billeder eller med et spørgsmål") + kontoGitter(
-    '<a class="dev-flise dev-kant dev-kant-is" href="' + GUIDE_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">📖</span><b>Sådan virker StreakCoach</b><small>guide med billeder af hver skærm</small></a>' +
-    prgFlise("indst-vis", "spoerg", "❓", T("Spørg guiden"), (S.hj && S.hj.svar) ? T("svaret står i rummet") : T("svarer kun det, guiden kan"), "dev-kant-is"));
+  return kontoHelt("dev-kant-is", "📖", "HJÆLP", "guide med billeder") + kontoGitter(
+    '<a class="dev-flise dev-kant dev-kant-is" href="' + GUIDE_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">📖</span><b>Sådan virker StreakCoach</b><small>guide med billeder af hver skærm</small></a>');
 }
 function indstSpoerg(){   /* v6.22.2 · ❓ Spørg guiden — kun det, guiden kan */
   var hj = S.hj || {};
@@ -7365,9 +7513,10 @@ function indstOversigt(){   /* v6.8.0 · fliserne — hver bærer sin status, s�
   if (!_k && _kk) {   /* v6.9.0 · med konto fanger porten det; her står kun telefonen uden konto */
     h += '<button class="dev-hero dev-kant dev-kant-guld" data-act="indst-vis" data-v="konto"><span style="font-size:30px">👤</span><span><b>OPRET EN KONTO</b><br><small>Din trup og dine vurderinger ligger kun på denne telefon — med en konto følger de med</small></span><span class="dev-pil">→</span></button>';
   }   /* v6.10.0 · nye spillere har ét rum: 👥 SPILLERE — helten står på HJEM */
-  h += '<div class="dev-grid">' +
+  h += '<div class="dev-grid hjem-grid indst-grid">' +
     /* guiden er et LINK, ikke en undervisning — den bor i ROD og åbner i en ny fane */
-    prgFlise("indst-vis", "hjaelp", "📖", "Hjælp", "guide · spørg guiden", "dev-kant-is") +   /* ⭐ v6.37.2 · guiden og «Spørg guiden» bor i trinnet «Hjælp» */
+    prgFlise("indst-vis", "spoerg", "❓", T("Spørg guiden"), (S.hj && S.hj.svar) ? T("svaret står i rummet") : T("få svar på, hvordan du gør"), "dev-kant-is") +   /* ⭐ v7.0.0 · sin egen flise, ét tryk herfra */
+    prgFlise("indst-vis", "hjaelp", "📖", "Hjælp", "guide med billeder", "dev-kant-is") +   /* ⭐ v7.0.0 · guiden med billeder */
     prgFlise("indst-vis", "adgang", "📲", "Invitér og adgang", "spillere og trænere — på brugernavn", "dev-kant-staal") +   /* v6.16.0 · nøglefri */
     prgFlise("indst-vis", "konto", "👤", "Din konto",
       _k ? ((_bs.fejl || _bs.konflikt) ? '<span style="color:var(--guld);font-weight:800">noget skal ordnes — åbn</span>' : 'logget ind som ' + esc(_k.brugernavn)) : '<span style="color:var(--guld);font-weight:800">ikke logget ind</span>',   /* ⭐ v6.37.2 · kontakten står i Indstillinger */
@@ -8434,6 +8583,7 @@ document.addEventListener("input", function(e){
   // ⭐ v4.0.0 · fordørens felter svarer ved hvert bogstav — UDEN
   //   gentegning (princip 38). Kun de felter, der har en dom.
   if (f.indexOf("doer") === 0 || f === "lukNyNoegle" || f === "skiftNoegle") { try { scMaerk(); } catch (_e) {} }
+  if (f === "nyKlubNavn") { nyKlubTjek(); nyKlubMaerk(); }   /* ⭐ v7.0.0 · ledigheden, mens der skrives */
   // ⭐ v4.9.0 · ER NAVNET LEDIGT? Svaret kommer, MENS der tastes (Nicolai 7/9:
   //   «den skal tjekke navnet når man taster det. Ikke når man trykker godkend»).
   //   Et halvt sekund efter sidste tast, og kun for et navn, der består mønstret.
@@ -8551,7 +8701,6 @@ document.addEventListener("click", function(e){
   if (act==="spejl-skaerm-vis"){ S.spejl.skaerm = (S.spejl.skaerm === v ? null : v); render(); return; }
   if (act==="indst-vis"){   /* v6.8.0 · tom v = tilbage til fliserne */
     S.kontoVaern = null; S.skiftJa = null; if (kontoHar()) { S.gendanBekraeft = false; S.kontoKvitFra = S.syncBesked || null; }   /* ⭐ v6.37.0 · et forladt trin står ikke ladt */
-    S.hjaelpFra = (S.indstVisning === "hjaelp" && v === "spoerg");   /* ⭐ v6.37.2 · hvorfra «Spørg guiden» blev åbnet */
     S.indstVisning = v || null;
     if (S.indstVisning === "notif") { S.notif = S.notif || {}; S.notif.besked = null; render(); notifStatus(); return; }   /* ⭐ v6.24.0 · målt hver gang rummet åbnes */
     if (S.indstVisning === "aftale") { render(); aftaleHent(); return; }   /* ⭐ v6.24.0 */
@@ -8559,7 +8708,7 @@ document.addEventListener("click", function(e){
     if (S.indstVisning === "score") { scoreHent(); return; }   /* ⭐ v6.34.0 · læst hver gang rummet åbnes */
     if (S.indstVisning === "spejl") { S.spejl.aaben = null; S.spejl.fejl = null; S.spejl.besked = null; render(); if (!S.spejl.liste) spejlHentListe(); return; }   /* v6.14.0 */
     if (S.indstVisning === "nye" && !S.tilmHentet && !S.tilmHenter) { render(); hentTilmeldinger(); return; }
-    if (S.indstVisning === "adgang" || (S.indstVisning && S.indstVisning.indexOf("adgang-") === 0)) { S.famBesked = null; S.tbBesked = null; render(); adgangHent(); return; }   /* v6.16.0 · v6.16.2 underrummene */
+    if (S.indstVisning === "adgang" || (S.indstVisning && S.indstVisning.indexOf("adgang-") === 0)) { S.famBesked = null; S.tbBesked = null; render(); adgangHent(); if (S.indstVisning === "adgang-spiller" && S.minRolle === "admin") aftaleHent(); return; }   /* v6.16.0 · v6.16.2 underrummene */   /* ⭐ v7.0.0 · pladserne hentes, hver gang der skal inviteres */
     render(); }
   if (act==="prg-visning"){
     S.prgVisning = v || null; prgNulstilForm(); S.prgSlet = null;
@@ -8986,7 +9135,7 @@ document.addEventListener("click", function(e){
       S.tbudKode = S.doerKode; S.tbudListe = Array.isArray(r.bud) ? r.bud : []; S.tbudBesked = null;
       S.doerKode = ""; S.doerKode2 = "";
       S.doerFest = { ikon:"🎉", h:"Velkommen, " + String(r.navn||"").split(" ")[0] + "!",
-        u:"Din konto er klar. Nu skal din cheftræner invitere dig på " + r.brugernavn + ".",
+        u:"Din konto er klar. Nu mangler kun din klub.",
         sidste:true, bolde:true };
       render();
     }).catch(function(){
@@ -8995,12 +9144,18 @@ document.addEventListener("click", function(e){
 
   // ══ v6.16.0 · INVITATIONERNE (traener-konto v8 · klub-noegler v2) ══
   else if (act==="venter-tjek"){ budHentMine(S.tbudKode || S.venterKode); }
+  else if (act==="ny-klub"){ if (!S.tbudHenter) { S.nyKlub = { trin: 1 }; S.tbudBesked = null; try { window.scrollTo(0,0); } catch(_e){} render(); } }   /* ⭐ v7.0.0 · «Er din klub ny?» */
+  else if (act==="ny-klub-videre"){ nyKlubVidere(); }
+  else if (act==="ny-klub-ret"){ if (S.nyKlub && !S.nyKlub.henter) { S.nyKlub = { trin: 1 }; render(); } }
+  else if (act==="ny-klub-luk"){ if (S.nyKlub && !S.nyKlub.henter) { S.nyKlub = null; render(); } }
+  else if (act==="ny-klub-dan"){ nyKlubDan(); }
   else if (act==="bud-ja"){ if (S.indstVisning === "konto-skift" && !(S.skiftJa === String(v) && S.kontoVaern && S.kontoVaern.trin === "skift" && S.kontoVaern.t === "ja" && kontoAltGemt())) {   /* ⭐ v6.37.0 · «Tag imod» åbner trinnet · værnet */
       if (!S.tbudHenter && v) { S.skiftJa = String(v); kontoTrinAabn("skift"); } return; }
     if (!S.tbudHenter && v) budSvar(String(v), true); }
   else if (act==="bud-nej"){ if (!S.tbudHenter && v) budSvar(String(v), false); }
   else if (act==="luk-bud-hent"){ budHentMine(S.tbudKode || S.lukKode); }
   else if (act==="skift-bud-hent"){ budHentMine(S.tbudKode || S.skiftKode); }
+  else if (act==="tom-trup"){ S.tab = "indst"; S.indstVisning = "adgang"; S.aabenSpiller = null; try { window.scrollTo(0,0); } catch(_e){} render(); adgangHent(); }   /* ⭐ v7.0.0 · banneret på HJEM → Invitér og adgang */
   else if (act==="tb-soeg"){ tbSoeg(); }
   else if (act==="tb-inviter"){ tbInviter(); }
   else if (act==="tb-fortryd"){ if (v) tbFortryd(String(v)); }

@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v5.27.0
+Passer til: StreakTennis v7.0.0
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -49,7 +49,7 @@ Trænere bruger StreakCoach. På nettet står knappen **Er du træner? Åbn Stre
 ### Sådan starter du en kamp
 Tryk **START KAMP** på HJEM (eller fanen **KAMP**).
 1. «Hvem spiller du mod?» — skriv modstander og turnering. Du kan også vælge en modstander-type; den driver kampplanen. Tryk **Videre**.
-2. «Format — forudfyldt» — vælg **Sæt til 6 (standard)** eller **Sæt til 4 (NextGen)**, **3. sæt = match-tiebreak (10)** eller **Fuldt 3. sæt**, og **Med fordelspoint** eller **Afgørende point ved lige (no-ad)**. Tryk **Start kamp**.
+2. «Format — forudfyldt» — vælg **Sæt til 6 (standard)** eller **Sæt til 4 (NextGen)**, **3. sæt = match-tiebreak (10)** eller **Fuldt 3. sæt**, og **Med fordelspoint** eller **Afgørende point ved lige (no-ad)**. I din egen visning spørger appen på samme skærm **Hvor meget vil du taste?** — vælg **Simpel**, **Basis** eller **Pro** (kapitel 13). Tryk **Start kamp**.
 3. På banen spørger tavlen **HVEM SERVER FØRST?** Vælg, når lodtrækningen er taget — så åbner tavlen. Det kan rettes på første bold.
 
 ### Min plan før kampen
@@ -132,6 +132,21 @@ Lagde du en plan, står **PLANEN MOD KAMPEN** øverst i **SENESTE KAMP** og på 
 
 ### Spørg ind til kampen
 På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under analysen. Tryk først på, hvordan kampen føltes — trykket gemmes kun på telefonen og sendes kun med, når du spørger ind til kampen; det gør svaret kortere og roligere. Vælg så et spørgsmål, fx «Hvad afgjorde kampen?» eller «Hvad øver jeg til næste gang?». Svaret bygger kun på kampens egne tal og din plan, og det gemmes på kampen, så det samme spørgsmål ikke skal hentes igen. Tryk **Spørg om noget andet** for et nyt spørgsmål. Under spørgsmålene kan du skrive dit eget under **SKRIV DIT EGET SPØRGSMÅL** (højst 150 tegn) og trykke **Spørg**: navnene tages ud, før det sendes, og spørgsmålet og svaret står kun på skærmen, til du forlader rummet. Spørg ind til kampen er med i Fuld adgang, i en plads fra din klub og i en klub, der betaler for sine spillere — ellers står der «kræver Fuld adgang» på flisen.
+
+<!-- KUN:laes START -->
+### Læs højt — kun når det er åbnet
+Under et svar i SPØRG IND TIL KAMPEN står **LÆS HØJT**. Tryk på en stemme, så læser den svaret; tryk på den igen for at standse. **Flere stemmer** viser resten. Stemmerne er computerstemmer: svarets tekst sendes — uden de navne, appen kender — til en taletjeneste, som laver den til lyd. Den stemme, du trykkede på sidst, er markeret næste gang. Oplæsningen standser også, når du forlader rummet. Kan stemmen ikke nås, læser telefonens egen stemme svaret, hvis telefonen har en.
+<!-- KUN:laes SLUT -->
+
+<!-- KUN:laes-telefon START -->
+### Læs højt med telefonens stemme — kun når det er åbnet
+Står flisen **Læs højt** under svaret i SPØRG IND TIL KAMPEN, læser telefonens egen stemme svaret højt. Tryk **Stop** for at standse oplæsningen; den standser også, når du forlader rummet.
+<!-- KUN:laes-telefon SLUT -->
+
+<!-- KUN:tale START -->
+### Tal dit spørgsmål ind — kun når det er åbnet
+I appen fra App Store står knappen **Tal** ved siden af feltet under SKRIV DIT EGET SPØRGSMÅL. Tryk på den, og sig dit spørgsmål: ordene skrives i feltet, og du sender dem selv med **Spørg**. Tryk **Stop**, når du har sagt det. Første gang beder telefonen om lov til mikrofonen og talegenkendelsen.
+<!-- KUN:tale SLUT -->
 
 ### Sådan sender du analysen til din træner
 Er du i en klub, står **Send til klubbens trænere** på kampkortet. De kan læse den, til du trækker den tilbage.
@@ -314,10 +329,8 @@ Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer 
 ### Håndbogen
 Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
 
-<!-- KUN:spoerg START -->
-### Spørg guiden — kun når det er åbnet
-Står flisen **SPØRG GUIDEN** i Håndbog, kan du spørge guiden: skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
-<!-- KUN:spoerg SLUT -->
+### Spørg guiden
+Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før HJÆLP. Tryk på den, skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
 
 ### Hjælp
 Under **Indstillinger** → **HJÆLP** står tre fliser: **GUIDE** — sådan virker appen —, **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
@@ -327,16 +340,15 @@ På nettet står flisen **ER DU TRÆNER?** sidst under **Indstillinger**. Tryk p
 
 ---
 
-<!-- KUN:niveau START -->
-## 13 · Niveauer og banen — kun når det er åbnet
+## 13 · Niveauer og banen
 
-Dette kapitel gælder kun, når funktionen er åbnet for dig: så står flisen **NIVEAU** under Indstillinger, og kampstarten spørger **Hvor meget vil du taste?** Står flisen der ikke, taster du kampen som i kapitel 3.
+I din egen visning står flisen **NIVEAU** under Indstillinger, og kampstarten spørger **Hvor meget vil du taste?** Du vælger selv, hvor meget hver bold skal bære.
 
 ### Tre niveauer
 **Simpel** — hvem vandt pointet, ét tryk pr. point. **Basis** — hvordan pointet endte, som i kapitel 3. **Pro** — også hvor på banen. Du vælger niveauet ved kampstart, under NIVEAU i Indstillinger, eller midt i kampen under **Ret kampen**; det gælder fra næste point.
 
 ### Kontakterne bor ved niveauet
-Med niveauerne åbnet står kontakterne under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. **Duellængde** står under NIVEAU i Indstillinger i alle tre niveauer — TIL fra start i Pro, FRA i Simpel og Basis — og er den TIL, står **Kort duel**, **Mellem duel** og **Lang duel** på hver bold, i Simpel og Basis under 1. og 2. serv.
+Kontakterne står under NIVEAU i Indstillinger og under **Ret kampen** — som små fliser med **TIL** eller **FRA**. I Basis: **FH / BH**, **Fejl-zoner** og **Net**. I Pro: FH / BH og **Modstanderens fejl på banen**. **Duellængde** står under NIVEAU i Indstillinger i alle tre niveauer — TIL fra start i Pro, FRA i Simpel og Basis — og er den TIL, står **Kort duel**, **Mellem duel** og **Lang duel** på hver bold, i Simpel og Basis under 1. og 2. serv.
 
 ### Modstanderens fejl på banen
 Som standard står kontakten på **FRA**: modstanderens fejl gemmes uden tryk på banen — straks efter årsagen. **Modst. presset til fejl** er dit eget slag og sættes altid på banen (se herunder). Modstanderens vinderslag og serve-es sættes stadig på banen. På modstanderens serv spørger appen heller ikke om, hvor 1. serven røg hen. Slår du den til, sætter du også modstanderens fejl på banen.
@@ -358,4 +370,3 @@ Henter du en analyse på en kamp med tryk på banen, får analysen også tallene
 
 ### Kopiér en kamp med Pro-tryk
 På en afsluttet kamp uden tryk på banen står **Kopiér med Pro-tryk** under **Mere** på kampkortet under **KAMPENE**. Et tryk lægger en ny kamp lige efter: de samme point, samme stilling og dato — og på hvert point de tryk, Pro ville have givet det. Modstanderen står med 🧪 foran, og turneringen hedder «Simulering». Kopien er sin egen kamp med sin egen analyse og sine egne billeder, og den slettes som enhver kamp, under **Mere**.
-<!-- KUN:niveau SLUT -->

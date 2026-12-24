@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.0.0
+Passer til: StreakTennis v7.0.1
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -69,7 +69,7 @@ Afgøres kampen i en match-tiebreak, står dens stilling som den blev spillet �
 Fejler førsteserven, trykker du **2. serv (førsteserv fejlet)**, før bolden tastes.
 
 ### Forhånd, baghånd og zoner
-På kampskærmen står tre kontakter: **FH/BH TIL**, **Zoner TIL** og **Net TIL** (de står som FRA, når de er slået fra). Med FH/BH til spørger appen «Forhånd eller baghånd?» — tryk **Forhånd** eller **Baghånd**. Med zoner til spørger den «Hvor røg bolden?» på dine egne fejl — tryk **Net**, **Ud lang** eller **Ud bred**. Du kan altid trykke **Spring over — gem bare pointet**.
+Kontakterne **FH / BH**, **Fejl-zoner** og **Net** står under NIVEAU i Indstillinger og under **Ret kampen** (kapitel 13). På en telefon, der kun er med på et team, står de på kampskærmen som **FH/BH TIL**, **Zoner TIL** og **Net TIL** (FRA, når de er slået fra). Med FH / BH til spørger appen «Forhånd eller baghånd?» — tryk **Forhånd** eller **Baghånd**. Med zoner til spørger den «Hvor røg bolden?» på dine egne fejl — tryk **Net**, **Ud lang** eller **Ud bred**. Du kan altid trykke **Spring over — gem bare pointet**.
 
 ### Var du ved nettet?
 Med Net til står knappen **Ved nettet · gælder næste bold**. Tryk den før pointet, og vælg bagefter, hvordan bolden sluttede: **Flugtning**, **Smash** eller **Andet**, når du vandt — **Passeret**, **Lob** eller **Egen fejl**, når du tabte.
@@ -135,7 +135,7 @@ På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under a
 
 <!-- KUN:laes START -->
 ### Læs højt — kun når det er åbnet
-Under et svar i SPØRG IND TIL KAMPEN står **LÆS HØJT**. Tryk på en stemme, så læser den svaret; tryk på den igen for at standse. **Flere stemmer** viser resten. Stemmerne er computerstemmer: svarets tekst sendes — uden de navne, appen kender — til en taletjeneste, som laver den til lyd. Den stemme, du trykkede på sidst, er markeret næste gang. Oplæsningen standser også, når du forlader rummet. Kan stemmen ikke nås, læser telefonens egen stemme svaret, hvis telefonen har en.
+Under et svar i SPØRG IND TIL KAMPEN står **LÆS HØJT**. Tryk på en stemme, så læser den svaret; tryk på den igen for at standse. **Flere stemmer** viser resten. Stemmerne er computerstemmer: svarets tekst sendes til en taletjeneste, som laver den til lyd. Appen fjerner først de navne, den genkender. Et enkelt navn kan slippe med. Er stemmerne åbnet for spilleren, har teamet omkring spilleren dem også. Den stemme, du trykkede på sidst, er markeret næste gang. Oplæsningen standser også, når du forlader rummet. Kan stemmen ikke nås, læser telefonens egen stemme svaret, hvis telefonen har en.
 <!-- KUN:laes SLUT -->
 
 <!-- KUN:laes-telefon START -->

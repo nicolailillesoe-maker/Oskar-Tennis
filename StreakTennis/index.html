@@ -636,7 +636,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.0.0 · 22. december 2026";
+const VERSION = "v7.0.1 · 24. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -4817,7 +4817,7 @@ function taleTegn() {
 /* ── 🔊 LÆS HØJT ── */
 /* ⭐ 7.0.0 · «LÆS HØJT» MED EN RIGTIG STEMME (ejeren 22/12: «Lad os lige prøve på at arbejde med den gode stemme.»)
    TO KONTAKTER. «🎤 Tal» følger tale fra ejer-port som før. «🔊 Læs højt» følger motoren stemme: dens status hentes én gang pr. session sammen
-   med min-status (aldrig i teamets visning, aldrig i demoen). Knappen står, når motoren har sagt ja til svarets sprog — eller når tale er sat, og
+   med min-status — i teamets visning, når rummet åbnes (7.0.1) — og aldrig i demoen. Knappen står, når motoren har sagt ja til svarets sprog — eller når tale er sat, og
    telefonen har en stemme, der bor på den (som i 5.27.0).
    SKÆRMEN (ejeren 23/12: «At alt skal ligne det samme og alt skal være fliser.»). Under svarets boks står sektionen «LÆS HØJT» med rummets egne
    fliser: de to stemmer, motoren kalder standard, og den brede flise «Flere stemmer», der folder resten ud. Et tryk på en stemme gemmer valget
@@ -4837,7 +4837,7 @@ const STEMME_NAVNE = [["k1", "Vera Volley"], ["k2", "Tilde Tiebreak"], ["k3", "S
 const LAES_UR = { vent: 10000, krop: 20000, status: 20000, tavs: 3000, loft: 900000, dobbelt: 500 };   /* ms: svarets hoveder · lydens krop · status · telefonens stemme · ro efter loftet · dobbelttryk */
 const _laes = { nr: 0, hvad: "", i: false, u: null, besked: "", ur: null, vagt: null, venter: 0, flise: "", flere: false, tegnet: -1e9, d: null, loftTil: -1e9, startet: -1e9 };   /* flise: den stemme, hvis flise læser nu */
 const _lyd = { el: null, stille: "", sig: "", dele: [], vej: {} };   /* elementet · stilhedens adresse · det senest læste svar, dets lyd og de stykker, der er på vej */
-function stemmeAaben() { const s = S.stemmeStatus; return GUIDE_OG_STEMME_TIL && VISNING !== "team" && !!s && s.aaben === true && s.til === S.spillerNoegle; }
+function stemmeAaben() { const s = S.stemmeStatus; return GUIDE_OG_STEMME_TIL && !!s && s.aaben === true && s.til === S.spillerNoegle; }
 function stemmeKan(en) { return stemmeAaben() && S.stemmeStatus.sprog.indexOf(en ? "en" : "da") >= 0; }
 /* kun de stemmer, motoren har nævnt — i appens egen rækkefølge */
 function stemmeListe() { return stemmeAaben() ? STEMME_NAVNE.filter(function (n) { return S.stemmeStatus.stemmer.indexOf(n[0]) >= 0; }) : []; }
@@ -4861,10 +4861,11 @@ async function stemmeKald(krop, ms, st) {
     return r.ok ? { ok: true, d: d || {} } : { fejl: (d && d.kode) || "server", status: r.status };
   } catch (e) { clearTimeout(ur); return { fejl: (e && e.name === "AbortError") ? "tid" : "netvaerk", status: 0 }; }
 }
-/* status: én gang pr. session og spiller. Fejler kaldet, prøves igen næste gang; 401 og 403 lukker for sessionen. */
+/* status: én gang pr. session og nøgle. Fejler kaldet, prøves igen næste gang; 401 og 403 lukker for sessionen. ⭐ 7.0.1 · også i teamets visning: teamets
+   nøgle rejser, motoren løser den op til spilleren, og svaret er spillerens — er stemmerne åbnet for spilleren, har teamet dem, og dagens loft er fælles. */
 function stemmeStatusHent() {
   const noegle = S.spillerNoegle;
-  if (!GUIDE_OG_STEMME_TIL || VISNING === "team" || !noegle || S.stemmeHenter || (S.stemmeStatus && S.stemmeStatus.til === noegle)) return;
+  if (!GUIDE_OG_STEMME_TIL || !noegle || S.stemmeHenter || (S.stemmeStatus && S.stemmeStatus.til === noegle)) return;
   S.stemmeHenter = true;
   stemmeKald({ handling: "status" }, LAES_UR.status, new AbortController()).then(function (r) {
     S.stemmeHenter = false;
@@ -9888,18 +9889,25 @@ const A = {
   anmAfgoer: async (v) => {
     const EN = S.sprog === "en";
     const d = String(v || "").split("|"); const id = Number(d[0]); const udfald = d[1];
-    if (!id || (udfald !== "afvis" && udfald !== "spaer")) return;
-    if (udfald === "spaer" && S.anmSpaerId !== id) { S.anmSpaerId = id; S.anmBesked = null; render(); return; }   /* to tryk */
-    S.anmSender = id; S.anmBesked = null; render();
+    const _traener = (S.anmListe || []).some(function (a) { return Number(a.id) === id && a.kilde === "traener"; });   /* ⭐ 7.0.1 · sagens kilde huskes, før listen hentes igen */
+    if (!id || (udfald !== "afvis" && udfald !== "spaer" && !(udfald === "slet" && _traener))) return;
+    const _vej = S.anmPaaVej = S.anmPaaVej || {}; if (_vej[id]) return;   /* ⭐ 7.0.1 · ét kald ad gangen pr. sag */
+    if (udfald === "slet" && S.anmSletId !== id) { S.anmSletId = id; S.anmSpaerId = null; S.anmBesked = null; render(); return; }   /* to tryk */
+    if (udfald === "spaer" && S.anmSpaerId !== id) { S.anmSpaerId = id; S.anmSletId = null; S.anmBesked = null; render(); return; }   /* to tryk */
+    _vej[id] = udfald; S.anmSender = id; S.anmBesked = null; render();
     const r = await A.portKald("anmeldelse-afgoer", { id: id, udfald: udfald });
-    S.anmSender = null; S.anmSpaerId = null;
+    delete _vej[id]; S.anmSender = null; S.anmSpaerId = null; S.anmSletId = null;
     if (r.fejl) {
       S.anmBesked = { fejl: true, t: r.fejl === "ejer" ? (EN ? "The owner cannot be blocked." : "Ejeren kan ikke spærres.")
+        : r.fejl === "uklar" ? (EN ? "The access may be shared by several people — nothing is closed." : "Adgangen deles måske af flere — intet er lukket.")
+        : r.fejl === "ude" ? (EN ? "The coach is already out of the club. Delete the message, or put it back." : "Træneren er allerede ude af klubben. Slet beskeden, eller læg den tilbage.")
         : r.fejl === "ukendt" ? (EN ? "The case is already closed." : "Sagen er allerede afgjort.")
         : r.fejl === "netvaerk" ? (EN ? "No connection — nothing changed." : "Ingen forbindelse — intet er ændret.")
         : (EN ? "It did not go through — try again." : "Det gik ikke igennem — prøv igen.") };
     } else {
-      S.anmBesked = { fejl: false, t: udfald === "afvis"
+      S.anmBesked = { fejl: false, t: _traener ? (udfald === "afvis" ? (EN ? "The message is back in the room." : "Beskeden er lagt tilbage i rummet.")
+        : udfald === "slet" ? (EN ? "The message is deleted." : "Beskeden er slettet.") : (EN ? "The coach is locked out of the club." : "Træneren er lukket ude af klubben."))
+        : udfald === "afvis"
         ? (EN ? "Dismissed — the message stays hidden." : "Afvist — beskeden forbliver skjult.")
         : (EN ? "The sender is blocked from the app." : "Afsenderen er spærret ude af appen.") };
     }
@@ -15424,7 +15432,7 @@ function _tegn() {
             '<b style="font-size:17px">' + (S.sprog === "en" ? "Terms & privacy" : "Betingelser & privatliv") + '</b></div>' +
           '<div class="kort" style="padding:16px;text-align:left">' +
           (S.sprog === "en"
-            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent in that one call — the names the app knows are removed first — and neither the question nor the answer is kept. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer. We count how many times you have asked the guide each day. On the phone, the app keeps how many analyses each match has received. If you speak a question, the phone turns your speech into text with Apple’s speech recognition. The sound may be sent to Apple, and we only get the text. If you tap “Read aloud”, the text of the answer — without the names the app knows — may be sent to Google’s speech service in the EU, which turns it into sound. We keep neither the text nor the sound, only how many characters have been read aloud each day. Otherwise the phone’s own voice reads the answer, if the phone has one.") +
+            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent in that one call — the names the app knows are removed first — and neither the question nor the answer is kept. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer. We count how many times you have asked the guide each day. On the phone, the app keeps how many analyses each match has received. If you speak a question, the phone turns your speech into text with Apple’s speech recognition. The sound may be sent to Apple, and we only get the text. If you or your team tap “Read aloud”, the text of the answer may be sent to Google’s speech service in the EU, which turns it into sound. The app first removes the names it recognises. A single name may slip through. We keep neither the text nor the sound, only how many characters have been read aloud each day. Otherwise the phone’s own voice reads the answer, if the phone has one.") +
               _b("The backup", "Your matches (every ball, the result, the plan, the analysis and the answers to your questions) and your development letter are kept readable with us — without opponents’ names and without your notes — so they come back with your account alone. Names and notes are kept only in a box locked with your password; we cannot open it. The coach's locked copies are also kept for up to 90 days, so they can be brought back after an error. We cannot open them. If the coach deletes their account, they are deleted at once.") +
               _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log.") +
               _b("What friends see", "Your nickname, your username, your avatar, the few words you may write about yourself (never shown to anyone but friends), your streak and — while a match is live — the score. Never your messages. If you share a match (live or from the archive), the score, tournament and opponent travel with it; friends see the opponent shortened.") +
@@ -15433,7 +15441,7 @@ function _tegn() {
               _b("Messages", "A message disappears a day after your friend has read it — never before. At most 200 per conversation, and after 30 days at the latest. Delete removes it for both of you. Notifications show a name and a place — never content.") +
               _b("Price", "If your club pays for its players, you have Full access through the club — and free streaming can be added on top for 49 kr/month. If your club has places with Full access, the first who say yes get a place through a fixed date. The date is shown under Your account. Basic is free and includes 3 AI analyses and 3 live-streamed matches in total; after that one match can be bought for 20 kr (live + AI analysis). Full access is 49 kr/month with 40 AI analyses a month, incl. 3 live-streamed matches per month — an extra live match is 15 kr. Each match can be analysed twice. Full + free streaming is 99 kr/month with live and no limit. Watching is always free. " + (PLATFORM.betaling === "apple" ? "You buy through the App Store: Apple charges the first month when you buy, then every month. You cancel under your Apple subscriptions." : "On the web you pay with MobilePay: the first month is charged when you buy, then every month, and you cancel in MobilePay. In the app from the App Store you buy through Apple and cancel in the App Store. If you pay with MobilePay, the buyer must be 18 or over.") + " If you get a place from your club, we keep which club it is from, when you said yes, and when the place began and ended, for as long as the account exists. The club's administrator only sees how many places are used.") +
               _b("Leaving", "Log out wipes the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : !S.klubPlusKendt ? ". A subscription in MobilePay stops with the account. A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in MobilePay. It cannot be undone.") + " If you are a coach, you can delete your coach account under Your account in StreakCoach — on the web and in the StreakTennis app from the App Store, where StreakCoach is also found.")
-            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med i det ene kald — de navne, appen kender, fjernes først — og hverken spørgsmålet eller svaret gemmes. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret. Vi tæller, hvor mange gange du har spurgt guiden hver dag. På telefonen gemmer appen, hvor mange analyser hver kamp har fået. Taler du et spørgsmål ind, laver telefonen din tale om til tekst med Apples talegenkendelse. Lyden kan blive sendt til Apple, og vi får kun teksten. Trykker du «Læs højt», kan svarets tekst — uden de navne, appen kender — blive sendt til Googles taletjeneste i EU, som laver den til lyd. Vi gemmer hverken teksten eller lyden, kun hvor mange tegn der er læst op hver dag. Ellers læser telefonens egen stemme svaret, hvis telefonen har en.") +
+            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med i det ene kald — de navne, appen kender, fjernes først — og hverken spørgsmålet eller svaret gemmes. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret. Vi tæller, hvor mange gange du har spurgt guiden hver dag. På telefonen gemmer appen, hvor mange analyser hver kamp har fået. Taler du et spørgsmål ind, laver telefonen din tale om til tekst med Apples talegenkendelse. Lyden kan blive sendt til Apple, og vi får kun teksten. Trykker du eller dit team på «Læs højt», kan svarets tekst blive sendt til Googles taletjeneste i EU, som laver den til lyd. Appen fjerner først de navne, den genkender. Et enkelt navn kan slippe med. Vi gemmer hverken teksten eller lyden, kun hvor mange tegn der er læst op hver dag. Ellers læser telefonens egen stemme svaret, hvis telefonen har en.") +
               _b("Sikkerhedskopien", "Jeres kampe (hver bold, resultatet, planen, analysen og svarene på jeres spørgsmål) og udviklingsbrevet gemmes læsbart hos os — uden modstandernes navne og uden jeres noter — så de kommer tilbage med kontoen alene. Navne og noter gemmes kun i en boks, der er låst med jeres kodeord; den kan vi ikke åbne. Trænerens låste udgaver gemmes også i op til 90 dage, så de kan hentes frem igen efter en fejl. Vi kan ikke åbne dem. Sletter træneren sin konto, slettes de med det samme.") +
               _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log.") +
               _b("Hvad venner ser", "Kaldenavn, brugernavn, avatar, de få ord I selv skriver om jer (vises kun for venner — aldrig i søgning), streaken og — mens en kamp er live — stillingen. Aldrig jeres beskeder. Deler I en kamp (live eller fra arkivet), rejser stillingen, turneringen og modstanderens navn med — venner ser modstanderen forkortet.") +
@@ -17460,15 +17468,21 @@ function _tegn() {
         } else {
           _al.forEach(function(a){
             _akrop += '<div style="padding:8px 0;border-top:1px solid var(--linje)">' +
-              '<div class="lille" style="opacity:.75">' + (a.kilde === "rum" ? (EN ? "room" : "rum") : (EN ? "chat" : "chat")) + ' · ' + _ventet(a.tid) +
+              '<div class="lille" style="opacity:.75">' + (a.kilde === "traener" ? (EN ? "the coaches’ room" : "trænerrummet") + (a.klub ? ' · ' + esc(a.klub) : '') : a.kilde === "rum" ? (EN ? "room" : "rum") : (EN ? "chat" : "chat")) + ' · ' + _ventet(a.tid) +
                 (a.gange > 1 ? ' · <b style="color:var(--tabt)">' + a.gange + (EN ? " reports on this sender" : " sager på samme afsender") + '</b>' : '') + '</div>' +
-              '<b style="font-size:14px">' + esc(a.navn || (EN ? "a player" : "en spiller")) + '</b>' +
+              '<b style="font-size:14px">' + esc(a.navn || (a.kilde === "traener" ? (EN ? "a coach" : "en træner") : (EN ? "a player" : "en spiller"))) + '</b>' +
               '<p class="lille" style="margin:5px 0 0;padding:7px 9px;background:var(--flade);--tone:var(--tabt);border-radius:10px;line-height:1.45">' +
                 (a.art === "b" ? (EN ? "📷 a picture (deleted when it was reported)" : "📷 et billede (slettet, da det blev anmeldt)") : "“" + esc(a.tekst || "") + "”") + '</p>' +
               '<div class="raekke" style="margin-top:7px">' +
+              (a.kilde === "traener" ? '<div data-anm-traener="1" style="display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0">' + [["afvis", false, EN ? "Put back" : "Læg tilbage"],   /* ⭐ 7.0.1 · Trænerrummet: tre udfald, og knapperne må bryde på to linjer */
+                ["slet", S.anmSletId === a.id, S.anmSletId === a.id ? (EN ? "Tap again — delete the message" : "Tryk igen — slet beskeden") : (EN ? "Delete the message" : "Slet beskeden")],
+                ["spaer", true, S.anmSpaerId === a.id ? (EN ? "Tap again — block the coach" : "Tryk igen — spær træneren") : (EN ? "Block the coach" : "Spær træneren")]].map(function (u) {
+                const vej = (S.anmPaaVej || {})[a.id];
+                return '<button class="knap' + (u[1] ? '' : ' valg') + '" style="flex:1 1 auto;min-height:44px' + (u[1] ? ';background:var(--tabt)' : '') + '"' + (vej ? ' disabled' : '') + ' data-a="anmAfgoer" data-v="' + a.id + '|' + u[0] + '">' + (vej === u[0] ? "⏳ …" : u[2]) + '</button>';
+              }).join("") + '</div>' :
               '<button class="knap valg" style="min-height:44px" data-a="anmAfgoer" data-v="' + a.id + '|afvis">' + (S.anmSender === a.id ? "⏳ …" : (EN ? "Dismiss" : "Afvis")) + '</button>' +
               '<button class="knap" style="min-height:44px;background:var(--tabt)" data-a="anmAfgoer" data-v="' + a.id + '|spaer">' +
-                (S.anmSpaerId === a.id ? (EN ? "Tap again — block the sender" : "Tryk igen — spær afsenderen") : (EN ? "Block the sender" : "Spær afsenderen")) + '</button>' +
+                (S.anmSpaerId === a.id ? (EN ? "Tap again — block the sender" : "Tryk igen — spær afsenderen") : (EN ? "Block the sender" : "Spær afsenderen")) + '</button>') +
               '</div></div>';
           });
         }

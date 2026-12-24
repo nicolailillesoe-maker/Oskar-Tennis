@@ -1508,7 +1508,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.0.0 \u00b7 22. december 2026";
+const VERSION = "v7.0.1 \u00b7 24. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2227,6 +2227,14 @@ Object.assign(EN, {   /* v6.15.0 · trænerrummet ligner chatten — overblikket
   "📌 Fastgør": "📌 Pin",
   "Løsn": "Unpin",
   "Beskeden findes ikke længere.": "The message no longer exists."
+});
+Object.assign(EN, {   /* ⭐ v7.0.1 · ⚑ Rapportér i Trænerrummet */
+  "⚑ Rapportér": "⚑ Report",
+  "Rapportér": "Report",
+  "Rapportér beskeden? Den skjules for hele rummet med det samme og gennemses af platformen.": "Report this message? It is hidden for the whole room right away and reviewed by the platform.",
+  "Beskeden er skjult for hele rummet og sendt til gennemsyn.": "The message is hidden for the whole room and sent for review.",
+  "Det ord bruger vi ikke her.": "We don't use that word here.",
+  "Din egen besked kan du slette.": "You can delete your own message."
 });
 Object.assign(EN, {   /* v6.14.2 · Gani II — de fem huller, skærmen fandt */
   "Sendte invitationer": "Sent invitations",
@@ -3195,6 +3203,7 @@ function sprogVaelger(kompakt){
      tegnede #app om, fokus endte på BODY, og resten af ordet gik tabt («10&11» → «10&»). Feltet findes igen på data-felt. */
 function feltIFokus(){ var a = document.activeElement; return !!(a && a.dataset && a.dataset.felt); }
 function render(){
+  if (S.tab !== "rum") S.snakAnmeld = null;   /* ⭐ v7.0.1 · rummet forlades: «Rapportér beskeden?» lukkes */
   var _a = document.activeElement, _f = _a && _a.dataset && _a.dataset.felt, _s = null, _e = null;
   if (_f) { try { _s = _a.selectionStart; _e = _a.selectionEnd; } catch (_x) {} }
   _renderIndre();
@@ -5688,6 +5697,7 @@ function famBeskedHer(afsnit){
 const SNAK_URL = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/traener-snak";
 S.snakBeskeder = null; S.snakMig = null; S.snakHenter = false; S.snakSender = false; S.snakBesked = null; S.snakUdkast = ""; S.snakHentet = null;
 S.snakFast = null; S.snakValgt = null; S.snakRulNed = false;   /* v6.15.0 · tavlen (traener-snak v3) · den trykkede boble · rul ned efter næste hent/send */
+S.snakAnmeld = null; S.snakAnmelder = null; S.snakVaek = {};   /* ⭐ v7.0.1 · beskeden, der spørges om · den, der er på vej · dem, jeg har rapporteret siden sidste hentning begyndte */
 async function snakKald(handling, krop) {
   const klub = lager.hent("klubkode", "");
   if (!klub) return { fejl: "mangler-klubkode" };
@@ -5708,16 +5718,19 @@ function snakFejltekst(r) {
   if (r.fejl === "kraever-traener") return "Trænerrummet er kun for klubbens trænere — telefonen er forbundet som spiller.";
   if (r.fejl === "adgang") return "Klubben afviste telefonens adgang — log ud og ind igen.";
   if (r.fejl === "link") return "Links er ikke tilladt i rummet.";
+  if (r.fejl === "ord") return "Det ord bruger vi ikke her.";   /* ⭐ v7.0.1 · ordfilteret (traener-snak v4) */
+  if (r.fejl === "egen") return "Din egen besked kan du slette.";
   if (r.fejl === "ukendt") return "Beskeden findes ikke længere.";   /* v6.15.0 · fastgør på en besked, der er væk (404 ukendt) */
   if (r.fejl === "tom") return "Skriv noget først.";
   return "Ingen forbindelse — prøv igen.";
 }
 async function snakHent(stille) {
   if (S.snakHenter) return;
+  S.snakVaek = {};   /* ⭐ v7.0.1 · en hentning, der begynder nu, ved bedre: har ejeren lagt en besked tilbage, skal den ses igen */
   S.snakHenter = true; if (!stille) { S.snakBesked = null; render(); }
   const r = await snakKald("hent", {});
   S.snakHenter = false;
-  if (r && Array.isArray(r.beskeder)) { S.snakBeskeder = r.beskeder; S.snakMig = r.mig || null; S.snakHentet = new Date().toISOString(); S.snakFast = r.fast || null; }   /* v6.15.0 · tavlen kommer med hent */
+  if (r && Array.isArray(r.beskeder)) { S.snakBeskeder = r.beskeder; S.snakMig = r.mig || null; S.snakHentet = new Date().toISOString(); S.snakFast = r.fast || null; snakUdenVaek(); }   /* v6.15.0 · tavlen kommer med hent · v7.0.1: et svar, der var på vej, bringer ikke en rapporteret besked tilbage */
   else if (!stille || !S.snakBeskeder) { S.snakBesked = { fejl: true, t: snakFejltekst(r) }; }
   render(); snakRul();
 }
@@ -5739,6 +5752,48 @@ async function snakSlet(id) {
   if (r && r.slettet) { S.snakBeskeder = (S.snakBeskeder || []).filter(b => b.id !== id); S.snakBesked = null; S.snakValgt = null; if (S.snakFast && S.snakFast.id === id) S.snakFast = null; }   /* v6.15.0 */
   else { S.snakBesked = { fejl: true, t: r && r.fejl === "ukendt" ? "Du kan kun slette dine egne beskeder." : snakFejltekst(r) }; }
   render();
+}
+/* ⭐⭐ v7.0.1 · ⚑ RAPPORTÉR (Apple 1.2) — som på spillersiden: ét tryk på en andens boble, «⚑ Rapportér», og et ja. Motoren (traener-snak v4)
+   flytter beskeden til ejeren i ét skridt, så den er væk for hele rummet. Én besked ad gangen: skift af boble eller rum lukker spørgsmålet. */
+function snakUdenVaek() {
+  S.snakBeskeder = (S.snakBeskeder || []).length ? S.snakBeskeder.filter(b => S.snakVaek[b.id] !== true) : S.snakBeskeder;
+  if (S.snakFast && S.snakVaek[S.snakFast.id] === true) S.snakFast = null;
+}
+async function snakAnmeldJa(id) {
+  if (S.snakAnmelder || S.snakAnmeld !== id) return;
+  S.snakAnmelder = id; S.snakBesked = null; render();
+  const r = await snakKald("anmeld", { id });
+  S.snakAnmelder = null;
+  const ok = !!(r && r.anmeldt === true), vaek = !!(r && r.fejl === "ukendt" && r.status === 404);   /* 404: en anden kom først, eller afsenderen har slettet den */
+  if (ok || vaek) {
+    S.snakVaek[id] = true; snakUdenVaek();
+    if (S.snakAnmeld === id) S.snakAnmeld = null;
+    if (S.snakValgt === id) S.snakValgt = null;
+  }
+  S.snakBesked = ok ? { fejl: false, t: "Beskeden er skjult for hele rummet og sendt til gennemsyn." }
+    : { fejl: true, t: vaek || (r && ["netvaerk", "adgang", "kraever-traener", "mangler-klubkode", "mangler-noegle", "egen"].indexOf(r.fejl) >= 0) ? snakFejltekst(r) : "Serveren svarede ikke som ventet — prøv igen." };
+  render();
+}
+function snakAnmeldKnap(b) {
+  return '<button class="knap valg" style="flex:none;min-height:34px;padding:0 12px;font-size:12px;color:var(--tabt);border-color:var(--tabt)" data-act="snak-anmeld" data-v="' + esc(b.id) + '">⚑ Rapportér</button>';
+}
+function snakAnmeldBoks(b) {
+  const vent = S.snakAnmelder ? ' disabled' : '', st = 'flex:none;min-height:40px;padding:0 12px;font-size:12px';
+  return '<div data-snak-spoerg="1" style="margin-top:6px;max-width:82%;padding:10px 12px;border-radius:12px;background:var(--flade);border:1px solid var(--kant)">' +
+    '<p class="lille" style="margin:0 0 9px;line-height:1.5">Rapportér beskeden? Den skjules for hele rummet med det samme og gennemses af platformen.</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="knap" style="' + st + ';background:var(--tabt)" data-act="snak-anmeld-ja" data-v="' + esc(b.id) + '"' + vent + '>' + (S.snakAnmelder ? 'Sender…' : 'Rapportér') + '</button>' +
+      '<button class="knap valg" style="' + st + '" data-act="snak-anmeld-nej"' + vent + '>' + (SPROG === "en" ? "Cancel" : "Fortryd") + '</button>' +   /* ordbogens «Fortryd» er «Undo»; her er det spillersidens «Cancel» */
+    '</div></div>';
+}
+/* spørgsmålet skal kunne ses: står det bag skrivefeltet, rulles præcis forskellen (som snakRul) */
+function snakAnmeldRul() {
+  setTimeout(function () {
+    const s = document.querySelector('[data-snak-spoerg]'), f = document.querySelector('[data-felt="snakUdkast"]');
+    if (!s || !f) return;
+    const d = s.getBoundingClientRect().bottom - (f.getBoundingClientRect().top - 12);
+    if (d > 0) window.scrollBy(0, Math.ceil(d));
+  }, 0);
 }
 function snakKlokke(t) {
   try { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0"); } catch (_e) { return ""; }
@@ -6278,10 +6333,11 @@ function traenerRummet() {
           (min ? '16px 16px 4px 16px;background:var(--grus);color:#fff' : '16px 16px 16px 4px;background:var(--flade);border:1px solid var(--kant)') +
           (valgt ? ';box-shadow:0 0 0 2px var(--guld)' : '') + '" data-raa="1">' + esc(b.tekst || "") + '</div>' +
         '<div style="font-size:10.5px;color:var(--daempet);margin:2px 8px 0">' + esc(snakKlokke(b.t) + (erFast ? " · 📌" : "")) + '</div>';
-      if (valgt) {
+      if (valgt && !min && S.snakAnmeld === b.id) h += snakAnmeldBoks(b);   /* ⭐ v7.0.1 · spørgsmålet står i stedet for knapperne */
+      else if (valgt) {
         h += '<div style="display:flex;gap:6px;margin-top:5px">' +
           '<button class="knap valg" style="flex:none;min-height:34px;padding:0 12px;font-size:12px" data-act="snak-fastgoer" data-v="' + esc(b.id) + '">📌 Fastgør</button>' +
-          (min ? '<button class="knap valg" style="flex:none;min-height:34px;padding:0 12px;font-size:12px" data-act="snak-slet" data-v="' + esc(b.id) + '">Slet</button>' : '') +
+          (min ? '<button class="knap valg" style="flex:none;min-height:34px;padding:0 12px;font-size:12px" data-act="snak-slet" data-v="' + esc(b.id) + '">Slet</button>' : snakAnmeldKnap(b)) +
         '</div>';
       }
       h += '</div>';
@@ -9251,7 +9307,10 @@ document.addEventListener("click", function(e){
   else if (act==="wk-gem"){ wkGem(); }
   else if (act==="wk-traek"){ wkTraek(v); }
   else if (act==="snak-slet"){ if (v) snakSlet(v); }
-  else if (act==="snak-valg"){ S.snakValgt = (S.snakValgt === v) ? null : (v || null); render(); }   /* v6.15.0 · ét tryk folder handlingerne ud */
+  else if (act==="snak-valg"){ S.snakValgt = (S.snakValgt === v) ? null : (v || null); S.snakAnmeld = null; if (S.snakBesked && !S.snakBesked.fejl) S.snakBesked = null; render(); }   /* v6.15.0 · ét tryk folder handlingerne ud · v7.0.1: et andet tryk lukker spørgsmålet og kvitteringen */
+  else if (act==="snak-anmeld"){ if (v && S.snakValgt === v && !S.snakAnmelder) { S.snakAnmeld = v; S.snakBesked = null; render(); snakAnmeldRul(); } }   /* ⭐ v7.0.1 · ⚑ Rapportér */
+  else if (act==="snak-anmeld-ja"){ if (v) snakAnmeldJa(v); }
+  else if (act==="snak-anmeld-nej"){ if (!S.snakAnmelder) { S.snakAnmeld = null; render(); } }
   else if (act==="snak-fastgoer"){ if (v) snakFastgoer(v); }
   else if (act==="snak-loesn"){ snakLoesn(); }
   else if (act==="fam-liste"){

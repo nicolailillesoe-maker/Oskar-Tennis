@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.0.1
+Passer til: StreakTennis v7.0.2
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -40,7 +40,7 @@ Alle herinde er nogen, man kender. Åbn **KAMP**, skriv dit fornavn og gerne en 
 Så inviterer klubben dig på dit brugernavn — se kapitel 10.
 
 ### Er du træner i en klub?
-Trænere bruger StreakCoach. På nettet står knappen **Er du træner? Åbn StreakCoach** nederst på forsiden: tryk på den, og trænersiden åbner.
+Trænere bruger StreakCoach. Knappen **Er du træner? Åbn StreakCoach** står nederst på forsiden: tryk på den, og trænersiden åbner.
 
 ---
 
@@ -154,6 +154,9 @@ Er du i en klub, står **Send til klubbens trænere** på kampkortet. De kan læ
 ### Sådan skriver du en note efter kampen
 I et døgn efter, at du har trykket **Afslut & gem kampen**, står **Note** på kampkortet. Tryk, skriv, og tryk **Gem**. Noten står under **Dine noter fra kampen**, efter kampens sidste point. Efter et døgn står knappen der ikke mere; noterne kan stadig læses og slettes.
 
+### Billeder på en kamp
+Tryk **Tilføj** nederst på kampkortet, og tag et billede eller vælg et fra dine fotos — op til seks på en kamp. Kun du ser dem. De følger med, når du retter opsætningen eller slår kampe sammen, og sletter du kampen, slettes billederne med.
+
 ### Mere på kampkortet
 Tryk **Mere**:
 - **Ret opsætningen** — var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**.
@@ -209,7 +212,7 @@ Så står klubbens program for dig under **DIN TRÆNING** i UGEN, og et pas, du 
 Tryk **Jeg er skadet** i TRÆN. Styrke tæller i din streak, præcis som tennis, så streaken løber videre, mens du bliver rask.
 
 ### Sådan lægger du din sæson
-Åbn **SÆSONEN** (også som flise på HJEM). Tryk **Tilføj**, vælg Turnering, Holdkamp, Fri uge eller Ferie, og tryk **Gem**. Fristerne står øverst. Til en turnering svarer du **Den tager jeg** eller **Ikke denne gang**. Står der flere turneringer i samme uge, trykker du **1**, **2** eller **3** på hver — din første, anden og tredje prioritet, som ved tilmeldingen hos DTF. Tilmeldingen sker hos DTF: tryk **Tilmeld hos DTF**, og tryk **Jeg er tilmeldt**, når du står på deltagerlisten. Din træner kan foreslå turneringer; de står under **TRÆNEREN ANBEFALER**, og du bestemmer selv.
+Åbn **SÆSONEN** (også som flise på HJEM). Tryk **Tilføj**, vælg Turnering, Holdkamp, Fri uge eller Ferie, og tryk **Gem**. Fristerne står øverst. Til en turnering svarer du **Den tager jeg** eller **Ikke denne gang**. Står der flere turneringer i samme uge, trykker du **1**, **2** eller **3** på hver — din første, anden og tredje prioritet, som ved tilmeldingen hos DTF. Tilmeldingen sker hos DTF: tryk **Tilmeld hos DTF**, og tryk **Jeg er tilmeldt**, når du står på deltagerlisten. Så lægges ugens andre turneringer væk; tryk på linjen nederst på kortet for at se dem. Din træner kan foreslå turneringer; de står under **TRÆNEREN ANBEFALER**, og du bestemmer selv.
 
 ---
 
@@ -296,7 +299,7 @@ Priserne er dem, appen viser i denne version:
 Betaler din klub for sine spillere, har du Fuld adgang gennem klubben — og fri streaming kan lægges oven på for 49 kr/md. Har din klub pladser med Fuld adgang, får de første, der siger ja, en plads til og med en fast dato. Datoen står under Din konto.
 
 ### Sådan skifter du plan
-Tryk **Skift plan** (eller **Få fuld adgang**) under PLAN og vælg. På nettet betales med MobilePay; i appen fra App Store købes gennem App Store, hvor **Administrér abonnement** og **Gendan køb** også står.
+Tryk **Skift plan** (eller **Få fuld adgang**) under PLAN og vælg. I appen fra App Store købes gennem App Store, hvor **Administrér abonnement** og **Gendan køb** også står; på nettet betales med MobilePay.
 
 ### Sådan fortryder du et køb
 Inden for 14 dage fra købet kan du fortryde og få hele beløbet tilbage: tryk **Fortryd aftale**.
@@ -324,7 +327,7 @@ Under **Indstillinger** → **DIN PROFIL** står dine navne, din avatar og et pa
 Nederst under **DIN PROFIL** vælger du hånden med fliserne **Højre hånd** og **Venstre hånd**. Appen husker valget, også når den er lukket helt. Hånden følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen.
 
 ### Notifikationer
-Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. På iPhone på nettet kommer de, når appen ligger på hjemmeskærmen (del-knappen → «Føj til hjemmeskærm»).
+Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. I appen fra App Store er du klar, når du har sagt ja. Bruger du StreakTennis i Safari på iPhone, lægger du først appen på hjemmeskærmen (del-knappen → «Føj til hjemmeskærm»).
 
 ### Håndbogen
 Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
@@ -336,7 +339,7 @@ Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før HJÆLP. Tryk p
 Under **Indstillinger** → **HJÆLP** står tre fliser: **GUIDE** — sådan virker appen —, **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
 
 ### Skift til StreakCoach
-På nettet står flisen **ER DU TRÆNER?** sidst under **Indstillinger**. Tryk på den for at skifte til StreakCoach, trænernes side.
+Flisen **ER DU TRÆNER?** står sidst under **Indstillinger**. Tryk på den for at skifte til StreakCoach, trænernes side.
 
 ---
 
@@ -363,7 +366,7 @@ Med FH / BH til kan du slå **Stopbold** til på forhånd/baghånd-trinet. En st
 Pro bruger den hånd, du har valgt på DIN PROFIL eller i STIL (kapitel 12). Har du valgt Pro, og er hånden ikke valgt, spørger appen ved kampstart.
 
 ### Eksport fra kampkortet
-På kampkortet i STATS står **Eksport**: **CSV · point for point** gemmer en fil med hvert point, og **Rapport** åbner en side, du kan sende videre med **Udskriv / gem som PDF**. Filen laves på telefonen, og dine noter kommer ikke med.
+På kampkortet i STATS står **Eksport**: **CSV · point for point** gemmer en fil med hvert point, og **Rapport** åbner kampens rapport. På nettet kan du sende den videre med **Udskriv / gem som PDF**. Filen laves på telefonen, og dine noter kommer ikke med.
 
 ### Analysen bruger stederne
 Henter du en analyse på en kamp med tryk på banen, får analysen også tallene fra banen: hvor du stod, da pointet sluttede, hvor dine vinderslag landede, om dine vinderslag og fejl gik kryds eller longline, duellens længde, stopbolde, og hvor 1. serven røg hen. Det er kun tal — stederne selv og dine noter kommer ikke med.

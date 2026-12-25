@@ -1,6 +1,10 @@
 # StreakTennis · iOS-skallen bygges og sendes til TestFlight fra en Mac i skyen.
 # Kører KUN, når man trykker «Run workflow» under Actions (aldrig af sig selv ved upload).
 #
+# v13 (25/12-2026) — KAMERAET OG FOTOS: to tilladelses-tekster mere i Info.plist. Uden dem lukker iOS appen, når man vælger «Tag billede» eller «Arkivér billede».
+#
+# v12 (21/12-2026) — ALT SAMLET I ÉN VERSION: traenersiden er ja som standard · ét plugin (tale ind) · to tilladelses-tekster i Info.plist, målt.
+#
 # v11 (15/12-2026) — TRÆNERSIDEN I APPEN (station ③). Ejerens ord: «Men lad os få StreakCoach ind i StreakTennis. Og få det hele på iOS.»
 #   Nyt valg ved «Run workflow»: traenersiden (ja/nej, standard nej). Én kilde: trainer-platform.html bliver i roden af repoet.
 #   Ved ja kopieres den ind i StreakTennis/ FØR cap sync, og linjen «const SKAL_HAR_TRAENERSIDEN = false;» skiftes til true i den kopi,
@@ -91,7 +95,7 @@ on:
         required: false
         type: choice
         options: [nej, ja]
-        default: "nej"
+        default: "ja"
 jobs:
   byg:
     runs-on: macos-26   # v4.2: Apple kræver iOS 26 SDK (Xcode 26) — macos-14 har 15.4 (byg #5: «SDK version issue»)
@@ -165,7 +169,7 @@ jobs:
         env:
           TRAENERSIDEN: ${{ github.event.inputs.traenersiden }}
         run: |
-          VALG="${TRAENERSIDEN:-nej}"
+          VALG="${TRAENERSIDEN:-ja}"
           case "$VALG" in ja|nej) ;; *) echo "⛔ valget traenersiden er «${VALG}» — kun ja eller nej"; exit 1;; esac
           echo "TRAENERSIDEN=$VALG" >> $GITHUB_ENV
           # Arbejdskopien (StreakTennis/trainer-platform.html og den skiftede linje) lever kun på maskinen — workflowet har intet git-trin.
@@ -212,6 +216,7 @@ jobs:
           npm install --no-audit --no-fund "@capacitor/local-notifications@^6"   # v6.3 · påmindelserne fra Min uge — altid, skrevet i package.json
           npm install --no-audit --no-fund "@capacitor/app@^6"   # v7 · appUrlOpen (universal link ind i en app, der kører) — altid
           npm install --no-audit --no-fund "capacitor-plugin-cdv-purchase@13.18.0"   # v8 · Apples køb (StoreKit 2) — altid, fast version
+          npm install --no-audit --no-fund "@capacitor-community/speech-recognition@6.0.1"   # v12 · tale ind (Apples talegenkendelse) — altid, fast version
           npx cap add ios
           npx cap sync ios
           if [ "$PUSH" = "ja" ]; then
@@ -224,6 +229,9 @@ jobs:
           grep -q "CapacitorPluginCdvPurchase" ios/App/Podfile || { echo "⛔ købs-pluginet (CapacitorPluginCdvPurchase) kom ikke med i Podfile"; exit 1; }   # v8
           grep -q '"PurchasePlugin"' ios/App/App/capacitor.config.json || { echo "⛔ PurchasePlugin står ikke i appens packageClassList"; exit 1; }   # v8
           echo "⭐ Apples køb: CapacitorPluginCdvPurchase i Podfile · PurchasePlugin i packageClassList"   # v8
+          grep -q "CapacitorCommunitySpeechRecognition" ios/App/Podfile || { echo "⛔ tale-pluginet (CapacitorCommunitySpeechRecognition) kom ikke med i Podfile"; exit 1; }   # v12
+          grep -q '"SpeechRecognition"' ios/App/App/capacitor.config.json || { echo "⛔ SpeechRecognition står ikke i appens packageClassList"; exit 1; }   # v12
+          echo "⭐ Tale ind: CapacitorCommunitySpeechRecognition i Podfile · SpeechRecognition i packageClassList"   # v12
       - name: Toppen · skallen og appen siger det samme (v10 · contentInset never + viewport-fit=cover)
         run: |
           python3 - <<'PY'
@@ -358,6 +366,29 @@ jobs:
           echo "Plisten: version $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" App/Info.plist) · byg $BYGNR · kryptering-undtaget $KRYPT"
           test "$KRYPT" = "false" || { echo "⛔ ITSAppUsesNonExemptEncryption står ikke i plisten"; exit 1; }
           test "$BYGNR" = "$BYG" || { echo "⛔ byggenummeret i plisten er $BYGNR"; exit 1; }
+      - name: Tilladelserne · de fire tekster i Info.plist (v13 · skrevet og læst tilbage)
+        run: |
+          # Mangler en af dem, lukker iOS appen, når den beder om lov. plistlib, ikke PlistBuddy: værdierne har mellemrum (som i v6).
+          python3 - <<'PY'
+          import plistlib, sys
+          p = "ios/App/App/Info.plist"
+          tekster = {
+              "NSMicrophoneUsageDescription": "StreakTennis bruger mikrofonen, når du taler et spørgsmål ind. · StreakTennis uses the microphone when you speak a question.",
+              "NSSpeechRecognitionUsageDescription": "StreakTennis laver din tale om til tekst, når du taler et spørgsmål ind. · StreakTennis turns your speech into text when you speak a question.",
+              "NSCameraUsageDescription": "StreakTennis bruger kameraet, når du tager et billede til en samtale eller til klubben. · StreakTennis uses the camera when you take a picture for a conversation or for your club.",
+              "NSPhotoLibraryAddUsageDescription": "StreakTennis gemmer et billede i dine fotos, når du vælger det. · StreakTennis saves a picture to your photos when you choose to.",
+          }
+          foer = plistlib.load(open(p, "rb"))
+          with open(p, "wb") as f:
+              plistlib.dump({**foer, **tekster}, f, sort_keys=False)
+          efter = plistlib.load(open(p, "rb"))
+          if {k: v for k, v in efter.items() if k not in tekster} != {k: v for k, v in foer.items() if k not in tekster}:
+              sys.exit("⛔ andre nøgler i Info.plist blev ændret, da de fire tekster blev skrevet")
+          for k, v in tekster.items():
+              if efter.get(k) != v:
+                  sys.exit("⛔ %s står ikke i plisten med den ventede tekst (står: %r)" % (k, efter.get(k)))
+              print("⭐ Plisten: %s = «%s»" % (k, efter[k]))
+          PY
       - name: API-nøglen lægges, hvor xcodebuild leder
         run: |
           mkdir -p ~/private_keys

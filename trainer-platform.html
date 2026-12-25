@@ -90,6 +90,7 @@ textarea{width:100%;background:var(--dyb);border:1px solid var(--kant);border-ra
 .rejse{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:0 22px 70px}
 .rejse[data-skaerm="venter"],.rejse[data-skaerm^="ny-klub"]{min-height:calc(100vh - 126px - env(safe-area-inset-bottom));min-height:calc(100dvh - 126px - env(safe-area-inset-bottom));padding-bottom:0}   /* ⭐ v7.0.0 · 126 = #app's luft, foden og 32 px under den */
 .rejse[data-skaerm="venter"]~.fod,.rejse[data-skaerm^="ny-klub"]~.fod{margin-bottom:-80px}   /* ⭐ v7.0.0 · body holder 112 px fri til bundbaren — den findes ikke her */
+.rejse[data-skaerm="venter"] p.und{margin-bottom:14px}.rejse[data-skaerm="venter"] .dev-grid{gap:8px}.rejse[data-skaerm="venter"]~.fod{margin-top:12px;margin-bottom:-112px}   /* ⭐ v7.0.2 · to fliser på én side uden rulning, også i appen (uret og hjemmestregen) */
 .rejse[data-skaerm^="ny-klub"] .felt.nej{border-color:var(--kant);background:none}.rejse[data-skaerm^="ny-klub"] .fbmrk.nej{color:var(--tekst2)}.rejse[data-skaerm^="ny-klub"] .knap:disabled{filter:grayscale(.75) brightness(.5);cursor:default}   /* ⭐ v7.0.0 · aldrig rødt her · filter, for dørens animation holder opacity på 1 */
 .indst-grid{gap:8px}.indst-grid~.fod{margin-top:16px;margin-bottom:calc(-53px - env(safe-area-inset-bottom))}   /* ⭐ v7.0.0 · Indstillinger på én side, fri af bundbaren: luften mellem fliserne og under foden */
 .rejse-trin{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--grus);margin-bottom:10px}
@@ -162,6 +163,7 @@ textarea{width:100%;background:var(--dyb);border:1px solid var(--kant);border-ra
 .rejse > *:nth-child(3){animation-delay:.1s}
 .rejse > *:nth-child(4){animation-delay:.15s}
 @media (prefers-reduced-motion:reduce){.fest .stort,.rejse > *{animation:none}}
+.sc-stille .rejse *{animation-delay:-9s!important}.sc-stille .sc-flamme{animation:none!important}   /* ⭐ v7.0.2 · den samme skærm tegnet igen: alt står, hvor animationen slutter */
 .flise-omr{display:flex;align-items:center;gap:6px;margin:14px 0 2px;font-size:11px;
   font-weight:800;letter-spacing:1.2px;color:var(--daempet);text-transform:uppercase}
 /* Ugefokus-fliserne: lavere end hovedfliserne, fire på række i 2x2.
@@ -1014,8 +1016,13 @@ function lukNed(){
   //   blive budt velkommen med konfetti ind i en klub, han ikke er i.
   S.doerFest = null;
   S.adgangLukket = true; S.lukBesked = null;
+  var k = S.konto || lager.hent("konto", null); if (k && k.brugernavn) lager.gem("lukket", k.brugernavn);   /* ⭐ v7.0.2 · mærket: skærmen står også, når siden åbnes igen */
   try { render(); } catch(_e){}
 }
+
+/* ⭐⭐ v7.0.2 · LUKNINGEN HUSKES. Den stod kun i hukommelsen: blev siden åbnet igen, kom en tom trænerside frem. Mærket gælder kun den konto, det er sat for,
+   og kun så længe kontoen har en klub, men telefonen ingen klubnøgle — et ja til en klub, et nyt login eller en anden konto er aldrig lukket af det. */
+function lukketHuskes(){ var k = lager.hent("konto", null); return !!(k && k.brugernavn && k.klub && !lager.hent("klubkode", "") && lager.hent("lukket", "") === k.brugernavn); }
 
 // ⭐ 401 ER IKKE ALTID EN SPÆRRING — SÅ VI GÆTTER IKKE PÅ DEN.
 //   `spiller-sync` og `klub-noegler` svarer 401 af flere grunde, og
@@ -1302,7 +1309,7 @@ let S = {
   doer: lager.hent("doer", null),
   konto: lager.hent("konto", null),
   spejl: { liste: null, henter: false, fejl: null, besked: null, aaben: null, aabner: null },   /* v6.14.0 */
-  adgangLukket: false, lukNyNoegle: "", lukKode: "", lukSender: false, lukBesked: null,
+  adgangLukket: lukketHuskes(), lukNyNoegle: "", lukKode: "", lukSender: false, lukBesked: null,   /* ⭐ v7.0.2 */
   lukVisKode: false,
   // ⭐ v4.4.0 · KLUBSKIFTET. `skiftFund` er serverens svar på den nye
   //   nøgle — der vises aldrig en klub, vi ikke har fået at vide.
@@ -1508,7 +1515,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.0.1 \u00b7 24. december 2026";
+const VERSION = "v7.0.2 \u00b7 25. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -1593,6 +1600,7 @@ var EN = {
 "de to er ikke ens": "the two don't match",
 "de er ens": "they match",
 "skriv dit fulde navn": "write your full name",
+"skriv dit navn her — brugernavnet står i næste felt": "enter your name here — the username goes in the next field",   /* ⭐ v7.0.2 */
 "kun store bogstaver, tallene 2-9 og bindestreg": "capital letters, digits 2-9 and hyphens only",
 "12 tegn i alt — der er {n}": "12 characters in total — there are {n}",
 "ser ikke ud som en mail": "doesn't look like an e-mail",
@@ -3085,6 +3093,7 @@ var EN_FORREST = {
   "✓ ser rigtigt ud": "✓ looks right",
   "✕ de to er ikke ens": "✕ the two don't match",
   "✕ skriv dit fulde navn": "✕ write your full name",
+  "✕ skriv dit navn her — brugernavnet står i næste felt": "✕ enter your name here — the username goes in the next field",   /* ⭐ v7.0.2 */
   "✕ ser ikke ud som en mail": "✕ doesn't look like an email",
   "✕ små bogstaver, tal, - og _ · start med et bogstav": "✕ lowercase letters, numbers, - and _ · start with a letter",
   "✕ mindst 8 tegn ({n} nu)": "✕ at least 8 characters ({n} now)",
@@ -3199,6 +3208,17 @@ function sprogVaelger(kompakt){
 }
 
 
+/* ⭐⭐ v7.0.2 · DE INDLEDENDE SKÆRME SPILLER DERES ANIMATION ÉN GANG (ejeren 25/12: «blinker meget» · «der er flere steder»). Hvert svar, der landede, tegnede den
+   samme skærm forfra, og så gled linjerne ind og boldene faldt igen. Er skærmen den samme, og er intet ændret, røres den ikke; er noget ændret, tegnes den
+   uden animation (klassen sc-stille). En ny skærm animerer som før. Et felt, der viser noget andet end S, tegnes altid. Indersiden (sted = "") er urørt. */
+var _scSidst = { n: "", h: "" };
+function scTegn(sted, html){
+  var a = el("app"), f = S.doerFest, n = !sted ? "" : sted + "|" + (S.slet ? "slet" + S.slet.trin : sted === "venter" && S.nyKlub ? "ny" + S.nyKlub.trin
+    : sted === "port" ? !!S.boksPortVis : sted !== "doer" ? "" : f ? "fest" + f.h + f.u : S.doerTrin || 0), samme = !!n && n === _scSidst.n, h = SPROG + html;
+  if (samme && h === _scSidst.h && Array.from(a.querySelectorAll("[data-felt]")).every(function(e){ return e.value === String(S[e.dataset.felt] || ""); })) return;
+  _scSidst = { n: n, h: n ? h : "" }; a.classList.toggle("sc-stille", samme);
+  a.innerHTML = html; oversaetAlt();   // v5.0.0 · sproglaget kører efter HVER tegning
+}
 /* ⭐⭐ v6.22.3 · FOKUS OVERLEVER EN GENTEGNING. Målt af Code: et svar, der lander (30-sekunders-hentningen, Spørg guiden),
      tegnede #app om, fokus endte på BODY, og resten af ordet gik tabt («10&11» → «10&»). Feltet findes igen på data-felt. */
 function feltIFokus(){ var a = document.activeElement; return !!(a && a.dataset && a.dataset.felt); }
@@ -3234,10 +3254,9 @@ function _renderIndre(){
   //   ikke gælder mere, er der ingen skærm bagved, der må tegnes — hverken
   //   en trup eller en fest. Kun én besked og én vej videre.
   if (S.adgangLukket) {
-    el("app").innerHTML = renderLukket() +
+    scTegn("lukket", renderLukket() +   /* ⭐ v7.0.2 */
       '<p style="text-align:center;font-size:11px;color:var(--daempet);opacity:.65;margin:18px 0 10px">' +
-      'StreakCoach · ' + versionTekst() + '</p>';
-    oversaetAlt();   // v5.0.0
+      'StreakCoach · ' + versionTekst() + '</p>');
     return;
   }
   /* ⭐⭐⭐ v6.9.0 · BACKUPPEN ER ALTID TÆNDT (Nicolai 25/9: «Skyen skal altid være tændt. Det er ikke et spørgsmål.
@@ -3245,16 +3264,13 @@ function _renderIndre(){
      forbi her — ellers ligger truppen kun på telefonen, og ingen opdager det (målt 25/9: Carstens konto har aldrig haft en boks). */
   /* ⭐⭐⭐ v6.16.0 · NØGLEFRI: en konto uden klub venter på en invitation. Ingen faner — der er ingen klub at vise endnu. */
   if (!paaRejse && erVenter()) {
-    el("app").innerHTML = renderVenter() + '<p class="fod">StreakCoach · SportsAInalytics · ' + versionTekst() + '</p>';
-    oversaetAlt(); return;
+    scTegn("venter", renderVenter() + '<p class="fod">StreakCoach · SportsAInalytics · ' + versionTekst() + '</p>'); return;   /* ⭐ v7.0.2 */
   }
   if (!paaRejse && boksPortLukket()) {
-    el("app").innerHTML = renderBoksPort() + '<p class="fod">StreakCoach \u00b7 SportsAInalytics \u00b7 ' + versionTekst() + '</p>';
-    oversaetAlt(); return;
+    scTegn("port", renderBoksPort() + '<p class="fod">StreakCoach \u00b7 SportsAInalytics \u00b7 ' + versionTekst() + '</p>'); return;   /* ⭐ v7.0.2 */
   }
-  el("app").innerHTML = (paaRejse ? renderRejse() : renderTraener()) +
-    '<p class="fod">StreakCoach \u00b7 SportsAInalytics \u00b7 ' + versionTekst() + '</p>';   /* v6.1.0 · foden som StreakTennis' */
-  oversaetAlt();   // v5.0.0 · sproglaget kører efter HVER tegning
+  scTegn(paaRejse ? "doer" : "", (paaRejse ? renderRejse() : renderTraener()) +   /* ⭐ v7.0.2 */
+    '<p class="fod">StreakCoach \u00b7 SportsAInalytics \u00b7 ' + versionTekst() + '</p>');   /* v6.1.0 · foden som StreakTennis' */
   try { spejlFangSnart(); spejlRammeFyld(); } catch (_e) {}   /* ⭐ v6.30.0 · spejlets skærme */
 }
 
@@ -3312,6 +3328,7 @@ function scDom(felt, v){
   }
   if (felt === "doerNavn") {
     if (v.length < 2) return { ja: false, t: "skriv dit fulde navn" };
+    if (v.toLowerCase() === String(S.doerBrugernavn || "").trim().toLowerCase()) return { ja: false, t: "skriv dit navn her — brugernavnet står i næste felt" };   /* ⭐ v7.0.2 · telefonens adgangskoder satte brugernavnet her — så kender programmet ikke træneren */
     return { ja: true, t: "" };
   }
   if (felt === "nyKlubNavn") {   /* ⭐ v7.0.0 · et spejl af basens regel (klub_navn_form); basen er dommeren */
@@ -3338,6 +3355,7 @@ function scFelt(felt, ph, opts){
   //   scMaerk() kan opdatere den i STEDET for at bygge skærmen om.
   return '<input class="' + kl + '" data-felt="' + felt + '" value="' + esc(v) + '" placeholder="' + ph + '"' +
     (opts.type ? ' type="' + opts.type + '"' : '') +
+    (opts.ac ? ' autocomplete="' + opts.ac + '"' : '') +   /* ⭐ v7.0.2 · så telefonens adgangskoder ved, hvad feltet er */
     (opts.maks ? ' maxlength="' + opts.maks + '"' : '') +
     (opts.stort ? ' autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" style="letter-spacing:1.5px;font-weight:700"'
       : opts.lille ? ' autocapitalize="off" autocorrect="off" spellcheck="false"'
@@ -3526,6 +3544,7 @@ function renderLukket(){
       '</div>' + invitKort();
   }
 
+  h += kontoGitter(kontoBred(prgFlise("til-spiller", "", "🎾", "Skift til spiller", "åbn StreakTennis", "dev-kant-staal")), "top", true);   /* ⭐ v7.0.2 · samme vej som på «Venter på din klub», også uden konto */
   h += '<button class="knap valg sc-op" style="animation-delay:.22s;margin-top:12px;background:none;border-color:var(--kant);color:var(--daempet)" data-act="luk-log-ud">Log ud på denne telefon</button>';
   if (k && k.brugernavn) h += '<button class="knap valg sc-op" style="animation-delay:.24s;margin-top:6px;background:none;border-color:transparent;color:var(--daempet);font-size:12.5px;min-height:40px" data-act="slet-aabn" data-v="rejse">Slet min konto</button>';   /* ⭐ v6.40.0 · A4: kun med en konto */
   h += '<p class="lille sc-op" style="animation-delay:.26s;margin:14px 2px 0;color:var(--daempet);line-height:1.55">Er det en fejl, så spørg din cheftræner — din cheftræner kan invitere dig igen på dit brugernavn. Er der ingen cheftræner tilbage i klubben, så skriv til <a href="mailto:nicolai@sportsainalytics.com">nicolai@sportsainalytics.com</a>.</p>';
@@ -3573,7 +3592,7 @@ function renderRejse(){
     h += '<div class="kort sc-op" style="animation-delay:.14s;margin-top:16px;text-align:left">' +
       '<b style="display:block;margin-bottom:4px">🔑 Log ind</b>' +
       '<p class="lille" style="margin:0 0 9px">Dit brugernavn — eller mailen på kontoen.</p>' +
-      scFelt("doerLogNavn", "brugernavn eller mail", { lille: true, maks: 80 }) +
+      scFelt("doerLogNavn", "brugernavn eller mail", { lille: true, maks: 80, ac: "username" }) +
       '<div class="raekke" style="gap:6px;margin-top:7px">' +
         '<input class="felt" style="flex:1;min-width:0" type="' + (S.doerVisKode ? "text" : "password") + '" data-felt="doerLogKode" value="' + esc(S.doerLogKode || "") + '" placeholder="kodeord" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="current-password">' +
         '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px" data-act="doer-vis-kode">' + (S.doerVisKode ? "🙈" : "👁") + '</button></div>' +
@@ -3621,13 +3640,13 @@ function renderRejse(){
   h += '<div class="rejse-trin sc-op">SKRIDT 2 AF 2</div>' +
     '<h1 class="sc-op" style="animation-delay:.04s">Din konto</h1>' +
     '<p class="und sc-op" style="animation-delay:.08s">Så kan du logge ind på enhver telefon. Bagefter kommer du ind i din klub.</p>' +
-    '<div class="sc-op" style="animation-delay:.12s">' + scFelt("doerNavn", "dit navn", { maks: 60 }) + '</div>' +
-    '<div class="sc-op" style="animation-delay:.16s;margin-top:9px">' + scFelt("doerBrugernavn", "brugernavn", { lille: true, maks: 20 }) + '</div>' +
+    '<div class="sc-op" style="animation-delay:.12s">' + scFelt("doerNavn", "dit navn", { maks: 60, ac: "name" }) + '</div>' +
+    '<div class="sc-op" style="animation-delay:.16s;margin-top:9px">' + scFelt("doerBrugernavn", "brugernavn", { lille: true, maks: 20, ac: "username" }) + '</div>' +
     // ⭐ v4.9.0 · 👁 — man skal kunne SE, hvad man skriver (login havde det; oprettelsen ikke)
-    '<div class="sc-op" style="animation-delay:.2s;margin-top:9px;display:flex;gap:6px;align-items:flex-start"><div style="flex:1;min-width:0">' + scFelt("doerKode", "kodeord (mindst 8 tegn)", { type: S.doerVisKode ? "text" : "password", lille: true, maks: 200 }) + '</div>' +
+    '<div class="sc-op" style="animation-delay:.2s;margin-top:9px;display:flex;gap:6px;align-items:flex-start"><div style="flex:1;min-width:0">' + scFelt("doerKode", "kodeord (mindst 8 tegn)", { type: S.doerVisKode ? "text" : "password", lille: true, maks: 200, ac: "new-password" }) + '</div>' +
       '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px;margin-top:0" data-act="doer-vis-kode" aria-label="vis kodeordet">' + (S.doerVisKode ? "🙈" : "👁") + '</button></div>' +
-    '<div class="sc-op" style="animation-delay:.24s;margin-top:9px">' + scFelt("doerKode2", "gentag kodeordet", { type: S.doerVisKode ? "text" : "password", lille: true, maks: 200 }) + '</div>' +
-    '<div class="sc-op" style="animation-delay:.28s;margin-top:9px">' + scFelt("doerMail", "din mail (frivilligt)", { lille: true, maks: 80 }) + '</div>' +
+    '<div class="sc-op" style="animation-delay:.24s;margin-top:9px">' + scFelt("doerKode2", "gentag kodeordet", { type: S.doerVisKode ? "text" : "password", lille: true, maks: 200, ac: "new-password" }) + '</div>' +
+    '<div class="sc-op" style="animation-delay:.28s;margin-top:9px">' + scFelt("doerMail", "din mail (frivilligt)", { lille: true, maks: 80, ac: "email" }) + '</div>' +
     '<p class="lille sc-op" style="animation-delay:.3s;margin:5px 2px 0;color:var(--daempet)">Mailen bruges kun, hvis du skal ind igen. Den vises aldrig for nogen.</p>' +
     '<button class="knap sc-op" style="animation-delay:.34s;background:var(--grus)"' + (S.doerHenter ? ' disabled' : '') +
       ' data-act="doer-opret">' + (S.doerHenter ? '⏳ …' : 'Opret min konto') + '</button>' +
@@ -3766,7 +3785,8 @@ function renderVenter(){
   h += '<button class="knap" style="margin-top:9px;width:100%;min-height:50px;background:var(--grus)"' + (S.tbudHenter ? ' disabled' : '') + ' data-act="venter-tjek">' +
     (S.tbudHenter ? '⏳ …' : 'Tjek igen') + '</button>' + tbudBeskedHer() + '</div>';
   h += invitKort();
-  h += kontoGitter(kontoBred(prgFlise("ny-klub", "", "🏛", "Er din klub ny?", "Opret den selv — du bliver cheftræner", "dev-kant-guld")), "top");   /* ⭐ v7.0.0 · den første træner i en ny klub */
+  h += kontoGitter(kontoBred(prgFlise("ny-klub", "", "🏛", "Er din klub ny?", "Opret den selv — du bliver cheftræner", "dev-kant-guld")) +   /* ⭐ v7.0.0 · den første træner i en ny klub */
+    kontoBred(prgFlise("til-spiller", "", "🎾", "Skift til spiller", "åbn StreakTennis", "dev-kant-staal")), "top", true);   /* ⭐ v7.0.2 · fliser som i ⚙ Indstillinger · vejen tilbage til StreakTennis: i appen åbner StreakCoach ellers her hver gang */
   h += '<button class="knap valg sc-op" style="animation-delay:.2s;margin-top:14px;background:none;border-color:var(--kant);color:var(--daempet)" data-act="luk-log-ud">Log ud på denne telefon</button>';
   h += '<button class="knap valg sc-op" style="animation-delay:.24s;margin-top:6px;background:none;border-color:transparent;color:var(--daempet);font-size:12.5px;min-height:40px" data-act="slet-aabn" data-v="rejse">Slet min konto</button>';   /* ⭐ v6.40.0 · A4: en konto uden klub når ikke Din konto */
   return h + '</div>';
@@ -3804,7 +3824,7 @@ function indIKlubben(r, k, kode, ekstra){
   clearTimeout(_boksUr);
   boksNoegleUdled(nk.brugernavn, kode).then(function(bn){ lager.gem("boksnoegle", bn); return boksHent(false); }).catch(function(){});
   S.tbudKode = ""; S.venterKode = ""; S.tbudListe = null; S.tbudBesked = null;
-  S.adgangLukket = false; S.lukKode = ""; S.lukBesked = null;
+  S.adgangLukket = false; S.lukKode = ""; S.lukBesked = null; try { localStorage.removeItem("tp-lukket"); } catch (_e) {}   /* ⭐ v7.0.2 · inde igen */
   S.skiftAaben = false; S.skiftKode = ""; S.skiftBesked = null;
   S.doerFest = { ikon: "🎉", h: "Velkommen i " + r.klub + "!",
     u: skiftede ? "Telefonen er ryddet for den forrige klub. Truppen starter tom."
@@ -9227,7 +9247,7 @@ document.addEventListener("click", function(e){
   else if (act==="luk-vis-kode"){ S.lukVisKode = !S.lukVisKode; render(); }
 
   else if (act==="luk-log-ud"){ notifAfmeldStille().then(function(){   /* ⭐ v6.24.2 · fund U */
-    ["konto","klubkode","traenernavn","klubnavn","minrolle","doer","boksnoegle","boks-sendt","analyse-oversat"].forEach(function(n){
+    ["konto","klubkode","traenernavn","klubnavn","minrolle","doer","boksnoegle","boks-sendt","analyse-oversat","lukket"].forEach(function(n){   /* ⭐ v7.0.2 · + lukket */
       try { localStorage.removeItem("tp-" + n); } catch(_e){} });
     try { window.location.reload(); } catch(_e){} }); }
 
@@ -9236,7 +9256,7 @@ document.addEventListener("click", function(e){
     if (!(v === "ja" && S.indstVisning === "konto-logud" && S.kontoVaern && S.kontoVaern.trin === "logud" && S.kontoVaern.t === "ja" && kontoAltGemt())) {   /* ⭐ v6.37.0 · flisen åbner trinnet; kun «Ja, log ud» i trinnet — og kun mens alt ER på kontoen — logger ud */
       S.indstVisning = "konto-logud"; kontoTrinAabn("logud"); return; }
     notifAfmeldStille().then(function(){   /* ⭐ v6.24.2 · fund U */
-    ["konto","klubkode","traenernavn","klubnavn","minrolle","doer","boksnoegle","boks-sendt","analyse-oversat"].forEach(function(n){
+    ["konto","klubkode","traenernavn","klubnavn","minrolle","doer","boksnoegle","boks-sendt","analyse-oversat","lukket"].forEach(function(n){   /* ⭐ v7.0.2 · + lukket */
       try { localStorage.removeItem("tp-" + n); } catch(_e){} });
     try { window.location.reload(); } catch(_e){} }); }
 

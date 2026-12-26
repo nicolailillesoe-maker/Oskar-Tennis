@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.0.3
+Passer til: StreakTennis v7.0.4
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -162,7 +162,7 @@ Tryk **Mere**:
 - **Ret opsætningen** — var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**. Den rettede kamp afløser den gamle på alle dine telefoner.
 - **Slå sammen med…** — to kampe, der i virkeligheden var én, bliver til én.
 - **Send til en spiller** — skriv brugernavnet fra spillerens profil, og tryk **Send kampen**. Kampen lander i spillerens app, næste gang den åbnes.
-- **Slet** — fjerner kampen på alle dine telefoner.
+- **Slet** — fjerner kampen på alle dine telefoner. Sletter teamet en kamp, er den kun væk på teamets telefon.
 
 ### Udviklingen
 Under **UDVIKLING** ser du kamp for kamp, om gratis fejl, vindere, 1. serv og breakbolde går den rigtige vej. Fra tre kampe med bolde kan du trykke **Skriv udviklingen** og få ét brev over dine seneste kampe. Brevet skriver sig selv efter hver femte kamp.

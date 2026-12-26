@@ -636,7 +636,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.0.2 · 25. december 2026";
+const VERSION = "v7.0.3 · 25. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -2547,6 +2547,258 @@ function bilNRens(v) {
   (Array.isArray(v) ? v : [v]).forEach(function (n) { if (typeof n === "string" && /^k[0-9]{0,40}-[0-9a-z]{1,7}$/.test(n) && ud.indexOf(n) < 0) ud.push(n); });
   return ud.length ? ud : null;
 }
+/* ⭐⭐⭐ 7.0.3 · EN KAMP ER ÉN KAMP, PÅ ALLE TELEFONER (SPEC-703). Kampens id er et aftryk af indholdet, så en rettelse giver et nyt id. Derfor bærer kampen
+   sine spor: aflost (id'erne, den har afløst) · rettet (hvornår — altid større end den, den afløser) · roert (sidst spilleren lagde noget på den) · nVaek og
+   aVaek (aftryk af noter og analyser, spilleren har slettet eller ryddet) · aFra (resultatet, en flyttet analyse beskriver). Felterne findes kun, når de er
+   nødvendige. De bor på telefonen og i kopierne; arkivet, synken, analysen, live og en anden spiller får dem aldrig.
+   Et felt, denne version ikke kender, beholdes — det var sådan, 7.0.1 tabte billedernes nøgler. */
+const KAMP_ID = /^[a-z0-9][a-z0-9-]{3,39}$/, AFLOST_LOFT = 40, SLETTET_LOFT = 500, SLETTET_DAGE = 730, KORT_KAMP = 12;
+const KAMP_FELTER = " modstander turnering dato oskarFirst serverValgt mtb saetTil noAd afsluttet facitVandt resultat analyse tre aSprog justeringer id navnLaas haand modHaand kampNoter plan svar point iGang kamp ";
+const KAMP_SPOR = " bilN aflost rettet roert nVaek aVaek aFra ";
+function kampSpor(g) {
+  const ud = {}, l = function (v, re, loft) { return (Array.isArray(v) ? v : []).filter(function (x, i, alle) { return typeof x === "string" && re.test(x) && alle.indexOf(x) === i; }).slice(-loft); };
+  const af = l(g.aflost, KAMP_ID, AFLOST_LOFT).filter(function (x) { return x !== g.id; }), nv = l(g.nVaek, /^[0-9a-z]{1,6}-[0-9a-z.]{3,12}$/, 80), av = l(g.aVaek, /^[0-9a-z.]{3,12}$/, 12);
+  if (af.length) ud.aflost = af; if (nv.length) ud.nVaek = nv; if (av.length) ud.aVaek = av;
+  ["rettet", "roert"].forEach(function (f) { if (Number.isFinite(g[f]) && g[f] > 0) ud[f] = Math.floor(g[f]); });
+  if (g.analyse && typeof g.aFra === "string" && g.aFra) ud.aFra = g.aFra.slice(0, 40);
+  let nr = 0;
+  Object.keys(g).forEach(function (f) {
+    if (nr >= 20 || KAMP_FELTER.indexOf(" " + f + " ") >= 0 || KAMP_SPOR.indexOf(" " + f + " ") >= 0 || !/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(f) || f in {}) return;
+    const t = JSON.stringify(g[f]); if (t === undefined || t.length > 4096) return;
+    ud[f] = JSON.parse(t); nr++;
+  });
+  return ud;
+}
+/* en kamp til eller fra en ANDEN spiller: kun kampen selv. Ellers kunne en fremmed kamp sige, at den afløser en af mine */
+function kampFremmed(k) { Object.keys(k || {}).forEach(function (f) { if (KAMP_FELTER.indexOf(" " + f + " ") < 0) delete k[f]; }); return k; }
+function kortAftryk(v) { const t = String(v === undefined || v === null ? "" : v); let h = 5381; for (let n = 0; n < t.length; n++) h = ((h * 33) ^ t.charCodeAt(n)) >>> 0; return h.toString(36) + "." + t.length.toString(36); }
+/* a og det i b, a ikke har — a's rækkefølge står, så to telefoner ikke bytter om på den i en uendelighed */
+function foren(a, b, loft) { const ud = (a || []).slice(); (b || []).forEach(function (x) { if (ud.indexOf(x) < 0 && ud.length < (loft || 80)) ud.push(x); }); return ud; }
+function navnAftryk(k) { return k.navnLaas ? "" : kortAftryk(_trim(k.modstander || "").toLowerCase()); }
+/* under 12 bolde er id'et ikke nok (to resultater uden bolde samme dag har samme id): så skal modstanderen være den samme og kendt */
+function sammeNavn(antal, a, b) { return antal >= KORT_KAMP || (!!a && a === b); }
+function boldRaekke(k) { return (k && Array.isArray(k.point) ? k.point : []).map(function (q) { return (q && q.r === "V" ? "v" : "t") + String((q && q["å"]) || "x"); }); }
+/* hvor x's bolde står i y: 0 = de samme, et tal = et sammenhængende stykke fra dén bold, -1 = de er der ikke */
+function boldSted(x, y) {
+  const a = boldRaekke(x), b = boldRaekke(y);
+  if (a.length === b.length) return a.join("|") === b.join("|") ? 0 : -1;
+  if (!a.length) return -1;
+  for (let o = 0; o <= b.length - a.length; o++) { let n = 0; while (n < a.length && a[n] === b[o + n]) n++; if (n === a.length) return o; }
+  return -1;
+}
+/* R1 · afløser y kampen x? Svaret er boldstedet, ellers -1 */
+function kampAfloeser(y, x) {
+  if (y === x || !y.id || !x.id || y.id === x.id || (y.aflost || []).indexOf(x.id) < 0 || (x.rettet || 0) >= (y.rettet || 0)) return -1;
+  return sammeNavn(x.point.length, navnAftryk(x), navnAftryk(y)) ? boldSted(x, y) : -1;
+}
+function noteAftryk(n) { return (n.i | 0).toString(36) + "-" + kortAftryk(n.t); }
+function kampNoterSaml(y, x, o) {
+  const vaek = foren(y.nVaek, (x.nVaek || []).map(function (h) { const d = h.split("-"); return (parseInt(d[0], 36) + o).toString(36) + "-" + d[1]; })), bliver = function (n) { return vaek.indexOf(noteAftryk(n)) < 0; };
+  const l = (y.kampNoter || []).filter(bliver);
+  (x.kampNoter || []).forEach(function (q) {
+    const i = (q.i | 0) + o, n = { i: i, s: o ? noteStilling(y, i) : q.s, t: q.t };
+    if (bliver(n) && !l.some(function (m) { return (m.i | 0) === i && m.t === n.t; })) l.push(n);
+  });
+  return { noter: l.sort(function (a, b) { return (a.i | 0) - (b.i | 0); }), vaek: vaek };
+}
+/* kan alt på x bo på y? Ellers bliver begge udgaver */
+function kampKanRumme(y, x, o) {
+  if (x.navnLaas && !y.navnLaas) return true;   /* arkivets navnløse udgave bærer intet, telefonen ikke har haft */
+  const av = foren(y.aVaek, x.aVaek), har = function (k) { return !!k.analyse && av.indexOf(kortAftryk(k.analyse)) < 0; };
+  return kampNoterSaml(y, x, o).noter.length <= NOTE_MAKS && !(har(x) && har(y) && x.analyse !== y.analyse);
+}
+/* det, y mangler og x har: planen, svarene, hånden, turneringen og felter fra en nyere version */
+function kampFyld(y, x) {
+  const pl = krPlanRens(x.plan), sv = krSvarRens(x.svar);
+  if (pl) { if (!krPlanRens(y.plan)) y.plan = pl; else y.plan.forEach(function (m) { const q = pl.filter(function (p) { return p.n === m.n; })[0]; if (q && q.tryk && !m.tryk) m.tryk = q.tryk; }); }
+  if (sv) y.svar = Object.assign({}, sv, krSvarRens(y.svar) || {});
+  ["haand", "modHaand", "turnering"].forEach(function (f) { if (!y[f] && x[f]) y[f] = x[f]; });
+  Object.keys(x).forEach(function (f) { if (!(f in y) && KAMP_FELTER.indexOf(" " + f + " ") < 0 && KAMP_SPOR.indexOf(" " + f + " ") < 0) y[f] = x[f]; });
+}
+/* R2 og R3 · alt fra x, som y mangler, lægges på y. samme = de har samme id (to telefoners udgave af den samme kamp); ellers afløser y kampen x */
+function kampSaml(y, x, o, samme) {
+  const navnloes = x.navnLaas && !y.navnLaas, noegler = foren(y.navnLaas && !y.bilN ? [] : bilNoegler(y, 0), x.navnLaas && !x.bilN ? [] : bilNoegler(x, 0)), _bil = !samme || !!x.bilN || !!y.bilN;
+  if (y.navnLaas && !x.navnLaas && x.modstander && x.modstander !== "Modstander") { y.modstander = x.modstander; y.navnLaas = false; if (x.analyse) y.analyse = x.analyse; if (x.tre) y.tre = x.tre; }
+  if (_bil) bilFoelg(y, noegler);
+  if (!samme || x.aflost) { const af = foren(y.aflost, (x.aflost || []).concat(samme ? [] : [x.id]), AFLOST_LOFT).filter(function (n) { return n !== y.id; }); if (af.length) y.aflost = af; }
+  if (navnloes) return;
+  const foer = (x.rettet || 0) < (y.rettet || 0);
+  if (samme && (x.rettet || 0) > (y.rettet || 0)) { ["mtb", "saetTil", "noAd", "oskarFirst", "facitVandt", "justeringer"].forEach(function (f) { y[f] = x[f]; }); y.rettet = x.rettet; }
+  const nt = kampNoterSaml(y, x, o), l = nt.noter.length <= NOTE_MAKS ? nt.noter : (y.kampNoter || []);
+  if (l.length) y.kampNoter = l; else delete y.kampNoter;
+  if (nt.vaek.length) y.nVaek = nt.vaek;
+  const av = foren(y.aVaek, x.aVaek, 12), vaek = function (t) { return av.indexOf(kortAftryk(t)) >= 0; };
+  if (av.length) y.aVaek = av;
+  if (y.analyse && vaek(y.analyse)) { y.analyse = ""; y.tre = null; delete y.aSprog; delete y.aFra; }
+  if (!y.analyse && x.analyse && !vaek(x.analyse)) {
+    y.analyse = x.analyse; y.tre = x.tre || null; if (x.aSprog) y.aSprog = x.aSprog;
+    if (x.aFra) y.aFra = x.aFra; else if (foer || !samme) y.aFra = String(x.resultat || "\u2013").slice(0, 40);
+  }
+  kampFyld(y, x);
+  if ((x.roert || 0) > (y.roert || 0)) y.roert = x.roert;
+}
+function kampRoert(k) { if (k) k.roert = Date.now(); }
+/* en analyse, der ryddes, slettes eller skrives om, må ikke komme igen fra en anden telefon */
+function kampAnalyseVaek(k) { if (k && k.analyse) k.aVaek = foren(k.aVaek, [kortAftryk(k.analyse)], 12); if (k) delete k.aFra; }
+/* efter en rettelse: kampen er nyere end den, den var, og den afløser det gamle id */
+function kampAfloest(k, ider, rettet) {
+  k.rettet = Math.max(Date.now(), (rettet || 0) + 1);
+  const l = (k.aflost || []).concat(ider || []).filter(function (n, i, alle) { return !!n && n !== k.id && alle.indexOf(n) === i; }).slice(-AFLOST_LOFT);
+  if (l.length) k.aflost = l; else delete k.aflost;
+}
+/* kampen, som den står nu: den selv, ellers den, der har afløst den — en analyse eller en note, der lander sent, rammer aldrig en anden kamp */
+function kampNu(k) {
+  const g = S.gemte || []; if (!k || g.indexOf(k) >= 0) return k || null;
+  return (k.id && (g.filter(function (x) { return x && x.id === k.id; })[0] || g.filter(function (x) { return x && (x.aflost || []).indexOf(k.id) >= 0 && boldSted(k, x) >= 0; })[0])) || null;
+}
+/* en anden kamp på telefonen med de samme bolde samme dag: en udgave af den samme kamp, rettet i en version, der ikke skrev det ned. «Simulering» er ikke en udgave */
+function kampTvilling(k) {
+  const n = k && Array.isArray(k.point) ? k.point.length : 0; if (!n) return null;
+  return (S.gemte || []).filter(function (g) { return g !== k && g.dato === k.dato && nvErKopi(g) === nvErKopi(k) && sammeNavn(n, navnAftryk(k), navnAftryk(g)) && boldSted(k, g) >= 0; })[0] || null;
+}
+/* ── R4 · LISTEN OVER KAMPE, SPILLEREN SELV HAR SLETTET ── { i: id · t: hvornår · r: udgavens rettet · m: aftryk af modstanderen · s: aftryk af boldene ·
+   b: billednøgler, der venter på at blive slettet · f: nøgler, der er afgjort · h: 1 = hentet igen · l: 1 = kun på denne telefon (teamets) } */
+const TEAM_SLETTER_OVERALT = false;   /* R8 · false: sletter teamet en kamp, er den væk på teamets telefon — spillerens egne telefoner og boksen beholder den */
+function slettetRens(v) {
+  const ud = [], graense = Date.now() - SLETTET_DAGE * 86400000, set = {};
+  (Array.isArray(v) ? v : []).forEach(function (e) {
+    if (!e || typeof e.i !== "string" || !KAMP_ID.test(e.i) || !Number.isFinite(e.t) || e.t <= 0 || set["i" + e.i]) return;
+    const r = { i: e.i, t: Math.floor(e.t) }; set["i" + e.i] = true;
+    if (e.h === 1) r.h = 1;
+    else {
+      if (Number.isFinite(e.r) && e.r > 0) r.r = Math.floor(e.r);
+      ["m", "s"].forEach(function (n) { if (typeof e[n] === "string" && e[n]) r[n] = e[n].slice(0, 12); });
+      ["b", "f"].forEach(function (n) { const l = bilNRens(e[n] || []); if (l) r[n] = l.sort(); });
+      if (e.l === 1) r.l = 1;
+    }
+    if (r.t > graense || r.b) ud.push(r);
+  });
+  return ud.sort(function (a, b) { return b.t - a.t || (a.i < b.i ? -1 : 1); }).slice(0, SLETTET_LOFT);
+}
+function slettetListe() {
+  if (!S.slettet) { let v = null; try { v = JSON.parse(lager.hent("sai-kamp-slettet") || "[]"); } catch (_e) {} S.slettet = slettetRens(v); }
+  return S.slettet;
+}
+function slettetGem() { S.slettet = slettetRens(slettetListe()); if (S.slettet.length) lager.gem("sai-kamp-slettet", JSON.stringify(S.slettet)); else lager.slet("sai-kamp-slettet"); }
+/* to telefoners viden om det samme id: den nyeste handling gælder — er de lige gamle, vinder «hentet igen» */
+function slettetSaml(a, b) {
+  if (a.h || b.h) return a.t === b.t ? (a.h ? a : b) : a.t > b.t ? a : b;
+  const ny = a.t >= b.t ? a : b, gl = ny === a ? b : a, ud = { i: a.i, t: ny.t }, r = Math.max(a.r || 0, b.r || 0), lige = a.t === b.t, i = function (l) { return function (n) { return (l || []).indexOf(n) < 0; }; };
+  const bi = foren((ny.b || []).filter(i(lige ? gl.f : null)), (gl.b || []).filter(i(gl.f)).filter(i(ny.f))), f = foren(ny.f, gl.f).filter(i(bi));   /* en nøgle, den nyeste sletning venter på, er ikke afgjort af en ældre */
+  if (r) ud.r = r; ["m", "s"].forEach(function (n) { const v = ny[n] || gl[n]; if (v) ud[n] = v; });
+  if (bi.length) ud.b = bi; if (f.length) ud.f = f; if (a.l && b.l) ud.l = 1;
+  return ud;
+}
+function slettetSaet(e) { const l = slettetListe(), i = l.findIndex(function (x) { return x.i === e.i; }); if (i < 0) l.push(e); else l[i] = slettetSaml(l[i], e); }
+/* boksens liste flettes ind (forening pr. id) — kun boksens: en tekst, nogen har sat ind, kan aldrig fjerne en kamp */
+function slettetFlet(v) { const foer = JSON.stringify(slettetListe()); slettetRens(v).forEach(function (e) { delete e.l; slettetSaet(e); }); if (JSON.stringify(slettetRens(S.slettet)) !== foer) slettetGem(); }
+/* er kampen slettet? En udgave, der er rettet senere, end sletteren vidste, eller som spilleren har lagt noget på bagefter, er ikke */
+function kampErSlettet(k) {
+  const e = k && k.id ? slettetListe().find(function (x) { return x.i === k.id; }) : null;
+  return e && !e.h && (k.rettet || 0) <= (e.r || 0) && (k.roert || 0) <= e.t && sammeNavn(k.point.length, navnAftryk(k), e.m) ? e : null;
+}
+/* spilleren har slettet kampen: id'et og de id'er, den har afløst. Står den samme kamp der også som en dublet, kommer id'et ikke på listen */
+function kampSlettetNu(k, noegler) {
+  const g = S.gemte || [], nu = Date.now(), team = teamKunStreaks() && !TEAM_SLETTER_OVERALT;
+  [k.id].concat(k.aflost || []).forEach(function (id, nr) {
+    if (!id || g.some(function (x) { return x.id === id && sammeNavn(x.point.length, navnAftryk(k), navnAftryk(x)); })) return;
+    const gl = slettetListe().filter(function (x) { return x.i === id; })[0], e = { i: id, t: Math.max(nu, gl ? gl.t + 1 : 0, k.roert || 0), m: navnAftryk(k) };   /* roert med: den anden telefons ur kan gå foran */
+    if (k.rettet) e.r = k.rettet; if (!nr) { e.s = kortAftryk(boldRaekke(k).join("|")); if (noegler.length) e.b = noegler.slice(); } if (team) e.l = 1;
+    slettetSaet(e);
+  });
+  if (team) kampHoldtGem(kampHoldt().concat([k]));
+  slettetGem();
+}
+/* R5 · spilleren har selv hentet kampen igen */
+function slettetHentet(id) { const l = slettetListe(), i = l.findIndex(function (x) { return x.i === id; }); if (i >= 0 && !l[i].h) { l[i] = { i: id, t: Math.max(Date.now(), l[i].t + 1), h: 1 }; slettetGem(); } }
+/* en kamp, der står i listen på telefonen, er aldrig slettet: kom den ved spillerens egen handling, tages id'et af listen */
+function slettetMaal() { if (!slettetListe().length) return; sikreKampId(S.gemte); (S.gemte || []).forEach(function (g) { if (kampErSlettet(g)) slettetHentet(g.id); }); }
+/* en slettet kamp kom forbi med billednøgler, listen ikke kendte: de venter også på at blive slettet */
+function slettetNoegler(e, k) { if (e.l || (k.navnLaas && !k.bilN)) return; const n = bilNoegler(k, 0).filter(function (x) { return (e.b || []).indexOf(x) < 0 && (e.f || []).indexOf(x) < 0; }); if (n.length) { e.b = foren(e.b, n); slettetGem(); } }
+/* R8 · det, teamet har slettet hos sig, bliver i boksen */
+function kampHoldt() { if (!S.holdt) { let v = null; try { v = JSON.parse(lager.hent("sai-kampe-holdt") || "[]"); } catch (_e) {} S.holdt = (Array.isArray(v) ? v : []).map(rensKamp).filter(Boolean); } return S.holdt; }
+function kampHoldtGem(l) { S.holdt = l; if (l.length) lager.gem("sai-kampe-holdt", JSON.stringify(l)); else lager.slet("sai-kampe-holdt"); }
+/* kampene slået op på id, så en lang log ikke sammenligner alle med alle */
+function kampePaaId(l) { const m = new Map(); l.forEach(function (g) { if (g.id) { const h = m.get(g.id); if (h) h.push(g); else m.set(g.id, [g]); } }); return m; }
+/* ── FLETNINGEN ── nye kampe (rensede, med id) lægges til telefonens. kilde: "boks" · "post" · "arkiv" (hentet af sig selv) · "hent" (spilleren trykkede) · "tekst" */
+function kampFlet(nye, kilde) {
+  const G = S.gemte, foer = G.slice(), vej = new Map(), friske = [], erstattet = [], holdt = []; let navngivet = 0, vaek = 0;
+  const ud = function (x, y) { G.splice(G.indexOf(x), 1); if (y) { vej.set(x, y); erstattet.push(y); } if (foer.indexOf(x) >= 0) vaek++; };
+  if (kilde === "boks") foer.forEach(function (g) { const e = kampErSlettet(g); if (e) { if (e.l) holdt.push(g); else slettetNoegler(e, g); ud(g, null); } });
+  const kendt = kampePaaId(G);
+  nye.forEach(function (k) {
+    const e = kampErSlettet(k);
+    if (e && (kilde === "hent" || kilde === "post")) slettetHentet(k.id);
+    else if (e) { if (e.l) holdt.push(k); else slettetNoegler(e, k); return; }
+    const eks = (kendt.get(k.id) || []).filter(function (g) { return (sammeNavn(k.point.length, navnAftryk(k), navnAftryk(g)) || g.navnLaas || k.navnLaas); })[0] ||
+      G.filter(function (g) { return g.dato === k.dato && g.modstander === k.modstander && g.resultat === k.resultat && nvErKopi(g) === nvErKopi(k) && g.point.length === k.point.length && boldSted(k, g) === 0; })[0];
+    if (eks) { const laast = eks.navnLaas; if (kilde !== "post" || laast) kampSaml(eks, k, 0, true); if (laast && !eks.navnLaas) navngivet++; }   /* en andens udgave retter aldrig min */
+    else { G.push(k); friske.push(k); if (k.id) kendt.set(k.id, (kendt.get(k.id) || []).concat([k])); }
+  });
+  /* er en kamp rettet, så den blev helt den samme som en anden, er de også én */
+  const paa = kampePaaId(G), nr = new Map(G.map(function (g, i) { return [g, i]; }));   /* rækkefølgen står, når en går ud */
+  for (let igen = true; igen;) {
+    igen = false;
+    G.some(function (y) {
+      if (!y.id || (!y.aflost && paa.get(y.id).length < 2)) return false;
+      const andre = [y.id].concat(y.aflost || []).reduce(function (l, id) { return l.concat(paa.get(id) || []); }, []).sort(function (p, q) { return nr.get(p) - nr.get(q); });
+      return andre.some(function (q) {
+        const ens = y.id === q.id && nr.get(y) < nr.get(q) && sammeNavn(q.point.length, navnAftryk(q), navnAftryk(y)) && boldSted(q, y) === 0;
+        const o = ens ? 0 : y.aflost ? kampAfloeser(y, q) : -1; if (o < 0 || !kampKanRumme(y, q, o)) return false;
+        kampSaml(y, q, o, y.id === q.id); paa.set(q.id, paa.get(q.id).filter(function (g) { return g !== q; })); ud(q, y); igen = true; return true;
+      });
+    });
+  }
+  if (kilde === "boks" && (holdt.length || kampHoldt().length)) kampHoldtGem(holdt);
+  G.sort(function (a, b) { return (b.dato || "").localeCompare(a.dato || ""); });
+  const aendret = G.length !== foer.length || G.some(function (g, i) { return g !== foer[i]; });
+  if (aendret) kampPladser(foer, vej);
+  if (vaek) { S.kampSlettet = true; if (S.klubKode && S.spillerNoegle) setTimeout(function () { try { A.synkroniser(); } catch (_e) {} }, 400); }   /* træneren skal også se den ene udgave */
+  return { nye: friske.filter(function (k) { return G.indexOf(k) >= 0 && erstattet.indexOf(k) < 0; }).length, navngivet: navngivet, aendret: aendret };
+}
+/* skærmen husker kampe på deres PLADS i listen. Flytter fletningen pladserne, flytter det med — så «Slet PERMANENT» aldrig rammer en anden kamp. Et spørgsmål om
+   en kamp, der er væk eller afløst, lukkes; et åbent rum, en note og en analyse følger med over på den nye udgave */
+function kampPladser(foer, vej) {
+  const nu = function (i) { const j = S.gemte.indexOf(foer[i]); return j < 0 ? null : j; }, foelg = function (i) { let k = foer[i]; while (vej.has(k)) k = vej.get(k); const j = S.gemte.indexOf(k); return j < 0 ? null : j; };
+  ["sletBekraeft", "retKamp", "flettKamp", "flytKamp", "nvEks", "kortLaver"].forEach(function (f) { if (typeof S[f] === "number") S[f] = nu(S[f]); });
+  ["krEgneI", "krSpI", "henter", "redigerA", "kampMere"].forEach(function (f) { if (typeof S[f] === "number") S[f] = foelg(S[f]); });
+  ["kampAaben", "analyseAaben"].forEach(function (f) { const ny = {}; Object.keys(S[f] || {}).forEach(function (i) { const j = foelg(+i); if (j !== null) ny[j] = S[f][i]; }); S[f] = ny; });
+  S.flettValgt = (S.flettValgt || []).map(function (i) { return nu(+i); }).filter(function (i) { return i !== null; });
+  if (S.hentBesked && S.hentBesked.i >= 0) { const j = foelg(S.hentBesked.i); if (j === null) S.hentBesked = null; else S.hentBesked.i = j; }
+  if (typeof S.noteSletter === "string" && /^[0-9]/.test(S.noteSletter)) { const d = S.noteSletter.split("|"), j = nu(+d[0]); S.noteSletter = j === null ? null : j + "|" + d[1]; }
+  if (S.noteEfter) while (vej.has(S.noteEfter)) S.noteEfter = vej.get(S.noteEfter);
+}
+/* R9 · mangler boksen noget, telefonen ved? (en ældre version kender ikke felterne og gemte den uden) */
+function skyMangler(d) {
+  const bk = sikreKampId((Array.isArray(d.kampe) ? d.kampe : []).map(rensKamp).filter(Boolean)), l = ["aflost", "bilN", "nVaek", "aVaek", "kampNoter"], G = S.gemte || [];
+  const sl = new Map(slettetRens(d.kampeSlettet).map(function (q) { return [q.i, q.t]; })), iBoks = kampePaaId(bk), her = kampePaaId(G.concat(kampHoldt()));
+  return slettetListe().some(function (e) { return !e.l && !(sl.get(e.i) >= e.t); }) ||
+    G.some(function (g) { const k = (iBoks.get(g.id) || [])[0]; return !k || l.some(function (f) { return (g[f] || []).length > (k[f] || []).length; }) || (g.rettet || 0) > (k.rettet || 0) || (!!g.analyse && !k.analyse); }) ||
+    bk.some(function (k) { return !her.has(k.id); });
+}
+/* Må boksen blive meget mindre? Motoren svarer «boks-krymper», når den nye er under en fjerdedel af den, der står. Boksen d er lige hentet og flettet ind, og krop er den, der
+   skal sendes: ja kun, når ALT i d er forklaret — hver kamp står i krop (også dem, teamet holder), er afløst af en kamp i krop eller slettet af spilleren, hver kamp i gang og hvert
+   træningspas er på telefonen, og intet andet felt mangler i krop. Er noget ikke forklaret, sendes den ikke: en telefon uden data må aldrig skrive oven i en fuld boks */
+function skyForklaret(d, krop) {
+  if (!d || !krop || !Array.isArray(d.kampe)) return false;
+  const G = krop.kampe || [], bk = d.kampe.map(rensKamp); if (!bk.every(Boolean)) return false;   /* en kamp, vi ikke kan læse */
+  const her = kampePaaId(G);
+  const kamp = function (k) {
+    const e = kampErSlettet(k);
+    return (e && !e.l) || (her.get(k.id) || []).some(function (g) { return sammeNavn(k.point.length, navnAftryk(k), navnAftryk(g)) || g.navnLaas || k.navnLaas; }) ||
+      G.some(function (y) { return kampAfloeser(y, k) >= 0 || (y.dato === k.dato && y.modstander === k.modstander && y.resultat === k.resultat && y.point.length === k.point.length && boldSted(k, y) === 0); });
+  };
+  const pas = function (l, mine) { if (l === undefined || l === null) return true; const h = {}; sikrePasId(mine).forEach(function (e) { h["i" + e.id] = true; }); return Array.isArray(l) && sikrePasId(l).every(function (e) { return !!e && h["i" + e.id]; }); };
+  if (!sikreKampId(bk).every(kamp) || !pas(d.fysLog, krop.fysLog) || !pas(d.ttLog, krop.ttLog)) return false;
+  const gang = Array.isArray(d.kampeIGang) ? d.kampeIGang.slice() : []; if (d.kampAktiv) { try { gang.push(JSON.parse(String(d.kampAktiv))); } catch (_e) { return false; } }
+  if (gang.some(function (k) { return !rensKamp(k) || iGangParker(k); })) return false;   /* parkeres den først nu, var den ikke på telefonen */
+  const tom = function (v) { return !v || (typeof v === "object" && !Object.keys(v).length); };
+  return Object.keys(d).every(function (f) {
+    if (" v tid kampe kampeSlettet fysLog ttLog indst kampAktiv kampeIGang ".indexOf(" " + f + " ") >= 0 || tom(d[f])) return true;
+    if (f === "rivalAnalyser" || f === "scout") return Object.keys(d[f]).every(function (n) { return tom(d[f][n]) || !tom((krop[f] || {})[n]); });
+    return !tom(krop[f]) || (f === "udvikling" && !d[f].tekst);
+  });
+}
 const rensKamp = (g) => {
   if (g && g.kamp) g = g.kamp; // v1-format
   if (!g || !Array.isArray(g.point)) return null;
@@ -2559,6 +2811,7 @@ const rensKamp = (g) => {
     ...((g.haand === "h" || g.haand === "v") ? { haand: g.haand } : {}), ...((g.modHaand === "h" || g.modHaand === "v") ? { modHaand: g.modHaand } : {}),   /* ⭐ 5.19.0 · Banen · spillerens og modstanderens hånd i kampen — kun når de er sat */
     ...(kampNoterRens(g.kampNoter).length ? { kampNoter: kampNoterRens(g.kampNoter) } : {}),   /* ⭐ v5.17.0 · noterne overlever en genindlæsning */
     ...(bilNRens(g.bilN) ? { bilN: bilNRens(g.bilN) } : {}),   /* ⭐ 7.0.2 · billedernes nøgler overlever en genindlæsning */
+    ...kampSpor(g),   /* ⭐ 7.0.3 · kampens spor og de felter, denne version ikke kender — kun når de er der */
     ...(krPlanRens(g.plan) ? { plan: krPlanRens(g.plan) } : {}), ...(krSvarRens(g.svar) ? { svar: krSvarRens(g.svar) } : {}),   /* ⭐ 5.25.0 · planen og svarene overlever en genindlæsning — kun når de er sat; en kamp uden dem er tegn for tegn som før */
     point: g.point.map((q) => ({ r: q.r === "V" ? "V" : "T", "å": q["å"] || "x", f: q.f === 2 ? 2 : 1, l: [1,2,3].indexOf(q.l) >= 0 ? q.l : 0, h: [1,2].indexOf(q.h) >= 0 ? q.h : 0, z: [1,2,3].indexOf(q.z) >= 0 ? q.z : 0, ...(q.g === 1 ? { g: 1 } : {}), ...(q.vn === 1 ? { vn: 1 } : {}), ...(q.vn === 1 && (q.r === "V" ? [1,2] : [3,4,5]).indexOf(q.nt) >= 0 ? { nt: q.nt } : {}), ...(q.tf === 1 && q.r !== "V" && q["å"] === "returfejl" ? { tf: 1 } : {}), ..._bnFelter(q) })) };   /* ⭐ 5.18.0 net · ved nettet (vn), slaget dér (nt), tvunget af serven (tf) — kun når de er sat · ⭐ 5.19.0 · Banen (lb, sp) — kun når de er sat */
 };
@@ -3335,14 +3588,15 @@ async function saesonKald(handling, krop) {
 function _saesonDK(iso) { const d = String(iso || "").slice(0, 10).split("-"); return d.length === 3 ? (+d[2]) + "/" + (+d[1]) : ""; }
 /* ⭐⭐ 7.0.2 · ÉN TURNERING PR. UGE (ejeren 25/12: «Når man står tilmeldt og på listen så skal de andre jo fjerne sig selv..»). Står spilleren på listen til en
    turnering (tilmeldt eller inde), er ugens andre mulige turneringer LAGT VÆK: de tegnes ikke i listen og råber ikke op i helten eller på flisen. Intet slettes,
-   ingen status ændres, og intet kald sendes — går turneringen tilbage eller fjernes den, er de der igen af sig selv. Holdkampe, fri uger og ferie viger aldrig.
+   ingen status ændres, og intet kald sendes — går turneringen tilbage eller fjernes den, er de der igen af sig selv. Holdkampe, fri uger og ferie viger aldrig,
+   og ⭐ 7.0.3 · det gør trænerens forslag heller ikke: træneren venter på et svar.
    Ugen er iso-året og ugen, som serveren tæller. Svaret er { den tilmeldtes id: [ugens andre] }. */
 function _saesonVaek(rk) {
   const idag = dkDato(0), fast = {}, ud = {};
   const ugen = function (r) { const d = new Date(String(r.dato).slice(0, 10) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); return d.getUTCFullYear() + "|" + r.uge; };
   const kom = (rk || []).filter(function (r) { return r.slags === "turnering" && (r.slut || r.dato) >= idag; }).sort(function (a, b) { return a.dato < b.dato ? -1 : 1; });
   kom.forEach(function (r) { if ((r.status === "tilmeldt" || r.status === "inde") && !fast[ugen(r)]) fast[ugen(r)] = r.id; });
-  kom.forEach(function (r) { const f = fast[ugen(r)]; if (f && r.status === "mulig") (ud[f] = ud[f] || []).push(r); });
+  kom.forEach(function (r) { const f = fast[ugen(r)]; if (f && r.status === "mulig" && r.kilde !== "klub") (ud[f] = ud[f] || []).push(r); });
   return ud;
 }
 function _saesonFremme(rk) {
@@ -5689,6 +5943,7 @@ const gemAlle = () => {
   //   liste også overskrive skyggekopien. Bremsen slippes kun ved at
   //   rydde eller genskabe bevidst.
   if (S.kampeLaast) return;
+  slettetMaal();   /* ⭐ 7.0.3 · det, der står i listen, er ikke slettet */
   lager.gem("sai-kampe", JSON.stringify(S.gemte));
   // ⭐⭐⭐ v4.79.0 · og så sikres der. ÉT sted, så en fremtidig
   //   kaldested-nummer-syv ikke bliver glemt.
@@ -7857,7 +8112,7 @@ const A = {
         : hvad === "ikkeTilmeldt" ? (EN ? "It stays as chosen — SÆSONEN says when the deadline gets close." : "Den står stadig som valgt — SÆSONEN siger til, når fristen nærmer sig.")
         : (EN ? "Back to possible." : "Tilbage til mulig.") };
     } else S.saesonBesked = { fejl: true, t: saesonFejltekst(r, EN) };
-    _saesonTegn(id);   /* ⭐ 7.0.2 */
+    if (hvad === "ikkeTilmeldt") _saesonTegn(id); else render();   /* ⭐ 7.0.2 · ⭐ 7.0.3 · svares der på et forslag, skifter rækken afsnit: skærmen bliver stående */
   },
   saesonPrio: async (v) => {   /* ⭐ 5.26.0 · 1 · 2 · 3 — serveren bytter inden for ugen og svarer med ugens rækker (erstattes efter id) */
     const EN = S.sprog === "en";
@@ -8140,7 +8395,7 @@ const A = {
       const raa = S.fletTekst.replace("TEAMOSKAR-BACKUP-V1", "").trim();
       const d = JSON.parse(raa);
       S.fletKasseret = 0;
-      const n = A.fletInd(d);
+      const n = A.fletInd(d, "tekst");
       if (n === null) throw new Error("format");
       // ⭐ v4.81.0 · og hvis noget blev kasseret, står det på skærmen.
       S.fletBesked = "OK:" + n + (S.fletKasseret ? ":" + S.fletKasseret : "");
@@ -8157,7 +8412,7 @@ const A = {
   //   ⭐ Den FLETTER, den erstatter aldrig. Det, der står på telefonen,
   //     er lige så gyldigt som det, der kommer ned.
   //   Returnerer antal tilføjede kampe, eller null hvis formatet er galt.
-  fletInd: (d) => {
+  fletInd: (d, kilde) => {
     if (!d || !Array.isArray(d.kampe)) return null;
     try {
       // ⛔⭐ v4.81.0 · DE KASSEREDE TÆLLES NU (Nicolai 30/8: «når jeg
@@ -8170,31 +8425,14 @@ const A = {
       const raaKampe = d.kampe.length;
       const nye = d.kampe.map(rensKamp).filter(Boolean);
       S.fletKasseret = raaKampe - nye.length;
-      // Dedup-nøgle: modstander + resultat + antal point (robust nok til at fange samme kamp)
-      const noegle = function(k){ return (k.modstander||"") + "|" + (k.resultat||"") + "|" + (k.point ? k.point.length : 0) + "|" + (k.dato||""); };
       // ⭐⭐ v4.113.0 · ID FØRST. Arkivet leverer kampen uden navn, boksen
       //   med — samme indhold, samme id. Mødes de, får den navnløse navnet
       //   (og analysen med navnet i), og der lægges IKKE en kamp til.
+      // ⭐⭐⭐ 7.0.3 · og en rettet kamp afløser sin gamle udgave, en slettet bliver væk, og det, den ene telefon har lagt på kampen, når den anden (kampFlet)
       sikreKampId(S.gemte); sikreKampId(nye);
-      const findes = {}, medId = {}; S.gemte.forEach(function(k){ findes[noegle(k)] = true; if (k.id) medId[k.id] = k; });
-      let tilfoejet = 0, navngivet = 0;
-      nye.forEach(function(k){
-        const eks = k.id ? medId[k.id] : null;
-        if (eks) {
-          const _bilF = [k, eks].map(function (x) { return x.bilN || (x.navnLaas ? [] : [_kampNoegle(x, 0)]); });   /* ⭐ 7.0.2 · læst, før navnet skiftes */
-          if (eks.navnLaas && !k.navnLaas && k.modstander && k.modstander !== "Modstander") {
-            eks.modstander = k.modstander; eks.navnLaas = false;
-            if (k.analyse) eks.analyse = k.analyse; if (k.tre) eks.tre = k.tre; navngivet++;
-            if (k.kampNoter && !(eks.kampNoter && eks.kampNoter.length)) eks.kampNoter = k.kampNoter;   /* ⭐ v5.17.0 · og noterne (arkivet bærer dem aldrig) */
-          }
-          if (k.bilN || eks.bilN) bilFoelg(eks, _bilF[0].concat(_bilF[1]));   /* ⭐ 7.0.2 · billederne følger kampen — arkivet bærer aldrig nøglerne */
-          return;
-        }
-        if (!findes[noegle(k)]) { S.gemte.push(k); findes[noegle(k)] = true; if (k.id) medId[k.id] = k; tilfoejet++; }
-      });
-      S.fletNavngivet = navngivet;
-      // Sortér nyeste først hvis dato findes
-      S.gemte.sort(function(a, b){ return (b.dato||"").localeCompare(a.dato||""); });
+      if (kilde === "boks") slettetFlet(d.kampeSlettet);
+      const _fl = kampFlet(nye, kilde), tilfoejet = _fl.nye;
+      S.fletNavngivet = _fl.navngivet;
       // Flet også logs (dedup på dato+pas)
             // ⚠️ RETTET 20/8: noeglen var `e.d + "|" + e.p`, og feltet `p` findes
       // ikke i posten. Alle fysiske pas paa samme dato smeltede til ét.
@@ -8331,6 +8569,7 @@ const A = {
       if (d.kampAktiv) { try { const _kp = rensKamp(JSON.parse(String(d.kampAktiv))); if (_kp && iGangParker(_kp)) _igNye++; } catch (_e) {} }
       if (iGangRyd() + _igNye) gemIGang();
       if (_igNye) S.fletEkstra.push(_igNye + (S.sprog === "en" ? (_igNye === 1 ? " unfinished match" : " unfinished matches") : (_igNye === 1 ? " kamp, der ikke blev afsluttet" : " kampe, der ikke blev afsluttet")));
+      if (_fl.aendret) { try { render(); } catch (_e) {} }   /* ⭐ 7.0.3 · knapperne bærer pladsen: skærmen tegnes, før der kan trykkes */
       return tilfoejet;
     } catch (_e) { return null; }
   },
@@ -8446,6 +8685,7 @@ const A = {
     const d = String(v || "").split("|"); const k = d[0] === "a" ? S.aktiv : (S.gemte || [])[+d[0]]; const nr = +d[1];
     S.noteSletter = null;
     if (noterSkjult() || !k || !Array.isArray(k.kampNoter) || !(nr >= 0 && nr < k.kampNoter.length)) { render(); return; }
+    if (d[0] !== "a") { k.nVaek = foren(k.nVaek, [noteAftryk(k.kampNoter[nr])]); kampRoert(k); }   /* ⭐ 7.0.3 · en slettet note kommer ikke igen fra en anden telefon */
     k.kampNoter.splice(nr, 1); if (!k.kampNoter.length) delete k.kampNoter;
     if (d[0] === "a") gemAktiv(); else gemAlle();
     render();
@@ -8466,6 +8706,7 @@ const A = {
     const l = Array.isArray(k.kampNoter) ? k.kampNoter : [];
     if (l.length >= NOTE_MAKS) { S.noteBesked = { fejl: true, t: EN ? "This match has " + NOTE_MAKS + " notes \u2014 delete one first." : "Kampen har " + NOTE_MAKS + " noter \u2014 slet en f\u00f8rst." }; render(); return; }
     k.kampNoter = l.concat([{ i: k.point.length, s: noteStilling(k), t: t }]);
+    if (k.nVaek) k.nVaek = k.nVaek.filter(function (h) { return h !== noteAftryk({ i: k.point.length, t: t }); }); kampRoert(k);   /* ⭐ 7.0.3 */
     S.noteEfter = null; S.noteUdkast = ""; S.noteBesked = null; gemAlle(); render();
   },
   /* ⭐ 5.21.1 · «Kopiér med Pro-tryk» — kopien lægges lige efter kampen og åbnes. Findes kopien allerede (samme id, eller samme dato,
@@ -8507,7 +8748,7 @@ const A = {
     if (!k || !Array.isArray(k.plan) || ["lykkedes", "delvist", "naeste"].indexOf(p[2]) < 0) return;
     const m = k.plan.filter(function (x) { return x && x.n === p[1]; })[0];
     if (!m || !krMaal(m.n) || krMaal(m.n).s !== "e") return;
-    m.tryk = p[2]; S.krEgneI = i; gemAlle(); render();
+    m.tryk = p[2]; S.krEgneI = i; kampRoert(k); gemAlle(); render();
   },
   /* N5/N6 · «Spørg ind til kampen». Et besvaret spørgsmål viser det gemte svar uden kald. Basis uden klub sender intet. */
   krSpAabn: (v) => { const i = +v, k = (S.gemte || [])[i]; if (!krSpKan(k)) return; S.krSpI = i; S.krSpK = krNoegle(k, i); S.krSpV = null; S.krSpBesked = null; stemmeStatusHent(); render(); },   /* ⭐ 7.0.0 · kom status ikke hjem med min-status, prøves igen her */
@@ -8551,8 +8792,8 @@ const A = {
       S.krSpHenter = false;
       if (sv.ok && sv.d && typeof sv.d.svar === "string" && sv.d.svar.trim()) {
         /* kampen er den samme genstand, eller den findes på sit id — svaret gemmes på kampen, så samme spørgsmål aldrig koster to kald */
-        const g = (S.gemte || []).indexOf(k) >= 0 ? k : (k.id ? (S.gemte || []).filter(function (x) { return x && x.id === k.id; })[0] : null);
-        if (g) { g.svar = Object.assign({}, krSvarRens(g.svar) || {}); g.svar[v] = sv.d.svar.slice(0, 2000); gemAlle(); }
+        const g = kampNu(k);   /* ⭐ 7.0.3 · eller på den udgave, der har afløst den */
+        if (g) { kampRoert(g); g.svar = Object.assign({}, krSvarRens(g.svar) || {}); g.svar[v] = sv.d.svar.slice(0, 2000); gemAlle(); }
         else S.krSpBesked = sv.d.svar.slice(0, 2000);
       } else S.krSpBesked = krSpFejltekst(sv.d && sv.d.kode, sv.s, EN, sv.medSpiller);
       render();
@@ -9065,8 +9306,7 @@ const A = {
       if (!d) { S.skyLaast = true; try { lager.gem("sai-sky-laast", "1"); } catch (_e) {} return "laast"; }
       S.skyLaast = false; try { lager.slet("sai-sky-laast"); } catch (_e) {}
       lager.gem("sai-sky-salt", foer.salt); lager.gem("sai-sky-noegle", bits);
-      lager.gem("sai-sky-tid", foer.opdateret || "");
-      try { A.fletInd(d); } catch (_e) {}
+      if (A.fletInd(d, "boks") !== null) lager.gem("sai-sky-tid", foer.opdateret || "");   /* ⭐ 7.0.3 · stemplet først, når boksen ER flettet ind */
       return "aaben";
     } catch (_e) { return "netvaerk"; }
   },
@@ -9144,6 +9384,10 @@ const A = {
     // er den væk.» Den følger med som RÅ tekst — appen renser den selv, når
     // den flettes ind, og den flettes kun ind på en telefon uden en kamp.
     try { const k = lager.hent("sai-kamp-aktiv"); if (k) ud.kampAktiv = k; } catch (_e) {}
+    if (iBoks) {   /* ⭐ 7.0.3 · det slettede, og det, teamet kun har slettet hos sig. En tekst-kopi bærer det ikke */
+      if (kampHoldt().length) ud.kampe = ud.kampe.concat(kampHoldt());
+      const _sl = slettetListe().filter(function (e) { return !e.l; }); if (_sl.length) ud.kampeSlettet = _sl;
+    }
     if (S.iGangKampe && S.iGangKampe.length) ud.kampeIGang = S.iGangKampe;   /* ⭐ 5.25.1 · kampe, der ikke blev afsluttet, i deres EGET felt — en ældre version kender det ikke og ser dem aldrig */
     return ud;
   },
@@ -9160,7 +9404,7 @@ const A = {
       delete ren.analyse;   // princip 19: analysen hænger på spillerens egen adgang
       delete ren.kampNoter;   /* ⭐ v5.17.0 · noterne bliver på den telefon, de blev skrevet på */
       delete ren.svar;   /* ⭐ 5.25.0 · svarene hænger på spillerens egen adgang, som analysen — planen er tennis og følger med */
-      delete ren.bilN;   /* ⭐ 7.0.2 · billederne er spillerens egne */
+      kampFremmed(ren);   /* ⭐ 7.0.2 · billederne er spillerens egne · ⭐ 7.0.3 · og sporene */
       // Afsenderen er telefonens EGEN spiller (rå nøgle — i team-visningen er
       // `lager` Oskars rum). På en ren familie-enhed findes intet eget navn.
       let _fra = ""; try { _fra = (VISNING === "team" ? (window.localStorage.getItem("sai-spiller") || "") : ""); } catch (_e) {}
@@ -9188,10 +9432,10 @@ const A = {
       const kampe = [], ids = [], fra = [];
       for (const p of r.post) {
         const d = await postAab(p.krypt, priv);
-        if (d && d.kamp) { kampe.push(d.kamp); ids.push(p.id); if (p.fra) fra.push(p.fra); }
+        if (d && d.kamp) { kampe.push(kampFremmed(d.kamp)); ids.push(p.id); if (p.fra) fra.push(p.fra); }
       }
       let nye = 0;
-      if (kampe.length) { nye = A.fletInd({ kampe }) || 0; try { lager.slet("sai-sky-aftryk"); } catch (_e) {} A.skySik(true); }
+      if (kampe.length) { nye = A.fletInd({ kampe }, "post") || 0; try { lager.slet("sai-sky-aftryk"); } catch (_e) {} A.skySik(true); }
       if (ids.length) await skyKald("post-kvit", { ids });
       S.postHenter = false;
       const _lukket = r.post.length - ids.length;
@@ -9313,7 +9557,7 @@ const A = {
       }
       if (straks) render();
     };
-    if (straks) koer(); else window.__kamparkivUr = setTimeout(koer, 2500);
+    if (straks) return koer(); else window.__kamparkivUr = setTimeout(koer, 2500);
   },
   kamparkivSlet: async (id) => {
     if (!S.spillerNoegle || !id) return;
@@ -9346,7 +9590,7 @@ const A = {
     });
     const foer = (S.gemte || []).length;
     let nye = 0;
-    if (kampe.length) { nye = A.fletInd({ kampe }) || 0; }
+    if (kampe.length) { nye = A.fletInd({ kampe }, stille ? "arkiv" : "hent") || 0; }   /* ⭐ 7.0.3 · kun spillerens eget tryk henter en slettet kamp igen */
     let brev = false;
     if (r.udvikling && r.udvikling.tekst && !(S.udvikling && S.udvikling.tekst)) {
       S.udvikling = { tekst: navnTilbage(r.udvikling.tekst, null), dato: r.udvikling.dato || "", kampe: r.udvikling.kampe | 0, antalVed: r.udvikling.antalVed | 0 };
@@ -9386,6 +9630,7 @@ const A = {
       // ⭐ v4.96.0 · teamet spørger ikke porten (den svarer ikke en team-
       //   nøgle); motoren holder porten selv (403 for en afventer, målt).
       if (!teamKunStreaks() && !(S.portStatus && S.portStatus.status === "godkendt")) return;
+      const basis = lager.hent("sai-sky-tid") || null;   /* ⭐ 7.0.3 · læst FØR indholdet: flettes boksen ind imens, svarer motoren «forældet», og intet skrives over */
       const krop = A.skyKrop(true);   // true = i den krypterede boks
       // ⭐ Er intet ændret, sendes intet. Et aftryk af klarteksten bliver
       //   på TELEFONEN — serveren skal ikke kunne bekræfte et gæt om
@@ -9400,20 +9645,23 @@ const A = {
         //   hentes boksen, flettes ind, og der gemmes igen oven på DEN.
         //   Aldrig overskrive i stilhed; aldrig tabe det, den anden skrev.
         let krypt = await skyLaas(krop, bits);
-        let r = await skyKald("gem", { krypt, salt, basis: lager.hent("sai-sky-tid") || null,
+        let r = await skyKald("gem", { krypt, salt, basis,
           enhed: skyEnhed() });
-        if (r && r.fejl === "foraeldet") {
+        let _nej = false;
+        for (let _n = 0; _n < 3 && !_nej && r && (r.fejl === "foraeldet" || r.fejl === "boks-krymper"); _n++) {   /* ⭐ 7.0.3 · en tredje telefon kan nå imellem · «boks-krymper»: motoren skriver ikke en meget mindre boks uden et ja */
           const foer = await skyKald("hent", {});
           if (foer && !foer.fejl && !foer.tom) {
             const d = await skyAab(foer.krypt, bits);
             if (!d) { S.skySender = false; S.skyLaast = true; try { lager.gem("sai-sky-laast", "1"); } catch (_e) {} S.skyBesked = null; render(); return; }   // en boks, vi ikke kan åbne, røres ikke — ⭐ v5.7.2 · men det SIGES (75)
-            A.fletInd(d);
+            if (A.fletInd(d, "boks") === null) { S.skySender = false; S.skyFejl = "fejl"; if (straks) render(); return; }   /* ⭐ 7.0.3 · kunne den ikke flettes ind, skrives der ikke oven i den */
+            if (r.fejl === "boks-krymper") { try { clearTimeout(window.__skyUr); } catch (_e) {} }   /* ⭐ 7.0.3 · fletningen bad om en gemning til: er svaret nej, spørges der ikke igen, før noget er ændret */
             lager.gem("sai-sky-tid", foer.opdateret || "");
             const krop2 = A.skyKrop(true);
             aftryk = skyAftryk(krop2);
             krypt = await skyLaas(krop2, bits);
-            r = await skyKald("gem", { krypt, salt, basis: foer.opdateret || null,
-              enhed: skyEnhed() });
+            const _gem = { krypt, salt, basis: foer.opdateret || null, enhed: skyEnhed() };
+            r = await skyKald("gem", _gem);
+            if (r && r.fejl === "boks-krymper") { if (skyForklaret(d, krop2)) r = await skyKald("gem", Object.assign({ bekraeft_mindre: true }, _gem)); else _nej = true; }   /* ⭐ 7.0.3 · kun når alt i boksen er forklaret */
           } else if (foer && !foer.fejl && foer.tom) {
             r = await skyKald("gem", { krypt, salt, basis: null,
               enhed: skyEnhed() });
@@ -9434,7 +9682,7 @@ const A = {
         if (straks) render();
       } catch (_e) { S.skySender = false; S.skyFejl = "fejl"; if (straks) render(); }   /* v5.12.5 */
     };
-    if (straks) koer(); else window.__skyUr = setTimeout(koer, 1500);
+    if (straks) return koer(); else window.__skyUr = setTimeout(koer, 1500);
   },
 
   // ⭐⭐ GENDANNELSEN. Kaldes efter et login — dér findes kodeordet, og
@@ -9484,9 +9732,10 @@ const A = {
       S.skyLaast = false;
       try { lager.slet("sai-sky-laast"); } catch (_e) {}
       lager.gem("sai-sky-salt", foer.salt); lager.gem("sai-sky-noegle", bits);
-      lager.gem("sai-sky-tid", foer.opdateret || "");   // ⭐ v4.96.0 · basis til næste gem
-      const n = A.fletInd(d);
+      const n = A.fletInd(d, "boks");
       if (n === null) return 0;
+      lager.gem("sai-sky-tid", foer.opdateret || "");   // ⭐ v4.96.0 · basis til næste gem · ⭐ 7.0.3 · først når boksen ER flettet ind
+      if (skyMangler(d)) { lager.slet("sai-sky-aftryk"); A.skySik(); }   /* ⭐ 7.0.3 · R9: en ældre version gemte sidst, og boksen mangler noget, telefonen ved */
       S.skyStatus = { har: true, bytes: foer.bytes, opdateret: foer.opdateret };
       if (n > 0 || !stille) {
         // ⭐ v4.146.0 · hos teamet er det SPILLERENS kopi — og «0» hedder «intet nyt»
@@ -9762,8 +10011,10 @@ const A = {
   skiftFortryd: () => { S.skiftSpoerg = false; render(); },
   skiftJa: async () => {
     S.kontoHenter = true; render();
+    try { await A.skyAltGemt(); } catch (e) {}   /* ⭐ 7.0.3 */
     try { await A.synkroniser(); } catch (e) {}
-    const BLIVER = ["sai-sprog", "sai-skala10", "sai-zoner", "sai-tryk", "sai-haand", "sai-benchmark"];
+    bilVentBliver();
+    const BLIVER = ["sai-sprog", "sai-skala10", "sai-zoner", "sai-tryk", "sai-haand", "sai-benchmark", "sai-bil-slet"];
     try {
       const gem = {};
       BLIVER.forEach(function(k){ try { const v = localStorage.getItem(k); if (v !== null) gem[k] = v; } catch (e) {} });
@@ -9810,7 +10061,7 @@ const A = {
     }
     render();
   },
-  logUdSpoerg: () => { S.logUdSpoerg = true; S.kontoBesked = null; render(); },
+  logUdSpoerg: () => { S.logUdSpoerg = true; S.logUdAlligevel = false; S.kontoBesked = null; render(); },
   logUdNej: () => { S.logUdSpoerg = false; render(); },
   // ⭐⭐⭐ v5.7.3 · SLET MIN KONTO (Apple 5.1.1(v)). Nicolai 25/9: straks · MobilePay stoppes · også klubspillere.
   //   To tryk + kodeordet. Motoren konto-slet efterprøver kodeordet, stopper aftalen og sletter alt i én transaktion.
@@ -9865,9 +10116,15 @@ const A = {
   // Synkroniserer man uden at rydde, kan den næste, der låner telefonen,
   // se den forriges træningslog. Begge dele er uacceptable.
   logUdJa: async () => {
-    S.kontoHenter = true; render();
+    S.kontoHenter = true; S.kontoBesked = null; render();
+    if ((await A.skyAltGemt()) === false && !S.logUdAlligevel) {   /* ⭐ 7.0.3 · skærmen lover «Alt gemmes på din konto først»: nåede det ikke frem, ryddes telefonen ikke uden et tryk mere */
+      S.logUdAlligevel = true; S.kontoHenter = false; S.kontoBesked = { fejl: true, t: S.sprog === "en" ? "The latest is not saved to your account yet. Try again when you are online. Tap «Log out» again now, and the latest is lost."
+        : "Det nyeste er ikke gemt på din konto endnu. Prøv igen, når der er net. Trykker du «Log ud» igen nu, forsvinder det nyeste." };
+      render(); return;
+    }
     try { await A.synkroniser(); } catch (e) {}
-    const BLIVER = ["sai-sprog", "sai-skala10", "sai-zoner", "sai-tryk", "sai-haand", "sai-benchmark"];
+    bilVentBliver();
+    const BLIVER = ["sai-sprog", "sai-skala10", "sai-zoner", "sai-tryk", "sai-haand", "sai-benchmark", "sai-bil-slet"];   /* ⭐ 7.0.3 · nøgler til billeder, der venter på at blive slettet, mærket med spillerens aftryk */
     try {
       const gem = {};
       BLIVER.forEach(function(k){ try { const v = localStorage.getItem(k); if (v !== null) gem[k] = v; } catch (e) {} });
@@ -11774,6 +12031,7 @@ const A = {
     const r = await A.bilKald("liste", { emne_type: dele[0], emne_id: dele[1] || "" });
     S.bilHenter[n] = false;
     S.bilPr[n] = r.fejl ? [] : (r.billeder || []);
+    (S.bilFejl = S.bilFejl || {})[n] = !!r.fejl;   /* ⭐ 7.0.3 · intet svar er ikke det samme som ingen billeder */
     render();
   },
   // ⭐⭐ v4.40.0 · AABN ÉN GANG. Svaret er ikke JSON og ikke et link —
@@ -11844,36 +12102,68 @@ const A = {
      ⛔ Motorens «liste» uden et gyldigt emne svarer med ALLE spillerens billeder: kun nøgler af den rigtige form spørges, og kun billeder, der selv bærer
      nøglen, slettes. Har en kamp på telefonen nøglen (den kom tilbage), røres dens billeder ikke. */
   bilKampSlet: async (noegler) => {
-    if (S.rolle === "familie" || !S.spillerNoegle || !(_maaBillede() || (S.portStatus && S.portStatus.kendt))) return;   /* har telefonen aldrig rakt ud, findes der ingen billeder, og intet rejser */
+    if (!bilKan()) return;
     const hvem = bilHvem(), vent = bilVentLaes();
     (bilNRens(noegler) || []).forEach(function (n) { if (!vent.some(function (x) { return x.n === n && x.s === hvem; })) vent.push({ n: n, s: hvem }); });
     bilVentGem(vent);
     await A.bilSletVent();
   },
+  /* ⭐⭐⭐ 7.0.3 · BILLEDER SLETTES FØRST, NÅR VI VED, AT INGEN BRUGER DEM (R6): boksen hentes frisk og flettes ind i samme øjeblik, og så ses der efter på telefonen
+     OG i boksen. Kan den ikke hentes eller åbnes, venter nøglerne — i boksens liste (kampeSlettet) og i «sai-bil-slet». Står der en kamp med de samme bolde
+     (rettet i en version, der ikke skrev det ned), får den nøglerne, og intet slettes. */
   bilSletVent: async () => {
-    if (S.bilRydder || S.kampeLaast || !_maaBillede()) return;
-    S.bilRydder = true;
+    if (S.bilRydder || S.kampeLaast || !_maaBillede() || !bilVentAlle().length) return;
+    S.bilRydder = true; let rettet = false;
     try {
-      const proevet = {}, hvem = bilHvem();
+      const boks = await A.skyFrisk(); if (!boks) return;
+      const proevet = {}, start = Date.now();
       for (;;) {
-        const p = bilVentLaes().find(function (x) { return x.s === hvem && !proevet[x.n]; });
-        if (!p) break;
-        proevet[p.n] = true;
-        let alle = bilIBrug(p.n);
-        if (!alle) {
-          const r = await A.bilKald("liste", { emne_type: "kamp", emne_id: p.n });
+        const p = bilVentAlle().find(function (n) { return !proevet[n]; });
+        if (!p || Date.now() - start > 20000) break;   /* boksen er ikke frisk mere: resten venter til næste gang */
+        proevet[p] = true;
+        let faerdig = bilIBrug(p) || boks.some(function (k) { return !kampErSlettet(k) && bilNoegler(k, 0).indexOf(p) >= 0; });
+        if (!faerdig) { const tv = bilTvilling(p); if (tv) { bilFoelg(tv, foren(bilNoegler(tv, 0), [p])); gemAlle(); faerdig = true; } }
+        if (!faerdig) {
+          const r = await A.bilKald("liste", { emne_type: "kamp", emne_id: p });
           if (r.fejl || !Array.isArray(r.billeder)) continue;
-          alle = true;
+          faerdig = true;
           for (const b of r.billeder) {
-            if (!b || b.emne_type !== "kamp" || b.emne_id !== p.n) continue;
+            if (!b || b.emne_type !== "kamp" || b.emne_id !== p) continue;
             const s = await A.bilKald("slet", { id: b.id });
-            if (s.fejl && s.fejl !== "ukendt") alle = false;   /* «ukendt» = billedet er allerede væk */
+            if (s.fejl && s.fejl !== "ukendt") faerdig = false;   /* «ukendt» = billedet er allerede væk */
           }
-          if (alle) delete S.bilPr["kamp|" + p.n];
+          if (faerdig) delete S.bilPr["kamp|" + p];
         }
-        if (alle) bilVentGem(bilVentLaes().filter(function (x) { return !(x.n === p.n && x.s === hvem); }));
+        if (faerdig) { bilAfgjort(p); rettet = true; }
       }
     } finally { S.bilRydder = false; }
+    if (rettet) A.skySik();
+  },
+  /* boksen, hentet nu og flettet ind: svaret er dens kampe · [] når der ingen boks er · null når vi ikke kan vide det */
+  skyFrisk: async () => {
+    if (S.skyLaast) return null;
+    const bits = lager.hent("sai-sky-noegle");
+    if (!bits) { const st = await skyKald("status", {}); return st && !st.fejl && !st.har ? [] : null; }   /* findes der en boks, telefonen ikke har nøglen til, ventes der */
+    const foer = await skyKald("hent", {});
+    if (!foer || foer.fejl) return null; if (foer.tom) return [];
+    const d = await skyAab(foer.krypt, bits);
+    if (!d || A.fletInd(d, "boks") === null) return null;
+    lager.gem("sai-sky-tid", foer.opdateret || "");
+    return sikreKampId(d.kampe.map(rensKamp).filter(Boolean));
+  },
+  /* R7 · før telefonen ryddes: alt nyt i boksen og arkivet. true = boksen har det hele · false = den nåede det ikke · null = der er ingen boks at gemme i */
+  skyAltGemt: async () => {
+    sikreKampId(S.gemte);
+    const ens = function () { const a = skyAftryk(A.skyKrop(true)); return !!a && a === lager.hent("sai-sky-aftryk"); };
+    const ingen = !lager.hent("sai-sky-noegle") || !lager.hent("sai-sky-salt") || !S.spillerNoegle || S.skyLaast || S.kampeLaast || (!teamKunStreaks() && S.portStatus && S.portStatus.status !== "godkendt");
+    for (let n = 0; !ingen && n < 3 && !ens(); n++) {
+      for (let v = 0; S.skySender && v < 60; v++) await new Promise(function (f) { setTimeout(f, 200); });
+      if (!ens()) await A.skySik(true);
+      if (S.skyFejl) break;
+    }
+    const gemt = ingen ? null : ens();
+    try { await A.kamparkivSik(true); } catch (_e) {}
+    return gemt;
   },
   bilSletSpoerg: (v) => { S.bilSletB = String(v || ""); S.bilDelId = null; render(); },
   bilSletFortryd: () => { S.bilSletB = null; render(); },
@@ -13099,7 +13389,7 @@ const A = {
     }).catch(function(){ clearTimeout(ur); S.udvHenter = false; S.udvBesked = { fejl: true, t: analyseFejltekst(null, 0, EN) }; render(); });
   },
   hentAnalyse: (i) => {
-    const n = +i, k = S.gemte[n], EN = S.sprog === "en";
+    let n = +i; const k = S.gemte[n], EN = S.sprog === "en";
     if (!k) return;
     // ⭐ v4.7.9: klubkoden er ikke laengere den eneste vej ind. Har man
     // hverken klubkode ELLER spillerkode, er der stadig ingen adgang.
@@ -13128,14 +13418,16 @@ const A = {
       // ⭐ v4.145.0 · tokenet blev brugt, men analysen kom ikke: pladsen gives tilbage
       if (_medToken && !(sv.ok && sv.d && sv.d.analyse)) _analyseFrigiv(k);
       clearTimeout(ur);
+      const g = kampNu(k); n = S.gemte.indexOf(g);   /* ⭐ 7.0.3 · KAMPEN, ikke pladsen: listen kan være flettet, mens analysen blev skrevet */
       if (sv.ok && sv.d && sv.d.analyse) {
-        if (S.gemte[n]) {
-          S.gemte[n].analyse = sv.d.analyse;
-          S.gemte[n].aSprog = EN ? "en" : "da";   // ⭐ v4.128.0 · hvilket sprog den kom på
+        if (g && (g === k || !g.analyse)) {   /* er kampen rettet imens og har sin egen analyse, står den */
+          kampAnalyseVaek(g); if (g !== k) g.aFra = String(k.resultat || "\u2013").slice(0, 40); kampRoert(g);
+          g.analyse = sv.d.analyse;
+          g.aSprog = EN ? "en" : "da";   // ⭐ v4.128.0 · hvilket sprog den kom på
           // ⭐ v4.104.0 · TRE TING som DATA (analyse-kamp v23). Struktur, ikke
           //   tekst — det er det, udviklingsbrevet må læse (princip 19).
-          if (Array.isArray(sv.d.tre) && sv.d.tre.length) S.gemte[n].tre = sv.d.tre.slice(0, 3);
-          if (_tal) analyserTalGem(S.gemte[n], n, _tal[0], _tal[1]);   /* ⭐ 5.26.0 · kun når analysen kom — i sin egen nøgle, aldrig på kampen */
+          if (Array.isArray(sv.d.tre) && sv.d.tre.length) g.tre = sv.d.tre.slice(0, 3);
+          if (_tal) analyserTalGem(g, S.gemte.indexOf(g), _tal[0], _tal[1]);   /* ⭐ 5.26.0 · kun når analysen kom — i sin egen nøgle, aldrig på kampen */
           gemAlle();
         }
         S.henter = null; analysePulsStop(); S._sf = S._sf || {}; S._sf["1"] = true;
@@ -13151,7 +13443,7 @@ const A = {
       clearTimeout(ur);
       if (_medToken) _analyseFrigiv(k);   /* ⭐ v4.145.0 */
       S.henter = null; analysePulsStop(); S._sf = S._sf || {}; S._sf["1"] = true;
-      S.hentBesked = { i: n, fejl: true, t: analyseFejltekst(null, 0, EN) };
+      S.hentBesked = { i: S.gemte.indexOf(kampNu(k)), fejl: true, t: analyseFejltekst(null, 0, EN) };
       render();
     });
   },
@@ -13162,6 +13454,7 @@ const A = {
     setTimeout(function(){ var b = document.getElementById("eksport-boks"); if (b) b.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); },
   analyseAabn: (i) => { S.redigerA = S.redigerA === +i ? null : +i; S.aTekst = (S.gemte[+i] && S.gemte[+i].analyse) || ""; S._sf = S._sf || {}; S._sf["1"] = true; render(); },
   analyseGem: (i) => { if (S.gemte[+i]) { if (!S.aTekst && S.gemte[+i].analyse) _analyseFrigiv(S.gemte[+i]);   /* ⭐ v4.145.0 · slettet analyse = plads til én igen */
+    if (S.gemte[+i].analyse !== S.aTekst) { kampAnalyseVaek(S.gemte[+i]); kampRoert(S.gemte[+i]); }   /* ⭐ 7.0.3 */
     S.gemte[+i].analyse = S.aTekst; if (S.aTekst) S.gemte[+i].aSprog = S.sprog === "en" ? "en" : "da"; else delete S.gemte[+i].aSprog; gemAlle(); } S.redigerA = null; S.aTekst = ""; S._sf = S._sf || {}; S._sf["1"] = true; render(); },
   analyseAnnuller: () => { S.redigerA = null; S.aTekst = ""; render(); },
   // ⭐ v5.9.2 · ANALYSEN FØLGER VISNINGENS SPROG (vej B). Nicolai 28/9: «Den skal også være engelsk når man ændrer visningen.»
@@ -13236,7 +13529,7 @@ const A = {
       delete ren.analyse;   // princip 19: analysen hænger på modtagerens egen adgang
       delete ren.kampNoter;   /* ⭐ v5.17.0 · en note sendes aldrig til en anden spiller */
       delete ren.svar;   /* ⭐ 5.25.0 · svarene hænger på modtagerens egen adgang, som analysen (princip 19) — planen er tennis og følger med */
-      delete ren.bilN;   /* ⭐ 7.0.2 · billederne er spillerens egne */
+      kampFremmed(ren);   /* ⭐ 7.0.2 · billederne er spillerens egne · ⭐ 7.0.3 · og sporene */
       // ⭐ Afsenderen siger sit eget navn, så modtageren ved, hvem kampen
       //   kom fra — aldrig en nøgle, aldrig en adresse.
       const fra = String(SPILLER || (EN ? "a friend" : "en ven")).slice(0, 40);
@@ -13301,7 +13594,7 @@ const A = {
   // ═══ v4.118.0 · OPSÆTNINGEN PÅ EN GEMT KAMP ══════════════════════
   retAabn: (i) => {
     const k = S.gemte[+i]; if (!k) return;
-    S.retKamp = +i; S.flettKamp = null; S.sletBekraeft = null; S.retBesked = null;
+    S.retKamp = +i; S.retHvem = k; S.flettKamp = null; S.sletBekraeft = null; S.retBesked = null;
     S.retMtb = k.mtb !== false; S.retSaet = k.saetTil === 4 ? 4 : 6; S.retNoAd = k.noAd === true;
     S.retFirst = k.oskarFirst !== false; S.retResultat = String(k.resultat || "");
     S.retVandt = typeof k.facitVandt === "boolean" ? k.facitVandt : true;
@@ -13327,7 +13620,10 @@ const A = {
   retFortryd: () => { S.retKamp = null; S.retBesked = null; render(); },
   retGem: (i) => {
     const EN = S.sprog === "en";
-    const k = S.gemte[+i]; if (!k) return;
+    if (S.retHvem && S.retHvem !== S.gemte[+i]) i = S.gemte.indexOf(S.retHvem);   /* ⭐ 7.0.3 · kampen, ikke pladsen */
+    S.retHvem = null;
+    const k = S.gemte[+i]; if (!k) { S.retKamp = null; render(); return; }
+    sikreKampId(S.gemte);
     const gammelId = k.id || null, gammeltRes = String(k.resultat || ""), _bilF = bilNoegler(k, +i);
     // ⭐ v4.128.0 · alt, analysen blev regnet på, huskes FØR rettelsen
     const _foer = JSON.stringify([k.mtb, k.saetTil, k.noAd, k.oskarFirst, String(k.resultat || ""), k.facitVandt]);
@@ -13340,7 +13636,9 @@ const A = {
     k.resultat = String(S.retResultat || (m ? m.res : "") || "").slice(0, 40);
     k.facitVandt = S.retVandt === true;
     k.id = nvErKopi(k) ? nvKopiId(k) : udledtKampId(k);   /* ⭐ 5.21.1 · en kopi med Pro-tryk beholder sit eget id (s…); for alle andre kampe som før */
-    bilFoelg(k, _bilF);   /* ⭐ 7.0.2 · billederne følger med */
+    if (k.id !== gammelId || _foer !== JSON.stringify([k.mtb, k.saetTil, k.noAd, k.oskarFirst, String(k.resultat || ""), k.facitVandt])) kampAfloest(k, [gammelId], k.rettet);   /* ⭐ 7.0.3 · den afløser sin gamle udgave, på alle telefoner */
+    { const _uden = k.navnLaas && k.bilN; bilFoelg(k, _bilF);   /* ⭐ 7.0.2 · billederne følger med */
+      if (_uden) k.bilN = foren(k.bilN, _uden); }   /* ⭐ 7.0.3 · uden modstanderens navn skifter nøglen, når navnet kommer: den skrives ned */
     // ⛔⭐⭐ v4.128.0 · ANALYSEN FØLGER KAMPEN. Nicolai 11/9: analysen sagde
     //   «SEJR 6-4, 4-6» på en kamp, kortet kaldte tabt. Teksten var frossen
     //   fra dengang kampen stod som vundet — `flettKoer` ryddede den, `retGem`
@@ -13348,7 +13646,7 @@ const A = {
     //   resultatet ændret, passer analysen til en kamp, der ikke findes mere.
     const _efter = JSON.stringify([k.mtb, k.saetTil, k.noAd, k.oskarFirst, String(k.resultat || ""), k.facitVandt]);
     const _rydAnalyse = !!(k.analyse && _foer !== _efter);
-    if (_rydAnalyse) { _analyseFrigiv(k); k.analyse = ""; k.tre = null; delete k.aSprog; }   /* ⭐ 5.26.0 · den ryddede analyse gives tilbage (aftrykket er det samme) */
+    if (_rydAnalyse) { _analyseFrigiv(k); kampAnalyseVaek(k); k.analyse = ""; k.tre = null; delete k.aSprog; }   /* ⭐ 5.26.0 · den ryddede analyse gives tilbage (aftrykket er det samme) */
     S.retKamp = null;
     gemAlle();
     // ⭐ nyt indholds-id ⇒ den gamle række i arkivet ville blive stående
@@ -13396,6 +13694,7 @@ const A = {
     if (pladser.length < 2) {
       S.flettBesked = { fejl: true, t: EN ? "Pick at least one more match." : "Vælg mindst én kamp mere." }; render(); return;
     }
+    sikreKampId(S.gemte);
     const valgte = pladser.map(function (x) { return S.gemte[x]; });
     const foerste = valgte[0];
     const gamleId = valgte.map(function (k) { return k.id; }).filter(Boolean);
@@ -13430,6 +13729,10 @@ const A = {
     } catch (_e) { ny.resultat = ""; }
     ny.id = udledtKampId(ny);
     bilFoelg(ny, valgte.reduce(function (a, k, nr) { return a.concat(bilNoegler(k, pladser[nr])); }, []));   /* ⭐ 7.0.2 · billederne fra alle de valgte kampe følger med */
+    valgte.forEach(function (k) { kampFyld(ny, k); (k.analyse ? [kortAftryk(k.analyse)] : []).concat(k.aVaek || []).forEach(function (h) { ny.aVaek = foren(ny.aVaek, [h], 12); }); if ((k.roert || 0) > (ny.roert || 0)) ny.roert = k.roert; });   /* ⭐ 7.0.3 · planen, svarene og hånden følger med */
+    if (!ny.aVaek) delete ny.aVaek;
+    kampAfloest(ny, valgte.reduce(function (a, k) { return a.concat(k.aflost || [], [k.id]); }, []), Math.max.apply(null, valgte.map(function (k) { return k.rettet || 0; })));
+    { let _o = 0; valgte.forEach(function (k) { const o = _o; _o += k.point.length; (k.nVaek || []).forEach(function (h) { const d = h.split("-"); ny.nVaek = foren(ny.nVaek, [(parseInt(d[0], 36) + o).toString(36) + "-" + d[1]]); }); }); }
     if (flettNoter.length) { const _fn = kampNoterRens(flettNoter.map(function (n) { return { i: n.i, s: noteStilling(ny, n.i), t: n.t }; })); if (_fn.length) ny.kampNoter = _fn; }   /* ⭐ v5.17.0 */
     // pladserne er faldende, så der fjernes NEDEFRA og op — ellers flytter
     // de øvrige numre sig under hånden på os.
@@ -13448,15 +13751,20 @@ const A = {
       + (EN ? " The pictures come along. Get a new analysis when you want one." : " Billederne f\u00f8lger med. Hent en ny analyse, n\u00e5r du vil have en.") };
     render();
   },
-  sletSpoerg: (i) => { S.sletBekraeft = +i; render(); },
-  sletFortryd: () => { S.sletBekraeft = null; render(); },
+  sletSpoerg: (i) => { S.sletBekraeft = +i; S.sletKamp = (S.gemte || [])[+i] || null; render(); },   /* ⭐ 7.0.3 · spørgsmålet gælder KAMPEN, ikke pladsen */
+  sletFortryd: () => { S.sletBekraeft = null; S.sletKamp = null; render(); },
   slet: (i) => {
-    var _sletId = S.gemte[+i] && S.gemte[+i].id;   // ⭐ v4.113.0 · sletningen er et eget ord i arkivet
-    if (S.gemte[+i] && S.gemte[+i].analyse) _analyseFrigiv(S.gemte[+i]);   /* ⭐ v4.145.0 */
-    const _bilK = bilKunHer(+i);   /* ⭐ 7.0.2 · læst, før kampen er væk */
-    S.gemte.splice(+i, 1); S.sletBekraeft = null; S.eksport = null; gemAlle();
-    if (_bilK.length) A.bilKampSlet(_bilK);   /* ⭐ 7.0.2 · billederne slettes med */
-    if (_sletId) { try { A.kamparkivSlet(_sletId); } catch (_e) {} }
+    if (S.sletKamp && S.sletKamp !== S.gemte[+i]) i = S.gemte.indexOf(S.sletKamp);   /* ⭐ 7.0.3 · fletningen har flyttet pladserne: den kamp, der blev spurgt om — eller ingen */
+    S.sletKamp = null; const _k = S.gemte[+i]; if (!_k) { S.sletBekraeft = null; render(); return; }
+    sikreKampId(S.gemte);
+    var _sletId = _k.id;   // ⭐ v4.113.0 · sletningen er et eget ord i arkivet
+    if (_k.analyse) _analyseFrigiv(_k);   /* ⭐ v4.145.0 */
+    const _tv = kampTvilling(_k), _bilK = _tv || !bilKan() ? [] : bilKunHer(+i);   /* ⭐ 7.0.2 · læst, før kampen er væk */
+    if (_tv) bilFoelg(_tv, foren(bilNoegler(_tv, 0), bilNoegler(_k, 0)));   /* ⭐ 7.0.3 · der står en anden udgave af kampen: billederne bliver på den */
+    S.gemte.splice(+i, 1); S.sletBekraeft = null; S.eksport = null;
+    kampSlettetNu(_k, _bilK); gemAlle();   /* ⭐ 7.0.3 · sletningen rejser med boksen til spillerens andre telefoner */
+    if (_bilK.length) A.bilKampSlet(S.gemte.some(function (g) { return g.id === _sletId; }) ? _bilK : []);   /* ⭐ 7.0.2 · billederne slettes med — når ingen bruger dem (bilSletVent) */
+    if (_sletId && (!teamKunStreaks() || TEAM_SLETTER_OVERALT)) { try { A.kamparkivSlet(_sletId); } catch (_e) {} }   /* ⭐ 7.0.3 · arkivet er spillerens */
     // F7 (20/8): serveren FLETTER kampe (synk v2.7), så en slettet kamp kommer
     // tilbage ved næste synk og bliver stående hos træneren. Mærket her får
     // næste synk til at sende "erstat" — sletningen, familien lige bekræftede,
@@ -15242,21 +15550,45 @@ function bilKunHer(i) {
   const g = S.gemte || [], k = g[i]; if (!k) return [];
   return (bilNRens(bilNoegler(k, i)) || []).filter(function (n) { return !g.some(function (u, j) { return j !== i && bilNoegler(u, j).indexOf(n) >= 0; }); });
 }
-/* linjen ved «Slet PERMANENT»: kun når der ER billeder, som slettes med */
+/* ⭐ 7.0.3 · har telefonen aldrig rakt ud, findes der ingen billeder, og intet rejser. Teamet kan hverken se eller slette spillerens billeder */
+function bilKan() { return !teamKunStreaks() && !!S.spillerNoegle && !!(_maaBillede() || (S.portStatus && S.portStatus.kendt)); }
+/* alle nøgler, der venter på at blive slettet: boksens liste og telefonens egen */
+function bilVentAlle() { const hvem = bilHvem(); return slettetListe().reduce(function (a, e) { return e.h || e.l ? a : foren(a, e.b, 9999); }, foren([], bilVentLaes().filter(function (x) { return x.s === hvem; }).map(function (x) { return x.n; }), 9999)); }
+function bilAfgjort(n) {
+  const hvem = bilHvem(); bilVentGem(bilVentLaes().filter(function (x) { return !(x.n === n && x.s === hvem); }));
+  slettetListe().forEach(function (e) { if ((e.b || []).indexOf(n) >= 0) { e.b = e.b.filter(function (x) { return x !== n; }); e.f = foren(e.f, [n]); } }); slettetGem();
+}
+/* en levende kamp med den slettede kamps bolde, samme dag (nøglen begynder med datoen) */
+function bilTvilling(n) {
+  const e = slettetListe().filter(function (x) { return !x.h && x.s && (x.b || []).indexOf(n) >= 0; })[0]; if (!e) return null;
+  const antal = parseInt(String(e.i).split("-")[1] || "0", 36) || 0; if (!antal) return null;
+  return (S.gemte || []).filter(function (g) {
+    if (nvErKopi(g) || "k" + String(g.dato || "").replace(/[^0-9]/g, "") !== n.split("-")[0] || !sammeNavn(antal, navnAftryk(g), e.m)) return false;
+    const b = boldRaekke(g); for (let o = 0; o + antal <= b.length; o++) if (kortAftryk(b.slice(o, o + antal).join("|")) === e.s) return true;
+    return false;
+  })[0] || null;
+}
+/* linjen ved «Slet PERMANENT»: når der ER billeder, som slettes med — og når vi ikke har fået svar på, om der er. Får en anden udgave af kampen dem, siges intet */
 function bilSletLinje(i, EN) {
-  if (!bilKunHer(i).some(function (n) { return (S.bilPr["kamp|" + n] || []).length > 0; })) return "";
-  return '<p class="lille" data-bil="slettes-med" style="flex:1 0 100%;margin:0">' + (EN ? "The pictures on the match are deleted with it." : "Billederne på kampen slettes med.") + '</p>';
+  const k = (S.gemte || [])[i]; if (!k || !bilKan() || kampTvilling(k)) return "";
+  const n = bilKunHer(i), har = n.some(function (x) { return (S.bilPr["kamp|" + x] || []).length > 0; }), uvist = n.some(function (x) { return S.bilPr["kamp|" + x] === undefined || (S.bilFejl || {})["kamp|" + x]; });
+  if (!har && !uvist) return "";
+  return '<p class="lille" data-bil="slettes-med" style="flex:1 0 100%;margin:0">' + (har ? (EN ? "The pictures on the match are deleted with it." : "Billederne på kampen slettes med.")
+    : (EN ? "Any pictures on the match are deleted with it." : "Har kampen billeder, slettes de med.")) + '</p>';
 }
 /* de nøgler, hvis billeder endnu ikke er slettet hos os: [{ n: nøglen, s: aftryk af spillerens nøgle }] — så en anden konto på telefonen aldrig rydder i sine */
 function bilHvem() { const t = String(S.spillerNoegle || ""); let h = 5381; for (let n = 0; n < t.length; n++) h = ((h * 33) ^ t.charCodeAt(n)) >>> 0; return h.toString(36); }
 function bilVentLaes() { let l = null; try { l = JSON.parse(lager.hent("sai-bil-slet") || "[]"); } catch (_e) {} return (Array.isArray(l) ? l : []).filter(function (x) { return !!x && typeof x.n === "string" && !!bilNRens(x.n) && typeof x.s === "string"; }); }
+/* før telefonen ryddes: også de nøgler, der kun står i listen, bliver liggende — så venter de på denne telefon, selv om boksen ikke nåede at få dem */
+function bilVentBliver() { const hvem = bilHvem(), l = bilVentLaes(); bilVentAlle().forEach(function (n) { if (!l.some(function (x) { return x.n === n && x.s === hvem; })) l.push({ n: n, s: hvem }); }); bilVentGem(l); }
 function bilVentGem(l) { if (l.length) lager.gem("sai-bil-slet", JSON.stringify(l)); else lager.slet("sai-bil-slet"); }
 /* et billede er landet på en kamp. Er kampen slettet imens, slettes billedet også. Kom kampen fra arkivet uden modstanderens navn, bærer den nøglen nu —
    så billedet bliver på den, når navnet kommer tilbage */
 function bilLandet(n) {
   if (!bilIBrug(n)) { A.bilKampSlet([n]); return; }
   let nyt = false;
-  (S.gemte || []).forEach(function (k, j) { if (k && k.navnLaas && !k.bilN && bilNoegler(k, j)[0] === n && bilNRens(n)) { k.bilN = [n]; nyt = true; } });
+  (S.gemte || []).forEach(function (k, j) { if (k && k.navnLaas && !k.bilN && bilNoegler(k, j)[0] === n && bilNRens(n)) k.bilN = [n];
+    if (k && bilNoegler(k, j).indexOf(n) >= 0) { kampRoert(k); nyt = true; } });   /* ⭐ 7.0.3 · en sletning, der er ældre end billedet, tager ikke kampen */
   if (nyt) gemAlle();
 }
 
@@ -18155,8 +18487,8 @@ function _tegn() {
         //   Brugernavnet skrives, spejlet vælges, medlemmet siger ja i sin
         //   egen app. Ingen nøgle, intet link forlader telefonen.
         let famKrop = '<p class="lille" style="margin:0 0 8px">' + (EN
-          ? "Invite someone from your team — type the username from their StreakTennis profile. They say yes in their own app. They enter and see everything except the messages."
-          : "Inviter en fra dit team — skriv brugernavnet fra deres StreakTennis-profil. De siger ja i deres egen app. De taster og ser alt — undtagen beskederne.") + '</p>' +
+          ? "Invite someone from your team — type the username from their StreakTennis profile. They say yes in their own app. They enter and see everything except your messages and the pictures on your matches."
+          : "Inviter en fra dit team — skriv brugernavnet fra deres StreakTennis-profil. De siger ja i deres egen app. De taster og ser alt — undtagen dine beskeder og billederne på dine kampe.") + '</p>' +
           '<div style="display:flex;gap:6px;align-items:stretch">' +
           '<input style="flex:1;min-width:0" data-felt="teamInvUdkast" placeholder="' + (EN?"username":"brugernavn") + '" value="' + esc(S.teamInvUdkast || "") + '" autocapitalize="off" spellcheck="false" autocomplete="off">' +
           '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px;font-size:13px" data-a="budTjekNavn">🔍</button></div>' +
@@ -19466,6 +19798,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
             (aAaben
               ? '<p class="lille" style="margin:8px 0 0;white-space:pre-wrap;color:var(--kridt)">' + esc(_aVis) + '</p>'
               : '<p class="lille" style="margin:6px 0 0;color:var(--daempet)">' + esc(_aVis.replace(/\s+/g," ").slice(0,90)) + '…</p>') +
+            (k.aFra ? '<p class="lille" data-analyse="fra-foer" style="margin:6px 0 0;color:var(--guld)">' + (EN ? "Written before the correction (" : "Skrevet før rettelsen (") + esc(k.aFra) + ').</p>' : '') +   /* ⭐ 7.0.3 */
             // ⭐ v5.9.2 · analysen følger visningens sprog (vej B) — oversættelsen hentes én gang og bor i telefonen
             (_aFremmed
               ? (_aOversat
@@ -19963,9 +20296,9 @@ window.__oskarInit = function(){
   setTimeout(function(){ try { if (!S.klubScannet) A.klubHjem(); } catch (_e) {} }, 1100);   /* ⭐ v5.7.0 · klubben følger kontoen */
   setTimeout(function(){ try { A.bilSletVent(); } catch (_e) {} }, 3200);   /* ⭐ 7.0.2 · billeder fra en slettet kamp, der ikke nåede at blive slettet */
   /* ⭐ v5.7.0 · teamene rejser i den låste kopi — et stille skub, så en telefon med teams sender dem op (aftrykket afgør) */
-  setTimeout(function(){ try { if (!teamKunStreaks() && teamsListe().length && A.skySik) A.skySik(); } catch (_e) {} }, 5000);
+  setTimeout(function(){ try { if (!teamKunStreaks() && A.skySik) A.skySik(); } catch (_e) {} }, 5000);   /* ⭐ 7.0.3 · også uden teams: en kamp eller en sletning uden net når boksen ved næste åbning */
   /* ⭐⭐ v5.12.5 · SPEJLET: kommer nettet tilbage, gemmes det, der ventede — stille (aftrykket afgør, om der ER noget) */
-  try { window.addEventListener("online", function(){ try { A.skySik(); A.kamparkivSik(); } catch (_e) {} }); } catch (_e) {}
+  try { window.addEventListener("online", function(){ try { A.skySik(); A.kamparkivSik(); setTimeout(function () { A.bilSletVent(); }, 4000); } catch (_e) {} }); } catch (_e) {}
   rod.addEventListener("toggle", function(e){ var d = e.target; if (d && d.matches && d.matches("details[data-sf]")) { S._sf = S._sf || {}; S._sf[d.dataset.sf] = d.open; } }, true);
   var _lpT = null, _lpFired = false;
   _nvLaasLyt(rod);   /* ⭐ 5.20.3 · Pro — låsen mod dobbelttryk (før de andre lyttere, så et standset tryk ikke når dem) */

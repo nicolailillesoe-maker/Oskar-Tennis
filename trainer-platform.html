@@ -1515,7 +1515,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.0.2 \u00b7 25. december 2026";
+const VERSION = "v7.0.3 \u00b7 25. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -3328,7 +3328,7 @@ function scDom(felt, v){
   }
   if (felt === "doerNavn") {
     if (v.length < 2) return { ja: false, t: "skriv dit fulde navn" };
-    if (v.toLowerCase() === String(S.doerBrugernavn || "").trim().toLowerCase()) return { ja: false, t: "skriv dit navn her — brugernavnet står i næste felt" };   /* ⭐ v7.0.2 · telefonens adgangskoder satte brugernavnet her — så kender programmet ikke træneren */
+    if (v.toLowerCase() === String(S.doerBrugernavn || "").trim().toLowerCase() && (v === v.toLowerCase() || /[\d_]/.test(v))) return { ja: false, t: "skriv dit navn her — brugernavnet står i næste felt" };   /* ⭐ v7.0.2 · telefonens adgangskoder satte brugernavnet her — så kender programmet ikke træneren · v7.0.3: et fornavn med stort begyndelsesbogstav er et navn */
     return { ja: true, t: "" };
   }
   if (felt === "nyKlubNavn") {   /* ⭐ v7.0.0 · et spejl af basens regel (klub_navn_form); basen er dommeren */
@@ -3494,6 +3494,7 @@ function renderBoksPort(){
       (S.boksTaender ? '⏳ …' : 'Log ind') + '</button>' + fejl +
       '<button class="knap valg" style="margin-top:10px;width:100%;min-height:44px" data-act="boks-glemt">Glemt kodeord? Vælg et nyt</button>' +
       '</div>';
+    h += kontoGitter(kontoBred(prgFlise("til-spiller", "", "🎾", "Skift til spiller", "åbn StreakTennis", "dev-kant-staal")), "top", true);   /* ⭐ v7.0.3 · vejen tilbage til StreakTennis, som på «Venter på din klub» og den lukkede skærm */
   } else {
     h += '<div class="kort sc-op" style="animation-delay:.12s;text-align:left">' +
       '<b style="display:block;margin-bottom:4px">Vælg et nyt kodeord</b>' +
@@ -3844,6 +3845,14 @@ async function budHentMine(kode){
   if (!r || r.fejl) {
     S.tbudBesked = { fejl: true, t: r && r.fejl === "forkert" ? "Kodeordet passer ikke." : r && r.fejl === "netvaerk" ? "Ingen forbindelse — prøv igen." : "Serveren svarede ikke som ventet — prøv igen." };
     render(); return;
+  }
+  /* ⭐⭐ v7.0.3 · KONTOEN HAR EN NØGLE, TELEFONEN HAR INGEN: klubben har lukket træneren ind et andet sted (fx et ja på en anden telefon). Kodeordet er bevist, og nøglen fulgte med svaret —
+     men login spørger aldrig, om den lever, så serveren spørges først. Kun et udtrykkeligt ja åbner; alt andet er som før. */
+  if (r.klub && r.noegle && !lager.hent("klubkode", "")) {
+    S.tbudHenter = true;
+    var ms = await kontoKald("min-status", {}, r.noegle);
+    S.tbudHenter = false;
+    if (ms && ms.kendt === true && ms.klub && (ms.rolle === "admin" || ms.rolle === "traener")) { indIKlubben({ brugernavn: r.brugernavn, navn: r.navn, klub: ms.klub, rolle: ms.rolle, noegle: r.noegle }, k, kode, ""); return; }
   }
   S.tbudKode = kode; S.venterKode = "";
   S.tbudListe = Array.isArray(r.bud) ? r.bud : [];
@@ -4293,17 +4302,49 @@ function impLaes(krop){   /* ⭐ v6.23.0 · fil eller link → forslaget → imp
     var b = document.getElementById("impTjekLaest"); if (b) b.click();
   });
 }
+/* ⭐⭐ v7.0.3 · KLUBBENS PROGRAMBILLEDE TEGNES OM PÅ TELEFONEN, FØR DET SENDES — som spillerens billeder (bilKlargoer i StreakTennis): et lærred kender hverken sted, tidspunkt
+   eller telefon og kan ikke skrive dem videre. Også filnavnet bliver her, for det bærer tit dato og klokkeslæt. 3000 px på længste led (spillerens er 1600): målt på et
+   fotograferet A4-ark læses 5 punkts skrift ved 3000 px som i originalen, ved 1600 slet ikke. Hvid bund, for et gennemsigtigt billede har tit sort skrift. */
+var IMP_KANT = 3000, IMP_LOFT = 4500000;
+function impErBillede(f, b64){ return /^image\//i.test(f.type || "") || /\.(jpe?g|png|webp|gif|bmp|tiff?|avif|hei[cf])$/i.test(f.name || "") ||
+  /^(\/9j\/|iVBORw0K|R0lGOD|UklGR|SUkq|TU0A|AAAA.[GWm2]Z0eX)/.test(b64); }   /* de sidste: filens første tegn (JPEG · PNG · GIF · WebP · TIFF · HEIC), når navnet intet siger */
+function impTegnOm(data){   /* data-URL → en ny JPEG som base64 */
+  return new Promise(function(svar, afvis){
+    var bil = new Image();
+    bil.onerror = function(){ afvis("aabne"); };
+    bil.onload = function(){ try {
+      var b = bil.naturalWidth, h = bil.naturalHeight, m = Math.min(1, IMP_KANT / Math.max(b, h)), l = document.createElement("canvas");   /* bredde og højde er EFTER telefonens rotation */
+      l.width = Math.max(1, Math.round(b * m)); l.height = Math.max(1, Math.round(h * m));
+      var c = l.getContext("2d"); c.imageSmoothingQuality = "high"; c.fillStyle = "#fff"; c.fillRect(0, 0, l.width, l.height); c.drawImage(bil, 0, 0, l.width, l.height);
+      var proev = function(kval){ l.toBlob(function(k){
+        if (!k) { afvis("aabne"); return; }
+        if (k.size > IMP_LOFT) { if (kval > 0.65) proev(kval - 0.1); else afvis("stor"); return; }
+        var rd = new FileReader(); rd.onerror = function(){ afvis("aabne"); }; rd.onload = function(){ svar(String(rd.result || "").replace(/^data:[^,]*,/, "")); }; rd.readAsDataURL(k);
+      }, "image/jpeg", kval); };
+      proev(0.9);
+    } catch (_e) { afvis("aabne"); } };
+    bil.src = data;
+  });
+}
 window.__impFil = function(el){   /* ⭐ v6.23.0 · telefonens egen filvælger — iCloud Drive, Google Drive, OneDrive, Dropbox, billeder */
   var f = el && el.files && el.files[0]; if (!f) return;
   S.imp = S.imp || {};
   if (S.imp.koerer || S.imp.laeser) return;
-  if (f.size > 4500000) { S.imp.fejl = "Filen er for stor — højst 4,5 MB."; render(); impVis(); return; }
+  var heic = /\.(heic|heif)$/i.test(f.name || "") || /hei[cf]/i.test(f.type || "");
+  if (f.size > (impErBillede(f, "") ? 40000000 : IMP_LOFT)) { S.imp.fejl = "Filen er for stor — højst 4,5 MB."; render(); impVis(); return; }   /* ⭐ v7.0.3 · et billede bliver mindre, når det tegnes om */
   if (!f.size) { S.imp.fejl = "Filen er tom."; render(); impVis(); return; }   /* ⭐ v6.24.1 */
-  if (/\.(heic|heif)$/i.test(f.name || "") || /hei[cf]/i.test(f.type || "")) { S.imp.fejl = "Et iPhone-billede i HEIC kan ikke læses — tag et skærmbillede af programmet, eller vælg billedet i Fotos."; render(); impVis(); return; }   /* ⭐ v6.24.1 */
+  var nr = S.impLaesNr = (S.impLaesNr || 0) + 1, slut = function(t){ if (nr !== S.impLaesNr) return; S.imp = S.imp || {}; S.imp.laeser = false; S.imp.fejl = t; render(); impVis(); };   /* ⭐ v7.0.3 · «Ryd» eller en ny fil vinder */
   var rd = new FileReader();
-  rd.onload = function(){ impLaes({ fil: String(rd.result || "").replace(/^data:[^,]*,/, ""), filnavn: f.name || "" }); };
-  rd.onerror = function(){ S.imp.fejl = "Filen kunne ikke læses på telefonen."; render(); impVis(); };
+  rd.onload = function(){
+    if (nr !== S.impLaesNr) return;
+    var data = String(rd.result || ""), b64 = data.replace(/^data:[^,]*,/, "");
+    if (!impErBillede(f, b64)) { impLaes({ fil: b64, filnavn: f.name || "" }); return; }   /* et ark eller en PDF: som den er */
+    impTegnOm(data).then(function(ny){ if (nr === S.impLaesNr) impLaes({ fil: ny, filnavn: "program.jpg" }); }, function(e){   /* ⭐ v7.0.3 · kan det ikke tegnes om, sendes intet */
+      slut(e === "stor" ? "Filen er for stor — højst 4,5 MB." : heic ? "Et iPhone-billede i HEIC kan ikke læses — tag et skærmbillede af programmet, eller vælg billedet i Fotos." : "Filen kunne ikke læses på telefonen."); });
+  };
+  rd.onerror = function(){ slut("Filen kunne ikke læses på telefonen."); };
   rd.readAsDataURL(f);
+  if (impErBillede(f, "")) { S.imp.laeser = true; S.imp.fejl = null; S.imp.fejlMer = null; render(); }   /* ⭐ v7.0.3 · «Læser arket …» står, mens billedet tegnes om */
   try { el.value = ""; } catch (_e) {}
 };
 var DAGE_KORT = ["", "Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"];

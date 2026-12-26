@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.0.2
+Passer til: StreakTennis v7.0.3
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -159,10 +159,10 @@ Tryk **Tilføj** nederst på kampkortet, og tag et billede eller vælg et fra di
 
 ### Mere på kampkortet
 Tryk **Mere**:
-- **Ret opsætningen** — var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**.
+- **Ret opsætningen** — var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**. Den rettede kamp afløser den gamle på alle dine telefoner.
 - **Slå sammen med…** — to kampe, der i virkeligheden var én, bliver til én.
 - **Send til en spiller** — skriv brugernavnet fra spillerens profil, og tryk **Send kampen**. Kampen lander i spillerens app, næste gang den åbnes.
-- **Slet** — fjerner kampen.
+- **Slet** — fjerner kampen på alle dine telefoner.
 
 ### Udviklingen
 Under **UDVIKLING** ser du kamp for kamp, om gratis fejl, vindere, 1. serv og breakbolde går den rigtige vej. Fra tre kampe med bolde kan du trykke **Skriv udviklingen** og få ét brev over dine seneste kampe. Brevet skriver sig selv efter hver femte kamp.
@@ -253,7 +253,7 @@ Tryk **Del StreakTennis** i Streak Zone.
 Åbn **Indstillinger** → **TEAMET**. Skriv brugernavnet fra personens StreakTennis-profil, vælg **Ser alt** eller **Ser kun streaks**, skriv dit kodeord én gang, og tryk **Inviter**. Personen siger ja i sin egen app.
 
 ### Hvad ser teamet?
-Med **Ser alt** ser de dine kampe, din træning og dine analyser — og det, de taster, lander hos dig. Med **Ser kun streaks** ser de dine streaks og kan taste kampe, som lander hos dig. Teamet ser alt undtagen dine beskeder.
+Med **Ser alt** ser de dine kampe, din træning og dine analyser — og det, de taster, lander hos dig. Med **Ser kun streaks** ser de dine streaks og kan taste kampe, som lander hos dig. Teamet ser alt undtagen dine beskeder og billederne på dine kampe.
 
 ### Sådan taster teamet en kamp
 En fra teamet åbner sin egen app, starter kampen som i kapitel 3, og kampen lander hos spilleren, næste gang spilleren åbner sin app.

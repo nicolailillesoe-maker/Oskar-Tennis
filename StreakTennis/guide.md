@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.0.4
+Passer til: StreakTennis v7.0.5
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -31,7 +31,7 @@ På forsiden trykker du **Ny her? Start her** og derefter **Opret spilleren**. D
 Skriv dit brugernavn (eller mailen på kontoen) og dit kodeord, og tryk **Log ind**. Du kan logge ind med samme brugernavn på en hvilken som helst telefon — alt følger med.
 
 ### Har du glemt kodeordet?
-Tryk **Glemt kodeord** ved log ind.
+Tryk **Glemt kodeord** ved log ind. Har du kampe på en anden telefon, så åbn appen dér bagefter, og tryk **Har du skiftet kodeord et andet sted?** under **Indstillinger** → **DIN KONTO** → **DINE DATA**. Skriv det nye kodeord, og tryk **Lås**. Så er alt med, også navne og noter.
 
 ### StreakTennis er med invitation
 Alle herinde er nogen, man kender. Åbn **KAMP**, skriv dit fornavn og gerne en linje om, hvem du er, og tryk **Bed om at komme ind**. Én person får dit fornavn og din linje og siger ja. Imens står der «Du står på listen», og dine træninger og din streak tæller allerede. Tryk **Tjek igen** for at se, om du er lukket ind.
@@ -125,13 +125,16 @@ Fliserne **SENESTE KAMP**, **KAMPENE**, **UDVIKLING** og **ARBEJDSPUNKTER** — 
 Åbn **KAMPENE** og tryk på en kamp. Kortet viser kampens nøgletal: vindere og gaver, 1. serv i spil, vundet på 1. og 2. serv, returpoint og breakbolde. Guldstregen er dit forbilledes niveau. Står en kamp øverst med ⏰ **Ikke afsluttet**, blev den aldrig afsluttet: den er gemt, så ingen bolde går tabt, men den tæller ikke med i dine tal, og «Slet kampen…» fjerner den i to trin.
 
 ### Sådan henter du en analyse
-Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, hvad der virkede, og hvad næste skridt er. Der er to analyser pr. kamp. Er analysen på engelsk, kan du trykke **Vis på dansk**.
+Tryk **Hent analyse** på kampkortet. Analysen bygger på kampens tal og siger, hvad der virkede, og hvad næste skridt er. Der er to analyser pr. kamp: tryk **Skriv igen** ved analysen, så skrives den på ny, og den gamle står, til den nye er her. **Skriv igen** står også ved et svar under **SPØRG IND TIL KAMPEN** og ved kampplanen. Er analysen på engelsk, kan du trykke **Vis på dansk**.
+
+### Historien eller Tallene
+Under **Indstillinger** → **ANALYSERNE** vælger du, hvordan der skrives til dig: **Historien** er din kamp, fortalt i ord, og **Tallene** er din kamp i tal. Valget gælder kampanalysen, svarene, kampplanen og brevet under UDVIKLING. Uden et valg får niveauet Pro Tallene, og de andre niveauer Historien. Det, du allerede har fået, bliver stående.
 
 ### Planen mod kampen
 Lagde du en plan, står **PLANEN MOD KAMPEN** øverst i **SENESTE KAMP** og på kampen under **KAMPENE** — også uden en analyse. Første gang du åbner kampen bagefter, spørger appen **Hvordan gik dine egne mål?** Tryk **Lykkedes**, **Delvist** eller **Næste gang** for hvert af dine egne mål. Kortet viser, hvad der er nået (grønt), tæt på (guld) og til næste gang (blåt). Kan et mål ikke regnes — fx 2. serv i en kamp uden 2. server — står der «kan ikke måles».
 
 ### Spørg ind til kampen
-På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under analysen. Tryk først på, hvordan kampen føltes — trykket gemmes kun på telefonen og sendes kun med, når du spørger ind til kampen; det gør svaret kortere og roligere. Vælg så et spørgsmål, fx «Hvad afgjorde kampen?» eller «Hvad øver jeg til næste gang?». Svaret bygger kun på kampens egne tal og din plan, og det gemmes på kampen, så det samme spørgsmål ikke skal hentes igen. Tryk **Spørg om noget andet** for et nyt spørgsmål. Under spørgsmålene kan du skrive dit eget under **SKRIV DIT EGET SPØRGSMÅL** (højst 150 tegn) og trykke **Spørg**: navnene tages ud, før det sendes, og spørgsmålet og svaret står kun på skærmen, til du forlader rummet. Spørg ind til kampen er med i Fuld adgang, i en plads fra din klub og i en klub, der betaler for sine spillere — ellers står der «kræver Fuld adgang» på flisen.
+På en afsluttet kamp med mindst 8 bolde står **SPØRG IND TIL KAMPEN** under analysen. Tryk først på, hvordan kampen føltes — trykket gemmes kun på telefonen og sendes kun med, når du spørger ind til kampen; det gør svaret kortere og roligere. Vælg så et spørgsmål, fx «Hvad afgjorde kampen?» eller «Hvad øver jeg til næste gang?». Svaret bygger kun på kampens egne tal og din plan, og det gemmes på kampen, så det samme spørgsmål ikke skal hentes igen. Tryk **Spørg om noget andet** for et nyt spørgsmål. Under spørgsmålene kan du skrive dit eget under **SKRIV DIT EGET SPØRGSMÅL** (højst 150 tegn) og trykke **Spørg**: navnene tages ud, før det sendes, og spørgsmålet og svaret gemmes på kampen. De står under **DINE EGNE SPØRGSMÅL** og åbnes uden at blive hentet igen; skraldespanden sletter ét ad gangen. Der er plads til 20 på en kamp. Et team, der ser alt, kan læse dem. Spørg ind til kampen er med i Fuld adgang, i en plads fra din klub og i en klub, der betaler for sine spillere — ellers står der «kræver Fuld adgang» på flisen.
 
 <!-- KUN:laes START -->
 ### Læs højt — kun når det er åbnet
@@ -145,7 +148,7 @@ Står flisen **Læs højt** under svaret i SPØRG IND TIL KAMPEN, læser telefon
 
 <!-- KUN:tale START -->
 ### Tal dit spørgsmål ind — kun når det er åbnet
-I appen fra App Store står knappen **Tal** ved siden af feltet under SKRIV DIT EGET SPØRGSMÅL. Tryk på den, og sig dit spørgsmål: ordene skrives i feltet, og du sender dem selv med **Spørg**. Tryk **Stop**, når du har sagt det. Første gang beder telefonen om lov til mikrofonen og talegenkendelsen.
+I appen fra App Store er **SPØRG MED STEMMEN** det første i rummet. Tryk på flisen, og sig dit spørgsmål: ordene kommer frem, mens du taler. Tryk **Stop**, når du har sagt det, og send det med **Spørg** — eller tryk **Tal igen**, hvis det skal siges om. Første gang beder telefonen om lov til mikrofonen og talegenkendelsen.
 <!-- KUN:tale SLUT -->
 
 ### Sådan sender du analysen til din træner
@@ -184,7 +187,7 @@ Indtil din første kamp viser STATS et eksempel-kort med opdigtede tal. Det fors
 Flisen **Modstandere** på HJEM samler hver modstander, du har spillet mod, under **DINE MODSTANDERE** — hvad hver især kræver af dig, kamp for kamp.
 
 ### Sådan får du en kampplan
-Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på alle dine registrerede kampe mod spilleren og bliver skarpere med flere. Den bygger også på det, der er gået godt i dine seneste 8 kampe mod alle modstandere, og den er ca. et halvt minut om at komme. Kampplanen er med i Fuld adgang, i en plads fra din klub og i en klub, der betaler for sine spillere — ellers står der **Kampplan · kræver Fuld adgang** på knappen.
+Åbn modstanderen og tryk **Kampplan til næste møde**. Planen bygger på bolde, så mindst én kamp mod spilleren skal være tastet bold for bold. Kampe med kun et resultat tæller med i regnskabet, og planen bliver skarpere med flere. Den bygger også på det, der er gået godt i dine seneste 8 kampe mod alle modstandere, og den er ca. et halvt minut om at komme. Kampplanen er med i Fuld adgang, i en plads fra din klub og i en klub, der betaler for sine spillere — ellers står der **Kampplan · kræver Fuld adgang** på knappen.
 
 ### Sådan sammenligner du to
 Vælg to modstandere under **Sammenlign to modstandere** og se side om side, hvad hver især kræver. **Sammenlign med AI** skriver forskellen ud — på Basis står der **Sammenlign med AI · kræver Fuld adgang**, medmindre din klub betaler for sine spillere.
@@ -299,13 +302,13 @@ Priserne er dem, appen viser i denne version:
 Betaler din klub for sine spillere, har du Fuld adgang gennem klubben — og fri streaming kan lægges oven på for 49 kr/md. Har din klub pladser med Fuld adgang, får de første, der siger ja, en plads til og med en fast dato. Datoen står under Din konto.
 
 ### Sådan skifter du plan
-Tryk **Skift plan** (eller **Få fuld adgang**) under PLAN og vælg. I appen fra App Store købes gennem App Store, hvor **Administrér abonnement** og **Gendan køb** også står; på nettet betales med MobilePay.
+Tryk **Skift plan** (eller **Få fuld adgang**) under PLAN og vælg. I appen fra App Store købes gennem App Store, hvor **Administrér abonnement** og **Gendan køb** også står; på nettet betales med MobilePay (hedder Vipps fra 12. januar 2027).
 
 ### Sådan fortryder du et køb
 Inden for 14 dage fra købet kan du fortryde og få hele beløbet tilbage: tryk **Fortryd aftale**.
 
 ### Sådan skifter du kodeord
-Tryk **Skift kodeord**, skriv det nuværende og det nye (mindst 8 tegn), og tryk **Gem**. Husk dit kodeord: modstandernes navne og dine noter er låst med det.
+Tryk **Skift kodeord**, skriv det nuværende og det nye (mindst 8 tegn), og tryk **Gem**. Husk dit kodeord: modstandernes navne, dine noter og dine egne spørgsmål er låst med det.
 
 ### Dine data
 Dine kampe, din træning og dine analyser gemmes automatisk og kommer tilbage, når du logger ind på en ny telefon. Under **DINE DATA** henter **Hent dine data** alt, der ligger på telefonen, og **Hent navnene** åbner modstandernes navne med dit kodeord.

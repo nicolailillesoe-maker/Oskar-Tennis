@@ -1,4 +1,4 @@
-// asc-butik.mjs v4 · butikken i App Store Connect (ordre-171026-03 · 17/10-2026 · v2 samme aften efter Apples 409 på whatsNew · v3 efter 409 på aldersmærket)
+// asc-butik.mjs v5 · butikken i App Store Connect (ordre-171026-03 · 17/10-2026 · v2 samme aften efter Apples 409 på whatsNew · v3 efter 409 på aldersmærket)
 // v4 (ordre-241026-04): billeder sender sættene i butik.json → billeder.saet (6,5" APP_IPHONE_65 + iPad 13") pr. locale · hvert billede
 //     måles lokalt FØR det sendes (PNG 8 bit · RGB uden alfa · sættets «maal» og Apples pixelmål for typen) · forhåndstjek med GET af
 //     alle typer og sæt, før første billede sendes · slutstatus er COMPLETE (eller FAILED), ikke UPLOAD_COMPLETE: værktøjet venter på
@@ -7,6 +7,8 @@
 //     ikke) · «billeder --proeve»: ét billede, ét sæt (det første), én locale (den første); den fulde kørsel nægter at starte, før prøven
 //     er bestået · Apples fejlsvar skrives ordret · netfejl/429/5xx på upload-delene, commit og opslag prøves op til tre gange; en
 //     afbrudt reservation genoptages · en tidsfrist (35 min) gør, at jobbet aldrig dræbes midt i en upload · token'et fornyes undervejs.
+// v5 (25/12-2026): trænerens login til Apple (StreakCoach har sin egen dør) føjes til review-noterne fra DEMO_TRAENER_BRUGER og
+//     DEMO_TRAENER_KODE, dér hvor butik.json har mærket {TRAENER_LOGIN} · mangler de, eller står mærket ikke præcis én gang, stopper «review».
 // v3: review-opslaget går gennem findes() (et 500 er en fejl, ikke «findes ikke») · aldersmærket bærer nu Nicolais svar på de to felter,
 //     Apple krævede (gunsOrOtherWeapons · healthOrWellnessTopics) — typerne måles levende: PATCH → GET → sammenlign; et 409 stopper.
 // v2: «nyt i denne version» sendes KUN, når appen har en tidligere version i butikken (Apple: STATE_ERROR på den første) · Apples
@@ -59,7 +61,7 @@ function tokenet() {
   return TOKEN;
 }
 tokenet();
-for (const k of ["DEMO_BRUGER", "DEMO_KODE"]) if (E[k]) console.log("::add-mask::" + E[k]);
+for (const k of ["DEMO_BRUGER", "DEMO_KODE", "DEMO_TRAENER_BRUGER", "DEMO_TRAENER_KODE"]) if (E[k]) console.log("::add-mask::" + E[k]);
 
 // ── ét kald; en fejl siger status + Apples errors[].code + errors[].detail (aldrig token'et, aldrig headere)
 const SPAERRET = /(inAppPurchaseSubmissions|subscriptionSubmissions|subscriptionGroupSubmissions|reviewSubmissions|appStoreVersionSubmissions|betaAppReviewSubmissions|appStoreVersionReleaseRequests)/i;
@@ -519,6 +521,14 @@ async function review(app) {
       attr.demoAccountRequired = false; attr.notes = R.notesUdenDemo;
     }
     else { attr.demoAccountName = E.DEMO_BRUGER; attr.demoAccountPassword = E.DEMO_KODE; }
+  }
+  if (R.traenerLogin) {   // v5 · noterne må kun love et login, der er der
+    const MAERKE = "{TRAENER_LOGIN}";
+    if (attr.notes.split(MAERKE).length !== 2) stop("mærket " + MAERKE + " står ikke præcis én gang i noterne — intet sendt");
+    if (!E.DEMO_TRAENER_BRUGER || !E.DEMO_TRAENER_KODE) stop("trænerens login mangler i miljøet (DEMO_TRAENER_BRUGER · DEMO_TRAENER_KODE) — intet sendt");
+    attr.notes = attr.notes.split(MAERKE).join("username " + E.DEMO_TRAENER_BRUGER + " · password " + E.DEMO_TRAENER_KODE);
+    if (attr.notes.length > 4000) stop("noterne er " + attr.notes.length + " tegn med trænerens login (loft 4000) — intet sendt");
+    console.log("  · trænerens login sat i noterne (navn og kodeord maskeret)");
   }
   const rd = await kald("GET", "/v1/appStoreVersions/" + v.id + "/appStoreReviewDetail");
   if (findes(rd, "GET /v1/appStoreVersions/{id}/appStoreReviewDetail")) { kraev(await kald("PATCH", "/v1/appStoreReviewDetails/" + rd.j.data.id, { data: { type: "appStoreReviewDetails", id: rd.j.data.id, attributes: attr } }), [200], "PATCH /v1/appStoreReviewDetails/{id}"); console.log("review-oplysninger rettet"); }

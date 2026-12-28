@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ff8PVWXmEdlstyvZY41g0tmD+2R1NlOuyKIAjQM1QfI='; style-src 'sha256-YGt91Br0ggAkNQUlxz7tUIS1pw5tMuSJAqyAlbsLXUg='; connect-src https://dihzphfsffritfszqkko.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dE32gOQWjxv1xtBeDgEnP2QbRLRh9vaLQQJgrzrywQQ='; style-src 'sha256-YGt91Br0ggAkNQUlxz7tUIS1pw5tMuSJAqyAlbsLXUg='; connect-src https://dihzphfsffritfszqkko.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -483,7 +483,7 @@ function gruppe(ord, muligheder) {
 
 /* ── tilføj ── */
 function lavTilfoej(l, ord) {
-  var form = el("form", "tilfoej"), felt = el("input"), ud = el("div", "udfold"), sigP = el("p", "sig"), id = null, sender = false, ur = null;
+  var form = el("form", "tilfoej"), felt = el("input"), ud = el("div", "udfold"), sigP = el("p", "sig"), id = null, sidst = null, sender = false, ur = null;
   form.noValidate = true; felt.type = "text"; felt.placeholder = "Tilføj til " + ord; felt.setAttribute("aria-label", "Ny opgave i " + ord);
   felt.autocomplete = "off"; felt.enterKeyHint = "done";
   var hint = el("p", "under", "Skriv opgaven uden børns navne."), hvem = gruppe("Hvem har den?", ["n", "m", "u"]);
@@ -505,10 +505,12 @@ function lavTilfoej(l, ord) {
     if (!t) { sigP.textContent = "Skriv, hvad der skal gøres."; felt.focus(); return; }
     if (laengde(t) > 140) { sigP.textContent = "Højst 140 tegn. Der står " + laengde(t) + "."; felt.focus(); return; }
     if (!ejer && l !== "ideer") { sigP.textContent = "Vælg, hvem der har den."; hvem.fokus(); return; }
-    sender = true; sigP.textContent = ""; send_.setAttribute("aria-disabled", "true"); id = id || nytId();
+    sender = true; sigP.textContent = ""; send_.setAttribute("aria-disabled", "true");
+    if (!id || sidst !== t) id = nytId();   /* samme tekst igen er det samme forsøg; en anden tekst er en ny opgave og må aldrig lægge sig oven i en, der nåede frem */
+    sidst = t;
     kald("ny", { id: id, liste: l, ejer: ejer, titel: t, note: "" }).then(function (d) {
-      /* svaret på et tidligere forsøg blev tabt, og teksten er rettet siden: ret den, der allerede ligger der */
-      if (d.gentaget && (d.opgave.titel !== t || d.opgave.ejer !== ejer)) return kald("ret", { id: d.opgave.id, version: d.opgave.version, titel: t, ejer: ejer });
+      /* svaret på det samme forsøg blev tabt, og der er valgt en anden ejer siden */
+      if (d.gentaget && d.opgave.ejer !== ejer) return kald("ret", { id: d.opgave.id, version: d.opgave.version, ejer: ejer });
       return d;
     }).then(function (d) {
       skrivninger++; id = null; tag(d.opgave); skriv("faelles-hint", "1"); hint.hidden = true;

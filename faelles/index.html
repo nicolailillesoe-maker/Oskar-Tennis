@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dE32gOQWjxv1xtBeDgEnP2QbRLRh9vaLQQJgrzrywQQ='; style-src 'sha256-YGt91Br0ggAkNQUlxz7tUIS1pw5tMuSJAqyAlbsLXUg='; connect-src https://dihzphfsffritfszqkko.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/opLycJ0KnESsY5GnYC7JXBbay5Dcvg9hwUVJssVxb0='; style-src 'sha256-YGt91Br0ggAkNQUlxz7tUIS1pw5tMuSJAqyAlbsLXUg='; connect-src https://dihzphfsffritfszqkko.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -182,8 +182,9 @@ h2{font-size:22px;line-height:1.2;color:var(--marine);padding-bottom:9px}
 if (window.top !== window.self) return;   // siden vises aldrig inde i en anden side
 
 var BASE = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/";
-var LISTER = [["nu", "Nu"], ["naeste", "Næste"], ["ideer", "Ideer"]];
-var LISTENAVN = { nu: "Nu", naeste: "Næste", ideer: "Ideer", faerdig: "Færdigt" };
+var LISTER = [["nu", "Nu"], ["naeste", "Næste"], ["besluttet", "Besluttet"], ["ideer", "Ideer"]];
+var UDENEJER = { besluttet: 1, ideer: 1 };
+var LISTENAVN = { nu: "Nu", naeste: "Næste", besluttet: "Besluttet", ideer: "Ideer", faerdig: "Færdigt" };
 var HVERT = 60000, VENT = 15000, FORTRYD = 8000;
 var INGEN_NET = "Ingen forbindelse.";
 var STAAR = " Det, du har skrevet, står her stadig.";
@@ -504,7 +505,7 @@ function lavTilfoej(l, ord) {
     var t = rensTitel(felt.value), ejer = hvem.faa(), skrevet = felt.value;
     if (!t) { sigP.textContent = "Skriv, hvad der skal gøres."; felt.focus(); return; }
     if (laengde(t) > 140) { sigP.textContent = "Højst 140 tegn. Der står " + laengde(t) + "."; felt.focus(); return; }
-    if (!ejer && l !== "ideer") { sigP.textContent = "Vælg, hvem der har den."; hvem.fokus(); return; }
+    if (!ejer && !UDENEJER[l]) { sigP.textContent = "Vælg, hvem der har den."; hvem.fokus(); return; }
     sender = true; sigP.textContent = ""; send_.setAttribute("aria-disabled", "true");
     if (!id || sidst !== t) id = nytId();   /* samme tekst igen er det samme forsøg; en anden tekst er en ny opgave og må aldrig lægge sig oven i en, der nåede frem */
     sidst = t;
@@ -609,7 +610,7 @@ function lavRet(r) {
   var din = el("p", "din", "Din udgave");
   var fT = el("textarea"), fN = el("textarea"); fT.rows = 1; fN.rows = 1; fT.enterKeyHint = "done";
   var lT = saml(el("label", "felt"), el("span", "", "Opgave"), fT), lN = saml(el("label", "felt"), el("span", "", "Note"), fN);
-  var hvem = gruppe("Hvem har den?", ["n", "m", "u", ""]), liste = gruppe("Liste", ["nu", "naeste", "ideer"]);
+  var hvem = gruppe("Hvem har den?", ["n", "m", "u", ""]), liste = gruppe("Liste", ["nu", "naeste", "besluttet", "ideer"]);
   liste.ord(function (l) { return LISTENAVN[l]; });
   var sigP = el("p", "sig"); sigP.setAttribute("role", "alert");
   var gem = el("button", "fyldt", "Gem"); gem.type = "submit";
@@ -632,7 +633,7 @@ function lavRet(r) {
   function hoejder() { [fT, fN].forEach(function (t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 1 + "px"; }); }
   function vis() {
     var ja = snavset(), vaek = konflikt && (konflikt.arkiveret || konflikt.liste === "faerdig");
-    hvem.ord(plads); hvem.skjul("", liste.faa() !== "ideer" && hvem.faa() !== "");
+    hvem.ord(plads); hvem.skjul("", !UDENEJER[liste.faa()] && hvem.faa() !== "");
     deres.hidden = din.hidden = !konflikt;
     if (konflikt) {
       var k = konflikt, navn = k.aendret_af === mig ? "Den gemte udgave" : "Udgaven fra " + plads(k.aendret_af).replace(/^Den/, "den");
@@ -669,7 +670,7 @@ function lavRet(r) {
     if (!t) { sigP.textContent = "Skriv, hvad der skal gøres."; fT.focus(); return; }
     if (laengde(t) > 140) { sigP.textContent = "Højst 140 tegn. Der står " + laengde(t) + "."; fT.focus(); return; }
     if (laengde(note) > 1000) { sigP.textContent = "Noten må højst være på 1000 tegn. Der står " + laengde(note) + "."; fN.focus(); return; }
-    if (!n.ejer && n.liste !== "ideer") { sigP.textContent = "Vælg, hvem der har den."; vis(); hvem.fokus(); return; }
+    if (!n.ejer && !UDENEJER[n.liste]) { sigP.textContent = "Vælg, hvem der har den."; vis(); hvem.fokus(); return; }
     if ("titel" in v) v.titel = t; if ("note" in v) v.note = note;
     var fra = grund.liste, k = konflikt, hjem = sted(r.o), kunFlyt = !k && "liste" in v && !("titel" in v) && !("note" in v);
     if (!Object.keys(v).length && !(k && k.arkiveret)) { konflikt = null; lukRet(r); tegn(); return; }
@@ -850,7 +851,7 @@ function slip() {
   var til = t.til, o = r.o;
   if (!til || (til.liste === t.fra.liste && til.nr === t.fra.nr)) { paaPlads(r, y); efterSkriv(); return; }
   var synlige = uden(til.liste, o.id).filter(vises), over = til.nr ? synlige[til.nr - 1].id : null, under = synlige[til.nr] ? synlige[til.nr].id : null;
-  if (!o.ejer && til.liste !== "ideer") { paaPlads(r, y); spoergHvem(o, til.liste, over, under); return; }
+  if (!o.ejer && !UDENEJER[til.liste]) { paaPlads(r, y); spoergHvem(o, til.liste, over, under); return; }
   flytTil(o, til.liste, efter(til.liste, o.id, over, under));
   paaPlads(r, y);
 }
@@ -876,7 +877,7 @@ window.addEventListener("scroll", function () { if (traek && traek.i_gang) foelg
 window.addEventListener("resize", function () { if (traek && window.innerWidth !== traek.bred) afbryd(); });   // telefonens adresselinje ændrer kun højden
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") afbryd(); });
 
-/* En ide uden ejer skal have én, før den kan ligge i Nu eller Næste. Den bliver i Ideer, til der er valgt. */
+/* En opgave uden ejer skal have én, før den kan ligge i Nu eller Næste. Den bliver, hvor den er, til der er valgt. */
 function spoergHvem(o, liste, over, under) {
   var li = el("li", "spoerg"), k = el("div", "knapper"), s;
   function luk() { if (spoerg === s) { spoerg = null; tegn(); } }

@@ -1,4 +1,4 @@
-// asc-butik.mjs v5 · butikken i App Store Connect (ordre-171026-03 · 17/10-2026 · v2 samme aften efter Apples 409 på whatsNew · v3 efter 409 på aldersmærket)
+// asc-butik.mjs v6 · butikken i App Store Connect (ordre-171026-03 · 17/10-2026 · v2 samme aften efter Apples 409 på whatsNew · v3 efter 409 på aldersmærket)
 // v4 (ordre-241026-04): billeder sender sættene i butik.json → billeder.saet (6,5" APP_IPHONE_65 + iPad 13") pr. locale · hvert billede
 //     måles lokalt FØR det sendes (PNG 8 bit · RGB uden alfa · sættets «maal» og Apples pixelmål for typen) · forhåndstjek med GET af
 //     alle typer og sæt, før første billede sendes · slutstatus er COMPLETE (eller FAILED), ikke UPLOAD_COMPLETE: værktøjet venter på
@@ -9,6 +9,9 @@
 //     afbrudt reservation genoptages · en tidsfrist (35 min) gør, at jobbet aldrig dræbes midt i en upload · token'et fornyes undervejs.
 // v5 (25/12-2026): trænerens login til Apple (StreakCoach har sin egen dør) føjes til review-noterne fra DEMO_TRAENER_BRUGER og
 //     DEMO_TRAENER_KODE, dér hvor butik.json har mærket {TRAENER_LOGIN} · mangler de, eller står mærket ikke præcis én gang, stopper «review».
+// v6 (28/12-2026): «ryd-billeder» sletter de gamle skærmbilleder på 7.0.5 — og kun dem. Ejerens ja: 28/12 kl. 22.26. Listen RYD er fast i koden:
+//     version, sæt og hvert billedes md5 og størrelse. Ligger der ét billede, der hverken er på listen eller er butikkens nye, slettes INTET.
+//     Udgaven i butikken måles før, efter det første og efter det sidste billede. «ryd-billeder --proeve» læser kun.
 // v3: review-opslaget går gennem findes() (et 500 er en fejl, ikke «findes ikke») · aldersmærket bærer nu Nicolais svar på de to felter,
 //     Apple krævede (gunsOrOtherWeapons · healthOrWellnessTopics) — typerne måles levende: PATCH → GET → sammenlign; et 409 stopper.
 // v2: «nyt i denne version» sendes KUN, når appen har en tidligere version i butikken (Apple: STATE_ERROR på den første) · Apples
@@ -17,9 +20,9 @@
 //     processingState afvises · kontaktens mail og demo-navnet står aldrig i loggen.
 // Butikssiden, aldersmærket, review-oplysningerne, produkternes metadata og bygget på versionen — gennem App Store Connect API'et,
 // med den nøgle, ios.yml, testflight-grupper.mjs og asc-koeb.mjs allerede bruger, og efter samme mønster.
-// Handlinger (HANDLING): status · tekster · alder · produkter · billeder · billeder --proeve · review · byg · alt (= tekster alder produkter billeder review;
+// Handlinger (HANDLING): status · tekster · alder · produkter · billeder · billeder --proeve · ryd-billeder --proeve · ryd-billeder · review · byg · alt (= tekster alder produkter billeder review;
 //           v4: billeder i «alt» er den fulde kørsel og stopper, til prøven er bestået — så kommer review ikke med)
-// Reglerne: ingen DELETE · intet sendes til review (ingen *Submissions) · PATCH kun på de stier, der står i PATCH_TILLADT ·
+// Reglerne: DELETE kun på /v1/appScreenshots/{id}, og kun fra «ryd-billeder» (v6) · intet sendes til review (ingen *Submissions) · PATCH kun på de stier, der står i PATCH_TILLADT ·
 //           det, der findes, ændres kun, når det er en TEKST (tekster, alder, review) — billeder, der allerede ligger, røres ikke ·
 //           nøglen og token'et skrives ALDRIG i loggen · hvert udfald sin egen linje · «status» skriver kun.
 // Kilden til alt, der skrives: butik/butik.json. Butiksbillederne: mapperne i billeder.saet (butik/skud/65/ · butik/skud/ipad13/);
@@ -67,7 +70,7 @@ for (const k of ["DEMO_BRUGER", "DEMO_KODE", "DEMO_TRAENER_BRUGER", "DEMO_TRAENE
 const SPAERRET = /(inAppPurchaseSubmissions|subscriptionSubmissions|subscriptionGroupSubmissions|reviewSubmissions|appStoreVersionSubmissions|betaAppReviewSubmissions|appStoreVersionReleaseRequests)/i;
 const PATCH_TILLADT = /^\/v1\/(appInfoLocalizations|appStoreVersionLocalizations|ageRatingDeclarations|appStoreReviewDetails|appScreenshots|inAppPurchaseAppStoreReviewScreenshots|subscriptionAppStoreReviewScreenshots|appStoreVersions|appInfos)\/[^/]+$/;
 async function kald(metode, sti, body, taalNet) {   // taalNet (v4): en netfejl giver { status: 0 } i stedet for stop, så kalderen kan prøve igen
-  if (metode === "DELETE") stop("DELETE er spærret i dette værktøj");
+  if (metode === "DELETE" && !(HNAVN === "ryd-billeder" && !PROEVE && RYD_OK.has(sti))) stop("DELETE er spærret i dette værktøj");   // v6: kun de stier, ryd-billeder selv har målt
   if (SPAERRET.test(sti)) stop("review er spærret i dette værktøj");
   if (metode === "PATCH" && !PATCH_TILLADT.test(sti.replace(BASE, "").split("?")[0])) stop("PATCH på " + sti.replace(BASE, "").split("?")[0] + " er ikke tilladt i dette værktøj");
   let r;
@@ -85,6 +88,7 @@ async function kald(metode, sti, body, taalNet) {   // taalNet (v4): en netfejl 
   return { status: r.status, j, tekst, fejl: (j.errors || []).map((x) => x.code + ": " + (x.detail || x.title || "")).join(" · ") };
 }
 const HEADERE = new Set();
+const RYD_OK = new Set();   // v6
 // v4: i «billeder» står Apples fejlsvar ordret (hele errors-listen, eller råteksten uden adresser), ikke kun «code: detail»
 let ORDRET = false;
 const skrub = (t, n) => String(t || "").replace(/https?:\/\/[^\s"'<>]+/g, "[adresse]").replace(/([?&](?:sig|signature|X-Amz-[A-Za-z-]+|token|Expires|Policy|Key-Pair-Id)=)[^&\s"'<>]+/gi, "$1[skjult]").slice(0, n);
@@ -509,6 +513,55 @@ async function billederKoer(app) {
   if (PROEVE) console.log("PRØVEN BESTÅET: " + locales[0] + " · " + saet[0].displayType + " · " + saet[0].raekkefoelge[0] + " er COMPLETE");
 }
 
+// ── RYD-BILLEDER v6 — de 24 gamle skærmbilleder på 7.0.5 (seks i hvert af fire sæt), som ejeren har sagt ja til at slette. Intet andet.
+//    Et billede er «gammelt», når Apples checksum er på listen; oplyser Apple ingen checksum, skal både navn og størrelse passe.
+const RYD = { version: "7.0.5", locales: ["da", "en-GB"], gamle: {   // [navn, md5, bytes] fra butik/skud før ordre-281226-01
+  APP_IPHONE_65: [["1-kamp.png", "854a20188cc96da219d78160805537cf", 964322], ["2-analyse.png", "bdc00500a9ed7757a90a54334a09417a", 698647], ["3-stats.png", "0190b3d31451ce3133906d2d77820cf3", 689599], ["4-udvikling.png", "86de19180675abfbd995c11c268931ce", 801686], ["5-traen.png", "d96cbc32ac0fa975b9b379d4c8c702ac", 686162], ["6-hjem.png", "82c894ae278c39782e764bf184ceed49", 757293]],
+  APP_IPAD_PRO_3GEN_129: [["1-kamp.png", "e84747b6faf028b98b38f897863afb63", 1018552], ["2-analyse.png", "da027dc3d2e0fbdb593323cd06b7c64c", 888003], ["3-stats.png", "583ae6ed8580323fe26420b4e8117fb3", 799778], ["4-udvikling.png", "f43f5bde616b1f14f80d2509ce09efd1", 860849], ["5-traen.png", "02fb3bc2d01e13e31188cf371f93cdc2", 800213], ["6-hjem.png", "afd55012526b0e9de7e2bce62c8a5312", 840379]] } };
+async function skudPaa(v) {   // alle skærmbilleder på en version: { "locale|type": [id, …] }
+  const ud = {};
+  for (const l of (await alle("/v1/appStoreVersions/" + v.id + "/appStoreVersionLocalizations?limit=50", "GET …/appStoreVersionLocalizations")).data)
+    for (const x of (await alle("/v1/appStoreVersionLocalizations/" + l.id + "/appScreenshotSets?limit=50", "GET …/appScreenshotSets")).data)
+      ud[l.attributes.locale + "|" + x.attributes.screenshotDisplayType] = (await alle("/v1/appScreenshotSets/" + x.id + "/appScreenshots?limit=50", "GET …/appScreenshots")).data;
+  return ud;
+}
+async function rydBilleder(app) {
+  const v = await versionen(app), st = vState(v);
+  if (v.attributes.versionString !== RYD.version || st !== "PREPARE_FOR_SUBMISSION") stop("ryd-billeder gælder kun " + RYD.version + " · PREPARE_FOR_SUBMISSION, men den åbne version er " + v.attributes.versionString + " · " + st, "intet slettet");
+  const iButik = (await versionerne(app)).filter((x) => x.id !== v.id && /^READY_FOR_(SALE|DISTRIBUTION)$/.test(vState(x)));
+  if (iButik.length !== 1) stop("der er " + iButik.length + " udgaver i butikken, ventet 1", "intet slettet");
+  const aftryk = async () => { const s = await skudPaa(iButik[0]); return JSON.stringify(Object.keys(s).sort().map((k) => [k, s[k].map((x) => x.id)])); };
+  const butikFoer = await aftryk();
+  const gammelt = (type, a) => (RYD.gamle[type] || []).some(([n, m, b]) => (a.sourceFileChecksum ? String(a.sourceFileChecksum).toLowerCase() === m : sammeNavn(a.fileName, n) && a.fileSize === b));
+  const nyt = (type, a) => ((BUTIK.billeder || {}).saet || []).some((S) => S.displayType === type && S.raekkefoelge.some((f) => sammeNavn(f, a.fileName) && a.sourceFileChecksum && md5(fs.readFileSync(path.join(S.mappe, f))) === String(a.sourceFileChecksum).toLowerCase()));
+  // først måles ALT; ét ukendt billede eller sæt stopper, før noget er slettet
+  const her = await skudPaa(v), slet = [];
+  for (const [k, skud] of Object.entries(her)) {
+    const [locale, type] = k.split("|"); let g = 0, n = 0;
+    if (skud.length && (!RYD.locales.includes(locale) || !RYD.gamle[type])) stop(locale + " · " + type + " · sættet er ikke på listen (" + skud.length + " billeder)", "intet slettet");
+    for (const x of skud) {
+      if (gammelt(type, x.attributes)) { g++; slet.push([locale + " · " + type, x.attributes.fileName, "/v1/appScreenshots/" + x.id]); }
+      else if (nyt(type, x.attributes)) n++;
+      else stop(locale + " · " + type + " · «" + x.attributes.fileName + "» er hverken et af de gamle eller butikkens nye billede", "intet slettet");
+    }
+    if (g > 6) stop(locale + " · " + type + " · " + g + " gamle billeder, ventet højst 6", "intet slettet");
+    console.log(locale + " · " + type + " · " + g + " gamle · " + n + " nye");
+  }
+  console.log("udgaven i butikken: " + iButik[0].attributes.versionString + " · " + JSON.parse(butikFoer).reduce((a, x) => a + x[1].length, 0) + " skærmbilleder · røres ikke");
+  if (PROEVE) { console.log("PRØVEN: " + slet.length + " gamle billeder ville blive slettet · intet slettet"); return; }
+  const samme = async (hvornaar) => { if (await aftryk() !== butikFoer) stop("skærmbillederne på udgaven i butikken har ændret sig " + hvornaar, "intet mere slettet — se efter i App Store Connect"); };
+  for (const [i, [hvor, navn, sti]] of slet.entries()) {
+    RYD_OK.add(sti); const svar = await kald("DELETE", sti); RYD_OK.delete(sti);
+    if (svar.status !== 204 && svar.status !== 404) stop("DELETE /v1/appScreenshots/{id} (" + hvor + " · " + navn + ") svarede " + svar.status, svar.fejl || "intet mere slettet");
+    console.log(hvor + " · " + navn + " · slettet" + (svar.status === 404 ? " (var væk)" : ""));
+    if (i === 0) await samme("efter det første billede");
+  }
+  await samme("efter sletningen");
+  const rest = Object.entries(await skudPaa(v)).flatMap(([k, skud]) => skud.filter((x) => gammelt(k.split("|")[1], x.attributes)));
+  if (rest.length) stop(rest.length + " gamle billeder ligger der stadig", "kør igen");
+  console.log("ryddet: " + slet.length + " gamle billeder slettet · 0 tilbage · udgaven i butikken er uændret");
+}
+
 // ── REVIEW — kontakt, demo-konto (fra miljøet), noter
 async function review(app) {
   lofterne();
@@ -562,9 +615,9 @@ async function byg(app) {
 
 async function alt(app) { for (const h of [tekster, alder, produkter, billeder, review]) { console.log("── " + h.name); await h(app); } }
 
-const HANDLINGER = { status, tekster, alder, produkter, billeder, review, byg, alt };
-if (!Object.hasOwn(HANDLINGER, HNAVN)) stop("ukendt handling «" + HANDLING + "» — brug " + Object.keys(HANDLINGER).join(" · ") + " · billeder --proeve");
-for (const t of TILVALG) if (t !== "--proeve" || HNAVN !== "billeder") stop("ukendt tilvalg «" + t + "» til «" + HNAVN + "» — det eneste tilvalg er «billeder --proeve»");
+const HANDLINGER = { status, tekster, alder, produkter, billeder, "ryd-billeder": rydBilleder, review, byg, alt };
+if (!Object.hasOwn(HANDLINGER, HNAVN)) stop("ukendt handling «" + HANDLING + "» — brug " + Object.keys(HANDLINGER).join(" · ") + " · billeder --proeve · ryd-billeder --proeve");
+for (const t of TILVALG) if (t !== "--proeve" || !["billeder", "ryd-billeder"].includes(HNAVN)) stop("ukendt tilvalg «" + t + "» til «" + HNAVN + "» — «--proeve» hører til «billeder» og «ryd-billeder»");
 if (HNAVN !== "status" && HAENDELSE !== "workflow_dispatch") stop("«" + HANDLING + "» kører kun fra Actions → Run workflow (her: " + (HAENDELSE || "?") + ")");
 console.log("Handling: " + HANDLING + " · hændelse " + (HAENDELSE || "?"));
 await HANDLINGER[HNAVN](await appen());

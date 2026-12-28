@@ -73,6 +73,8 @@ a{color:var(--is)}a:hover{color:#C6EAF5}
    hvor der er en bundmenu at komme under. Paa doerens skaerme var de
    praecis det, der skubbede VALGET 24px over kanten. */
 body.doer .wrap{padding:8px 16px 12px}
+body.doer:has(#tl-uden-klub),body.doer:has(#tl-flise){padding-bottom:env(safe-area-inset-bottom)}
+body.doer:has(#tl-uden-klub) .wrap{padding-bottom:4px}   /* ⭐ 7.1.0 · opret-kortet med en invitation og døren med flisen: ingen luft til en bundmenu, der ikke er her */
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;position:sticky;top:0;z-index:60;background:rgba(12,20,40,.94);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);margin:0 -14px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 /* ⭐ 5.21.5 · SKALLENS TOP — kun i skallen (attributten data-skal-top sættes i opstarten): en fast stribe i toppens farve over
    statusbjælken, så intet ruller ind under uret. Uden for skallen findes attributten ikke, og striben tegnes aldrig. */
@@ -636,7 +638,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.0.5 · 27. december 2026";
+const VERSION = "v7.1.0 · 28. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -734,7 +736,7 @@ function _skalLinkTages(url) {
     const u = new URL(s);
     if (/^[A-Za-z0-9_-]{3,64}$/.test(String(u.searchParams.get("foelg") || "").trim())) return true;
     if (u.searchParams.get("betaling") === "retur" || u.searchParams.get("koeb") === "retur") return true;
-    return /(?:^|[#&])ven=/.test(u.hash || "") || !!nulstilNoegle(u);   /* ⭐ 7.0.5 */
+    return /(?:^|[#&])(?:ven|inv)=/.test(u.hash || "") || !!nulstilNoegle(u);   /* ⭐ 7.0.5 · ⭐ 7.1.0 · #inv= */
   } catch (_e) { return false; }
 }
 function _skalHusk() {
@@ -3599,6 +3601,7 @@ async function inviteretTjek() {
       try {
         ["sai-spillernoegle", "sai-spiller", "sai-brugernavn", "sai-konto",
          "sai-laas", "sai-inviteret", "sai-inviteret-tid", "sai-ejer-hint",
+         "sai-inv-kode", "sai-inv-tid", "sai-inv-vist",   /* ⭐ 7.1.0 · invitationen følger den spiller, der ryddes */
          "sai-plan-oensket"].forEach(function (n) { lager.slet(n); });
         // ⭐ Der siges HVORFOR. En app, der bare glemmer hvem du er,
         //   føles i stykker. Døren viser linjen én gang og sletter den.
@@ -3606,6 +3609,7 @@ async function inviteretTjek() {
       } catch (_e) {}
       SPILLER = ""; S.spillerNoegle = ""; S.mitNavn = null; S.minKonto = null;
       S.portStatus = null; S.velkomstTrin = 0; S.indAaben = false; S.indResultat = null;
+      S.tl = null; S.tlN = false; S.tlAnden = null; S.tlBesked = null; S.tlKvit = null;   /* ⭐ 7.1.0 */
       console.log("[doer] noeglen findes ikke paa serveren — identiteten ryddet");
       render(); return;
     }
@@ -3697,6 +3701,377 @@ function _invitFornavn(v) {
   if (!r) return "";
   return r.charAt(0).toUpperCase() + r.slice(1).toLowerCase();
 }
+
+/* ══ ⭐ 7.1.0 · TRÆNEREN DELER ET LINK · #inv=<kode> ══
+   Træneren sender selv et link i den app, han eller hun vælger. Linket bærer en kode på 24 tegn i FRAGMENTET (det forlader aldrig
+   telefonen i en adresse til serveren). Koden parkeres i lageret og fjernes fra adressen med det samme — undtagen på skærmen «uden appen»
+   (en iPhones browser uden en spiller): dér bliver den stående i sidens egen adresse, til der trykkes videre, så «Åbn i Safari» tager
+   invitationen med (_tlAdrPas). Koden skrives aldrig i en log eller en fejltekst. Opslaget (hvem inviterer) er sit eget kald (uden nøgle-hoved, når telefonen ingen spiller har), højst én gang pr. parkeret
+   kode pr. opstart; svaret holdes i hukommelsen. Appen afgør på STATUS OG KODE: kun 404 med «ukendt» er et dødt link — alt andet er
+   «kunne ikke slås op». En oprettelse stoppes aldrig af et link, og en spiller tilknyttes aldrig en klub, skærmen ikke viste navnet på.
+   Ejerens valg 28/12 kl. 14.09: ét tryk for alle klubber. Kun når motoren svarer to_trin: true (hans fortrydelse, slukket fra fødslen), er der to
+   trin: ingen navne og intet «Ja tak» på opret-kortet. På skærmen før døren står der ingen navne for en klub, en træner selv har oprettet.
+   Intet barn flyttes af et tryk for meget: advarslens to knapper virker først 1,5 sekund efter, at den står på skærmen (S.tlAnden.t), og en knap, der
+   skifter, fordi opslaget lander, virker først efter 1 sekund (o.ny). Imens er de synligt i ro ([data-tl-ro]), og handlingerne spørger selv efter tiden.
+   Navnene fra motoren (klub, fornavn) går gennem esc() hvert sted, de tegnes. Team-visningen parkerer ikke: invitationen er spillerens. */
+const TL_MOENSTER = /^[a-hjkmnp-z2-9]{24}$/, TL_DOEGN = 14, TL_RO_ANDEN = 1500, TL_RO_NY = 1000, _tlHusk = {};
+function _tlRaa() { try { return lager.hent("sai-inv-kode") || ""; } catch (_e) { return ""; } }
+function _tlRyd() { try { lager.slet("sai-inv-kode"); lager.slet("sai-inv-tid"); lager.slet("sai-inv-vist"); } catch (_e) {} }
+/* den parkerede kode, hvis der er én, den er gyldig, og der er gået højst 14 døgn siden parkeringen */
+function _tlVed() {
+  try {
+    if (teamKunStreaks()) return "";
+    const k = _tlRaa(); if (!k) return "";
+    const t = Date.parse(lager.hent("sai-inv-tid") || "");
+    if (!TL_MOENSTER.test(k) || !(t > 0) || Date.now() - t > TL_DOEGN * 864e5) { _tlRyd(); return ""; }
+    return k;
+  } catch (_e) { return ""; }
+}
+/* fragmentet: null uden «inv=» · ellers koden (tom ved et ugyldigt mønster) og resten af fragmentet, som de andre læsere skal have */
+function _tlFraHash(raa) {
+  const s = String(raa || "").replace(/^#/, "");
+  if (!/(?:^|&)inv=/.test(s)) return null;
+  let kode = "";
+  const rest = s.split("&").filter(function (d) {
+    if (d.slice(0, 4) !== "inv=") return true;
+    let v = d.slice(4); try { v = decodeURIComponent(v); } catch (_e) {}
+    const m = /^([a-z0-9]{24})(?![\p{L}\p{N}])/u.exec(String(v).trim().toLowerCase());   /* et punktum, «?utm=1» eller store bogstaver fra beskeden må ikke koste linket */
+    if (m && TL_MOENSTER.test(m[1])) kode = m[1];
+    return false;
+  });
+  return { kode: kode, rest: rest.join("&") };
+}
+/* ÉT sted tager linket imod — opstarten, hashchange og opstartens link kalder alle denne. Et nyt link afløser et parkeret. */
+function _tlModtag(raa, adr) {
+  const f = _tlFraHash(raa); if (!f) return false;
+  try { window.sessionStorage.setItem("sai-inv-start", "1"); } catch (_e) {}   /* telefonen husker sit sidste link: en genindlæsning må ikke parkere det igen, når der er svaret */
+  S.tlAdr = "";
+  if (adr) { try { history.replaceState(null, "", location.pathname + location.search + (f.rest ? "#" + f.rest : "")); } catch (_e) {} }
+  if (!f.kode) return true;   /* et ugyldigt mønster smides væk i stilhed */
+  if (teamKunStreaks()) { S.tlTeam = f.kode; S.tlBesked = null; return true; }   /* team-visningen: holdes kun i hukommelsen, til den er sendt videre */
+  const o = _tlHusk[f.kode];
+  if (o && o.tilstand !== "klub" && o.tilstand !== "to" && o.tilstand !== "henter") delete _tlHusk[f.kode];   /* et nyt tryk må spørge igen */
+  try { lager.gem("sai-inv-kode", f.kode); lager.gem("sai-inv-tid", new Date().toISOString()); lager.slet("sai-inv-vist"); } catch (_e) {}
+  S.tlAnden = null; S.tlBesked = null; S.tlRaad = false;   /* kører et svar på det forrige link, er det nye korts knapper låst, til det er landet */
+  _tlFrem();
+  return true;
+}
+/* invitationsskærmen kommer frem med det samme — men aldrig midt i log ind (der er skrevet i felterne, eller kaldet kører). Midt i opret-kortet
+   skifter skærmen ikke: chippen kommer, og «←» fører til invitationen. */
+function _tlFrem() {
+  if (SPILLER || teamKunStreaks()) { S.tlN = false; return; }
+  const trin = S.velkomstTrin || 0;
+  if (trin === 0) { S.tlN = !(S.logNavn || S.logKode || S.kontoHenter); return; }
+  if (trin === 1) S.velkomstTrin = 0;
+  S.tlN = true;
+}
+/* opstartens link (kold start i appen): læses én gang pr. opstart, og kun hvis koden ikke allerede er parkeret */
+function _tlFraStart(url) {
+  try {
+    let set = ""; try { set = window.sessionStorage.getItem("sai-inv-start") || ""; } catch (_e) {}
+    if (set === "1") return false;
+    const f = _tlFraHash(new URL(String(url || "")).hash); if (!f) return false;
+    try { window.sessionStorage.setItem("sai-inv-start", "1"); } catch (_e) {}
+    if (!f.kode || (!teamKunStreaks() && _tlRaa() === f.kode)) return false;
+    _tlModtag("inv=" + f.kode, false); _tlStart(true); render();
+    return true;
+  } catch (_e) { return false; }
+}
+/* opslaget: sit eget kald. 200 med en klub → gyldigt · 404 «ukendt» → dødt · alt andet → kunne ikke slås op.
+   Uden en spiller på telefonen bærer kaldet INTET nøgle-hoved. Har telefonen en spiller, sendes spillerens egen nøgle med (aldrig teamets),
+   så motoren kan svare 200 for et link, netop den spiller har brugt halvt (kontraktens afsnit 10.5). */
+async function _tlSe(kode) {
+  const st = new AbortController(); const ur = setTimeout(function () { st.abort(); }, 12000);
+  try {
+    const hd = { "content-type": "application/json" }, sn = (SPILLER && !teamKunStreaks()) ? egenNoegle() : "";
+    if (sn && sn.indexOf("fam-") !== 0) hd["x-spiller-noegle"] = sn;
+    const r = await fetch(KLUBBUD_URL, { method: "POST", signal: st.signal, headers: hd,
+      body: JSON.stringify({ handling: "link-se", kode: kode }) });
+    clearTimeout(ur);
+    const d = await r.json().catch(function () { return {}; });
+    const klub = (d && typeof d.klub === "string") ? d.klub.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+    if (r.status === 200 && klub) return { tilstand: d.to_trin === true ? "to" : "klub", selv: d.selvdannet !== false, klub: klub,
+      fra: typeof d.fra_navn === "string" ? d.fra_navn.replace(/\s+/g, " ").trim().slice(0, 40) : "" };
+    if (r.status === 404 && d && d.kode === "ukendt") return { tilstand: "doed" };
+    return { tilstand: "uvis", grund: (r.status === 429 && d && d.kode === "loft") ? "loft" : "" };
+  } catch (_e) { clearTimeout(ur); return { tilstand: "uvis", grund: "" }; }
+}
+function _tlSammeKlub(a, b) { const n = function (x) { return String(x || "").replace(/\s+/g, " ").trim().toLowerCase(); }; return !!n(a) && n(a) === n(b); }
+/* et dødt link · er spilleren i en klub, siges det i stedet for «Bed din træner om et nyt» (det er tit linket, der bragte spilleren ind) */
+function _tlDoedTekst(EN) {
+  const klub = (SPILLER && !teamKunStreaks() && S.klubKode && S.minKlub && S.minKlub !== "Uden klub") ? String(S.minKlub) : "";
+  if (klub) return EN ? "This link has been used or has expired. You’re in " + klub + "." : "Linket er brugt eller udløbet. Du er med i " + klub + ".";
+  return EN ? "This link has been used or has expired. Ask your coach for a new one." : "Linket er brugt eller udløbet. Bed din træner om et nyt.";
+}
+function _tlAlleredeTekst(klub, EN) { return (EN ? "You’re already in " : "Du er allerede med i ") + (klub || (EN ? "the club" : "klubben")) + "."; }
+/* svaret på opslaget er landet */
+function _tlSvar(o) {
+  try {
+    if (S.tl !== o) return;   /* et nyt link har afløst det */
+    const EN = S.sprog === "en";
+    const vist = lager.hent("sai-inv-vist") === "1";   /* har DIN KLUB allerede været åbnet for denne kode, kapres skærmen ikke igen */
+    if (o.tilstand === "doed") {
+      if (_tlRaa() === o.kode) _tlRyd();
+      if (SPILLER) { S.tl = null; S.tlBesked = { doed: true }; if (!vist) _tlTilKlub(); }   /* uden spiller står sætningen på skærmen før døren og på opret-kortet */
+    } else if ((o.tilstand === "klub" || o.tilstand === "to") && SPILLER && S.klubKode && _tlSammeKlub(S.minKlub, o.klub)) {
+      _tlRyd(); S.tl = null; S.tlBesked = { t: _tlAlleredeTekst(o.klub, EN) }; if (!vist) _tlTilKlub();   /* allerede i klubben: intet kort */
+    }
+    render();
+  } catch (_e) {}
+}
+/* den parkerede kode tages op: opslaget startes (én gang pr. kode pr. opstart), og en spiller med en konto får DIN KLUB åbnet */
+function _tlStart(aabn) {
+  try {
+    if (S.tlTeam) { if (aabn && S.tab !== "tlteam") { S.tab = "tlteam"; try { window.scrollTo(0, 0); } catch (_e) {} } return; }
+    const k = _tlVed(); if (!k) return;
+    let o = _tlHusk[k];
+    if (!o) {
+      o = _tlHusk[k] = { kode: k, tilstand: "henter", selv: true, klub: "", fra: "" };
+      setTimeout(function () {
+        _tlSe(k).then(function (r) { o.tilstand = r.tilstand; o.selv = r.selv !== false; o.klub = r.klub || ""; o.fra = r.fra || ""; o.grund = r.grund || "";
+        o.ny = performance.now(); setTimeout(_tlVaagn, TL_RO_NY + 20); _tlSvar(o); },
+        function () { o.tilstand = "uvis"; _tlSvar(o); });
+      }, 0);
+    }
+    S.tl = o;
+    if (aabn) _tlAabn();
+  } catch (_e) {}
+}
+/* ⚙ Indstillinger → DIN KLUB ad appens egen rute. Af sig selv kun én gang pr. parkeret kode; derefter venter kortet dér. */
+function _tlTilKlub() {
+  try {
+    if (!SPILLER || !S.spillerNoegle || teamKunStreaks() || FOELG_KODE) return false;
+    if (S.indResultat || S.tlVent || S.indAaben || S.nulstilToken || S.famTilbud || S.betingelser) return false;
+    if (S.tab === "opsaet" && S.opsAaben === "klub") return true;   /* står der allerede */
+    S.nyKodeAaben = false;
+    return __saiRute("klub") === true;
+  } catch (_e) { return false; }
+}
+function _tlAabn() {
+  try {
+    if (!_tlVed() || lager.hent("sai-inv-vist") === "1") return false;
+    if (!_tlTilKlub()) return false;
+    try { lager.gem("sai-inv-vist", "1"); } catch (_e) {}
+    return true;
+  } catch (_e) { return false; }
+}
+/* «Ja tak · opret mig» står kun, når kortet viser klubbens navn: et gyldigt link, som motoren ikke har sat til to trin */
+function _tlJaVis() { try { return !!(S.tl && S.tl.tilstand === "klub" && S.tl.klub && _tlVed() === S.tl.kode); } catch (_e) { return false; } }
+/* må knappen trykkes? «Ja tak», «Tag imod»: 1 sekund efter, at opslaget landede · advarslens to: 1,5 sekund efter, at den blev tegnet */
+function _tlMaaNy(o) { return !(o && o.ny > 0 && performance.now() - o.ny < TL_RO_NY); }
+function _tlMaaAnden() { const a = S.tlAnden; return !!(a && a.t > 0 && performance.now() - a.t >= TL_RO_ANDEN); }
+function _tlRo(hvad) { return (hvad === "anden" ? _tlMaaAnden() : _tlMaaNy(S.tl)) ? "" : ' disabled data-tl-ro="' + hvad + '"'; }
+/* tiden er gået: knapperne vågner, uden at skærmen tegnes om */
+function _tlVaagn() {
+  try {
+    if (S.tlSvarer || S.indSender) return;   /* låst af et kald: næste tegning afgør det */
+    document.querySelectorAll("[data-tl-ro]").forEach(function (e) {
+      if (e.getAttribute("data-tl-ro") === "anden" ? !_tlMaaAnden() : !_tlMaaNy(S.tl)) return;
+      e.disabled = false; e.removeAttribute("data-tl-ro"); e.style.opacity = "";
+    });
+  } catch (_e) {}
+}
+/* det, et ja giver klubben — over «Ja tak · opret mig» og på kortet i DIN KLUB */
+function _tlSerTekst(EN) { return EN ? "If you say yes, the club’s coaches can see your full name, your matches and your training." : "Siger du ja, kan klubbens trænere se dit fulde navn, dine kampe og din træning."; }
+function _tlHvem(o) { return (o.fra ? esc(o.fra) + " · " : "") + esc(o.klub); }
+/* chippen på opret-kortet (også «Færdiggør din konto»): fire tilstande. Tom uden et link. */
+function _tlChip(EN) {
+  try {
+    const o = S.tl; if (!o) return "";
+    if (o.tilstand !== "doed" && _tlVed() !== o.kode) return "";
+    const boks = function (kant, bund, t, mrk) { return '<div class="lille" id="tl-chip" data-tl="' + mrk + '" style="margin:8px 0 0;padding:6px 11px;border-radius:12px;border:1px solid ' + kant +
+      ';background:' + bund + ';overflow-wrap:anywhere;line-height:1.4">' + t + '</div>'; };
+    const lys = function (s) { return '<span style="display:block;font-size:13px;color:var(--kridt);text-wrap:pretty">' + s + '</span>'; };
+    if (o.tilstand === "klub" && o.klub) return boks("var(--guld)", "rgba(230,176,69,.08)", '🤝 <b style="color:var(--guld)">' + _tlHvem(o) + '</b> ' + (EN ? "has invited you" : "inviterer dig"), "klub");
+    if (o.tilstand === "doed") return boks("var(--kant)", "rgba(255,255,255,.04)", lys(esc(_tlDoedTekst(EN))), "doed");
+    return boks("var(--guld)", "rgba(230,176,69,.08)", lys(EN ? "You have an invitation. You can say yes once your account is ready."
+      : "Du har en invitation. Du kan sige ja, når du er oprettet."), "venter");
+  } catch (_e) { return ""; }
+}
+/* INVITATIONSSKÆRMEN · før døren, på alle telefoner uden en spiller. I en iPhones browser: to trin til appen. I appen og i alle andre browsere: «Opret
+   spilleren» og «Log ind». Et dødt link: kun sætningen og vejen videre. */
+function _tlVis() {
+  try { return !!(S.tlN && S.tl && (S.tl.tilstand === "doed" || _tlVed() === S.tl.kode) && !FOELG_KODE && !SPILLER && !teamKunStreaks()); } catch (_e) { return false; }
+}
+function _tlUdenApp() { return !PLATFORM.app && erIOS(); }
+/* «uden appen» · koden står i sidens egen adresse, så længe skærmen står: «Åbn i Safari» fra en anden app sender den adresse videre. Kaldes efter hver tegning. */
+function _tlAdrPas() {
+  try {
+    const kode = (_tlVis() && _tlUdenApp() && doerNoegle() === "link") ? S.tl.kode : "";
+    if (kode === (S.tlAdr || "")) return;
+    const f = _tlFraHash(location.hash), rest = f ? f.rest : String(location.hash || "").replace(/^#/, "");
+    const frag = [rest, kode ? "inv=" + kode : ""].filter(Boolean).join("&");
+    S.tlAdr = kode;
+    history.replaceState(null, "", location.pathname + location.search + (frag ? "#" + frag : ""));
+  } catch (_e) {}
+}
+function _tlUdenHtml() {
+  const EN = S.sprog === "en", o = S.tl || {}, t = o.tilstand, navne = (t === "klub" || t === "to") && o.selv === false && !!o.klub, udenApp = _tlUdenApp();
+  const stille = function (a, tekst) { return '<div class="raekke" style="margin:14px 0 0"><button class="knap valg" style="min-height:48px;font-size:14px" data-a="' + a + '">' + tekst + '</button></div>'; };
+  const videre = stille("tlVidere", udenApp ? (EN ? "Continue in the browser" : "Fortsæt i browseren") : (EN ? "Continue" : "Fortsæt"));
+  let h = '<div class="mk-n5" id="tl-uden" data-tl="' + esc(t || "") + '"><div style="font-size:46px;line-height:1">🎾</div>' +
+    '<div id="tl-app" style="margin:10px 0 0;font-size:15px;font-weight:900;letter-spacing:2px;color:var(--guld)">StreakTennis</div>';
+  if (t === "doed") return h + '<p style="margin:18px 0 8px;font-size:17px;line-height:1.45;font-weight:700">' + esc(_tlDoedTekst(EN)) + '</p>' + videre + '</div>';
+  const henter = t === "henter";   /* skærmen venter ikke på opslaget: vejen videre står der fra første øjeblik, og navnene lander på deres plads */
+  h += '<h2 style="margin:16px 0 ' + (navne || henter ? "6" : "20") + 'px;text-wrap:balance">' + (EN ? "Your coach has invited you" : "Din træner inviterer dig") + '</h2>';
+  if (navne || henter) h += '<p id="tl-hvem" style="margin:0 0 20px;font-size:17px;line-height:1.35;font-weight:700;overflow-wrap:anywhere;text-wrap:balance">' + (navne ? _tlHvem(o) : '⏳ …') + '</p>';
+  if (!udenApp) return h + '<div class="raekke" style="margin:0"><button class="knap" style="min-height:54px;font-size:16px;font-weight:800;background:var(--guld);color:#12203a" data-a="tlOpret">' +
+    (EN ? "Create the player" : "Opret spilleren") + ' →</button></div>' + stille("tlLogInd", EN ? "Log in" : "Log ind") + '</div>';
+  const trin = function (navn, krop) { return '<div class="kort mk-n5-trin tl-trin" style="padding:18px 14px;margin:0 0 10px;border-color:var(--guld)"><b style="font-size:17px;line-height:1.35">' + navn + '</b>' + krop + '</div>'; };
+  return h + trin(EN ? "1 · Get StreakTennis" : "1 · Hent StreakTennis",
+      '<div class="raekke" style="margin:12px 0 0"><a class="knap mk-a" style="min-height:50px;background:var(--grus)" href="' + APPSTORE_URL + '">' + (EN ? "Get it on the App Store" : "Hent i App Store") + '</a></div>') +
+    trin(EN ? "2 · Tap the link from your coach again" : "2 · Tryk på linket fra din træner igen", '') +
+    '<p style="margin:14px 0 0;font-size:14px;line-height:1.45;color:var(--kridt)">' + (EN ? "Already have the app? Open this page in Safari." : "Har du allerede appen? Åbn siden i Safari.") + '</p>' + videre + '</div>';
+}
+/* DØRENS ENE FLISE · kun i appen, kun uden en spiller, kun når ingen kode er parkeret: den, der trykkede «Åbn» i App Store, kender ikke vejen tilbage til linket */
+function _tlFliseVis() { try { return !!(PLATFORM.app && !SPILLER && !FOELG_KODE && !teamKunStreaks() && !_tlVed()); } catch (_e) { return false; } }
+function _tlFliseHtml(EN) {
+  return _tlFliseVis() ? '<div class="raekke sai-op" id="tl-flise" style="animation-delay:.29s;margin:10px 0 0"><button class="knap valg" style="min-height:44px;font-size:12px" data-a="tlRaad">' +
+    (EN ? "Have a link from your coach?" : "Har du et link fra din træner?") + '</button></div>' : '';
+}
+function _tlRaadHtml(EN) {
+  return '<div id="tl-raad" style="padding:20px 18px 24px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">' +
+      '<button class="knap valg" style="flex:none;width:auto;min-height:44px;padding:0 15px" data-a="tlRaadLuk">←</button>' +
+      '<b style="font-size:17px;text-align:left">' + (EN ? "Have a link from your coach?" : "Har du et link fra din træner?") + '</b></div>' +
+    '<div class="kort sai-op" style="border-color:var(--guld);text-align:center;padding:22px 18px"><div style="font-size:42px;line-height:1">🎾</div>' +
+      '<p style="margin:14px 0 0;font-size:17px;line-height:1.5;text-wrap:pretty">' + (EN ? "Go back to the message from your coach and tap the link again. Your invitation will show up here."
+      : "Gå tilbage til beskeden fra din træner, og tryk på linket igen. Så står invitationen her.") + '</p></div></div>';
+}
+/* DEN VENTENDE SKÆRM · fra «Ja tak · opret mig», til svaret er der: HJEM vises ikke imens, og intet river spilleren væk bagefter */
+function _tlVentHtml(EN) {
+  return '<div id="tl-vent" style="min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:24px 18px 28px;text-align:center"><div style="font-size:52px;line-height:1;margin-bottom:16px">⏳</div>' +
+    '<b style="display:block;font-size:20px;line-height:1.4;overflow-wrap:anywhere;text-wrap:balance">' + (EN ? "You’re joining " : "Du kommer med i ") + esc((S.tlVent && S.tlVent.klub) || (EN ? "the club" : "klubben")) + ' …</b></div>';
+}
+/* Team-visningen · invitationen er spillerens: koden parkeres ikke, og linket kan sendes videre med samme adresse */
+function _tlTeamHtml(EN) {
+  const hvem = esc(String(SPILLER || "").trim() || (EN ? "the player" : "spilleren"));
+  return '<div class="kort" id="tl-team" style="border-color:var(--guld);text-align:center;padding:18px 16px"><div style="font-size:40px;line-height:1">🏛</div>' +
+    '<p style="margin:12px 0 14px;font-size:15px;line-height:1.5;overflow-wrap:anywhere">' + (EN ? "The invitation is for " + hvem + ". Open the link on the player’s own phone." : "Invitationen er til " + hvem + ". Åbn linket på spillerens egen telefon.") + '</p>' +
+    (S.tlTeam ? '<div class="raekke" style="margin:0"><button class="knap" style="min-height:50px;background:var(--grus)" data-a="tlDel">📤 ' + (EN ? "Forward the link" : "Send linket videre") + '</button></div>' : '') +
+    (S.tlBesked && S.tlBesked.t ? '<p class="lille" data-tl-besked style="margin:10px 0 0;color:var(--kridt)">' + esc(S.tlBesked.t) + '</p>' : '') + '</div>';
+}
+/* kaldet, der bruger linket: spillerens egen nøgle (aldrig teamets). Ved «anden-klub» bærer svaret den gamle klub og det, spilleren mister,
+   så advarslen kan stå på kortet FØR trykket; «skift» sendes kun med fra knappen «Ja, flyt mig til …» (ejerens valg 28/12 kl. 14.11). */
+async function _tlBrug(kode, skift) {
+  const sn = egenNoegle(); if (!sn) return { fejl: "mangler-noegle" };
+  const st = new AbortController(); const ur = setTimeout(function () { st.abort(); }, 20000);
+  try {
+    const r = await fetch(KLUBBUD_URL, { method: "POST", signal: st.signal, headers: { "content-type": "application/json", "x-spiller-noegle": sn },
+      body: JSON.stringify(skift === true ? { handling: "link-brug", kode: kode, skift: true } : { handling: "link-brug", kode: kode }) });
+    clearTimeout(ur);
+    const d = await r.json().catch(function () { return {}; });
+    if (r.ok) return d || {};
+    const m = (d && d.mister && typeof d.mister === "object") ? d.mister : null, s = r.status, kd = String((d && d.kode) || "");
+    /* STATUS OG KODE: kun de par, kontrakten kender, har deres egen betydning. Alt andet (500 med en hvilken som helst kode, 404 «handling» fra en ældre motor) er «prøv igen». */
+    const kendt = (s === 404 && kd === "ukendt") || (s === 410 && (kd === "brugt" || kd === "udloebet")) || (s === 409 && (kd === "allerede-i-klubben" || kd === "anden-klub")) ||
+      (s === 403 && (kd === "afvist" || kd === "uden-konto" || kd === "kraever-spillernoegle")) || (s === 429 && kd === "loft");
+    const udenKonto = s === 401 && kd === "adgang" && !S.mitNavn;   /* serveren kender ikke telefonens nøgle, og her er ingen konto: det er kontoen, der mangler */
+    return { fejl: udenKonto ? "uden-konto" : kendt ? kd : "proev-igen", status: s, klub: (d && typeof d.klub === "string") ? d.klub.replace(/\s+/g, " ").trim().slice(0, 80) : "",
+      mister: m ? { plads_til: /^\d{4}-\d{2}-\d{2}/.test(String(m.plads_til || "")) ? String(m.plads_til).slice(0, 10) : "", klub_betaler: m.klub_betaler === true } : null };
+  } catch (_e) { clearTimeout(ur); return { fejl: "netvaerk" }; }
+}
+/* hvert udfald sin egen sætning (princip 75). o er det, opslaget viste (klubben og trænerens fornavn). */
+function _tlFejltekst(r, EN, o) {
+  const k = r && r.fejl, klub = (o && o.klub) || "", fra = (o && o.fra) || "";
+  if (k === "ukendt") return _tlDoedTekst(EN);
+  if (k === "brugt") return EN ? "This link has already been used. Ask your coach for a new one." : "Linket er allerede brugt. Bed din træner om et nyt.";
+  if (k === "udloebet") return EN ? "This link has expired. Ask your coach for a new one." : "Linket er udløbet. Bed din træner om et nyt.";
+  if (k === "allerede-i-klubben") return _tlAlleredeTekst(klub, EN);
+  if (k === "loft") return EN ? "Too many tries today. Try again tomorrow." : "Der er for mange forsøg i dag. Prøv igen i morgen.";
+  if (k === "uden-konto") return EN ? "Create your account first. Then you can say yes to the invitation." : "Opret din konto først. Så kan du sige ja til invitationen.";
+  if (k === "afvist" || k === "kraever-spillernoegle" || k === "netvaerk") return klubBudFejltekst(r);
+  return EN ? "That didn’t work this time. Tap again." : "Det lykkedes ikke denne gang. Tryk igen.";   /* «proev-igen» og alt, motoren ellers måtte svare */
+}
+/* et ja: nøglen og klubben gemmes præcis som efter «Tag imod» på en invitation på brugernavn (klubBudSvar) */
+function _tlInd(r) {
+  S.klubKode = String(r.noegle).toUpperCase(); lager.gem("sai-klubkode", S.klubKode);
+  S.minKlub = r.klub || null; try { if (S.minKlub) lager.gem("sai-min-klub", S.minKlub); } catch (_e) {}
+  S.klubBetaler = r.klub_betaler !== false;
+}
+/* lige efter oprettelsen — KUN når kortet viste klubbens navn i det øjeblik, der blev trykket «Ja tak · opret mig» (o er taget ved trykket).
+   Er et nyt link kommet imens, røres det ikke: kun o's egen kode ryddes. */
+async function _tlEfterOpret(o, EN) {
+  const r = await _tlBrug(o.kode), k = r && r.fejl, ryd = function () { if (_tlRaa() === o.kode) _tlRyd(); if (S.tl && S.tl.kode === o.kode) S.tl = null; };
+  if (r && r.taget === true && r.noegle) {
+    _tlInd(r); ryd();
+    S.tlKvit = { ok: true, klub: String(r.klub || o.klub), til: (r.plads && r.plads.til) ? String(r.plads.til).slice(0, 10) : "" };
+    try { await A.synkroniser(); } catch (_e) {}
+    return;
+  }
+  if (k === "ukendt" || k === "brugt" || k === "udloebet" || k === "allerede-i-klubben") { ryd(); S.tlKvit = { t: _tlFejltekst(r, EN, o) }; return; }
+  S.tlKvit = { venter: true, klub: o.klub };   /* koden bliver liggende · også «anden-klub» (kun «Færdiggør din konto» kan stå i en klub): advarslen vises på kortet i DIN KLUB, aldrig sprunget over */
+}
+/* står en invitation stadig og venter, når kontoen er klar, siger kvitteringen det — også når kortet kun kunne sige «Du har en invitation» */
+function _tlKvitVenter() { if (!S.tlKvit && _tlVed()) S.tlKvit = { venter: true, klub: (S.tl && S.tl.kode === _tlVed() && S.tl.klub) || "" }; }
+/* kvitteringsrejsens første trin: «Du er med i ‹klub›» — og sætningen om Fuld adgang KUN, når svaret bar en plads. Venter invitationen, står vejen til den her. */
+function _tlKvitHtml(EN) {
+  const q = S.tlKvit; if (!q) return "";
+  const ramme = 'animation-delay:.2s;position:relative;z-index:1;margin:14px auto 0;padding:12px 14px;border-radius:14px;overflow-wrap:anywhere;line-height:1.45;text-wrap:balance;', guld = 'border:1px solid var(--guld);background:#1b2233';
+  if (q.ok) { const dato = q.til ? String(brevDato(q.til, EN)).replace(/\.$/, "") : "";
+    return '<div class="sai-op" id="tl-kvit" data-tl="med" style="' + ramme + guld + '"><b style="display:block;font-size:16px">🏛 ' + (EN ? "You’re in " : "Du er med i ") + esc(q.klub) + '</b>' +
+      (dato ? '<span class="lille" style="display:block;margin:5px 0 0;font-size:13.5px;color:var(--kridt)">' + esc(EN ? q.klub + " gives you Full access until " + dato + "." : q.klub + " giver dig Fuld adgang til og med " + dato + ".") + '</span>' : '') + '</div>'; }
+  const klar = EN ? "Your account is ready." : "Din konto er klar.";
+  if (q.venter) return '<div class="sai-op" id="tl-kvit" data-tl="venter" style="' + ramme + guld + '"><p style="margin:0 0 11px;font-size:14.5px">' + klar + " " +
+    (EN ? "Your invitation from " + (q.klub ? esc(q.klub) : "your coach") + " is waiting for you to say yes." : "Invitationen fra " + (q.klub ? esc(q.klub) : "din træner") + " venter på dit ja.") + '</p>' +
+    '<div class="raekke" style="margin:0"><button class="knap" style="min-height:46px;font-size:14px;background:var(--guld);color:#12203a" data-a="tlSe">' + (EN ? "See the invitation" : "Se invitationen") + '</button></div></div>';
+  return '<div class="sai-op" id="tl-kvit" data-tl="besked" style="' + ramme + 'border:1px solid var(--kant);background:#1b2233;font-size:14.5px">' + klar + " " + esc(q.t || "") + '</div>';
+}
+/* er der et team på telefonen, kan linket være til spilleren dér: teamets navne, som registret har dem */
+function _tlTeamNavne(EN) {
+  const l = teamsListe(); if (!l.length) return "";
+  return l.map(function (t) { return String(t.navn || "").trim(); }).filter(Boolean).join(EN ? " or " : " eller ") || (EN ? "the player on your team" : "spilleren på dit team");
+}
+/* kortet «🏛 INVITATION» i ⚙ Indstillinger → DIN KLUB: en spiller med en konto og en parkeret kode */
+function _tlKort(EN) {
+  let h = "";
+  try {
+    if (teamKunStreaks()) return "";
+    const rum = S.opsAaben === "klub", k = _tlVed();
+    if (!rum) {   /* rummet er lukket: en sætning, der er læst, er væk, og advarslen begynder forfra, næste gang den står på skærmen */
+      if (S.tlAnden) S.tlAnden.t = 0;
+      if (S.tlBesked && S.tlBesked.vist) S.tlBesked = null;
+    }
+    if (k && !(S.tl && S.tl.kode === k)) _tlStart(false);   /* står koden parkeret uden et opslag, tages den op her (stadig én gang pr. kode) */
+    const o = (k && S.tl && S.tl.kode === k) ? S.tl : null, laas = S.tlSvarer ? " disabled" : "";
+    if (k) {
+      const nej = '<button class="knap valg" style="min-height:44px"' + laas + ' data-a="tlNej">' + (EN ? "No thanks" : "Nej tak") + '</button>';
+      const tekst = function (s) { return '<p class="lille" style="margin:0 0 9px;font-size:13.5px;line-height:1.45;color:var(--kridt);overflow-wrap:anywhere;text-wrap:pretty">' + s + '</p>'; };
+      const kendt = !!o && (o.tilstand === "klub" || o.tilstand === "to"), udenKonto = kendt && S.tlUdenKonto === k;
+      const mrk = S.tlAnden ? "anden" : !o ? "henter" : udenKonto ? "konto" : o.tilstand;
+      h += '<div class="kort" id="tl-kort" data-tl="' + esc(mrk) + '" style="border-color:var(--guld);margin:0 0 10px">' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--guld);margin-bottom:4px">🏛 INVITATION</div>';
+      if (S.tlAnden) {   /* ADVARSLEN før trykket: spilleren står i en anden klub. Ingen af de to knapper lyser, og de virker først, når der har været tid til at læse */
+        if (rum && !(S.tlAnden.t > 0)) { S.tlAnden.t = performance.now(); setTimeout(_tlVaagn, TL_RO_ANDEN + 20); }
+        const g = S.tlAnden.klub || (EN ? "your club" : "din klub"), G = S.tlAnden.klub || (EN ? "Your club" : "Din klub"), til = (o && o.klub) || (EN ? "the new club" : "den nye klub"), m = S.tlAnden.mister || {};
+        const dato = m.plads_til ? String(brevDato(m.plads_til, EN)).replace(/\.$/, "") : "", ro = laas ? "" : _tlRo("anden");
+        h += tekst(esc(EN ? "You’re in " + g + " now. If you say yes, you’ll move to " + til + "." : "Du står i " + g + " i dag. Siger du ja, flytter du til " + til + "."));
+        if (dato) h += tekst(esc(EN ? G + " gives you Full access until " + dato + ". If you move, it ends within 30 days."
+        : "Du har Fuld adgang fra " + g + " til og med " + dato + ". Flytter du, gælder den højst 30 dage endnu."));
+        else if (m.klub_betaler === true) h += tekst(esc(EN ? G + " covers your access today. If you move, it ends within 30 days."
+        : G + " står for din adgang i dag. Flytter du, gælder den højst 30 dage endnu."));
+        h += tekst(esc(EN ? "You can be in one club at a time. If you want to come back, " + g + " has to invite you again." : "Du kan være i én klub ad gangen. Vil du tilbage, skal " + g + " invitere dig igen."));
+        const knap = function (a, t, sidst) { return '<div class="raekke" style="margin:0' + (sidst ? "" : " 0 8px") + '"><button class="knap valg" style="min-height:46px;overflow-wrap:anywhere' + (ro ? ";opacity:.45" : "") + '"' + laas + ro + ' data-a="' + a + '">' + t + '</button></div>'; };
+        h += knap("tlFlyt", S.tlSvarer ? '…' : esc((EN ? "Yes, move me to " : "Ja, flyt mig til ") + til), false) + knap("tlBliv", esc((EN ? "Stay in " : "Bliv i ") + g), true);
+      }
+      else if (!o || o.tilstand === "henter") h += '<p class="lille" style="margin:0">⏳ …</p>';
+      else if (udenKonto) h += tekst('<b>' + _tlHvem(o) + '</b> ' + (EN ? "has invited you" : "inviterer dig")) + tekst(esc(_tlFejltekst({ fejl: "uden-konto" }, EN, o))) +
+        '<div class="raekke" style="margin:0"><button class="knap" style="flex:2;min-height:44px;background:var(--guld);color:#12203a" data-a="indAabn">' + (EN ? "Create your account" : "Opret din konto") + '</button>' + nej + '</div>';
+      else if (kendt) { const ro = laas ? "" : _tlRo("ny"), team = _tlTeamNavne(EN);
+        h += tekst('<b>' + _tlHvem(o) + '</b> ' + (EN ? "has invited you" : "inviterer dig")) + tekst(esc(_tlSerTekst(EN))) +
+        (team ? tekst(esc(EN ? "Is the link for " + team + "? Then open it on the player’s own phone." : "Er linket til " + team + "? Så åbn det på spillerens egen telefon.")) : '') +
+        '<div class="raekke" style="margin:0"><button class="knap" style="flex:2;min-height:44px;background:var(--guld);color:#12203a;overflow-wrap:anywhere' + (ro ? ";opacity:.45" : "") + '"' + laas + ro + ' data-a="tlJa">' +
+        (S.tlSvarer ? '…' : (S.mitNavn ? (EN ? "Accept as @" : "Tag imod som @") + esc(S.mitNavn) : (EN ? "Accept" : "Tag imod"))) + '</button>' + nej + '</div>'; }
+      else h += tekst(o.grund === "loft" ? esc(_tlFejltekst({ fejl: "loft" }, EN, o)) : EN ? "We couldn’t get the invitation right now." : "Invitationen kunne ikke hentes lige nu.") +
+        '<div class="raekke" style="margin:0"><button class="knap" style="flex:2;min-height:44px;background:var(--grus)" data-a="tlIgen">' + (EN ? "Try again" : "Prøv igen") + '</button>' + nej + '</div>';
+      h += '</div>';
+    }
+    const b = S.tlBesked, bt = b ? (b.doed ? _tlDoedTekst(EN) : b.t) : "";   /* det døde link: sætningen følger klubben, også når den først er kommet hjem bagefter */
+    if (bt) { if (rum) b.vist = true; h += '<p class="lille" id="tl-besked" style="margin:0 0 8px;font-size:13.5px;line-height:1.45;text-wrap:pretty;color:var(--kridt);overflow-wrap:anywhere">' + esc(bt) + '</p>'; }
+  } catch (_e) {}
+  return h;
+}
+/* ⭐ 7.1.0 · #inv= læses ved opstart, før #ven=: koden parkeres, og kun dens egen del tages ud af adressen (de andre læsere får resten) */
+try { _tlModtag(location.hash, true); if (!SPILLER && _tlVed()) S.tlN = true; _tlStart(false); } catch (e) {}   /* uden en spiller står invitationen før døren, også ved næste opstart */
 
 // ⭐⭐ INVITATIONEN · #ven=KODE (v4.45.0), tidligere ?ven=KODE (22/8).
 // FRAGMENTET, IKKE FORESPOERGSLEN: et venne-ID indeholder et fornavn, og
@@ -3875,7 +4250,7 @@ function _hjemLyt() {
         const u = new URL(String((e && e.url) || ""));
         if (nulstilFraLink(e && e.url, false)) return;   /* ⭐ 7.0.5 · linket fra «Glemt kodeord» */
         if (_foelgFraLink(u)) return;   /* ⭐ 5.18.0 net */
-        if (!hjemkomstFraLink(u.searchParams, true) && u.hash && /(?:^|[#&])ven=/.test(u.hash)) location.hash = u.hash;
+        if (!hjemkomstFraLink(u.searchParams, true) && u.hash && /(?:^|[#&])(?:ven|inv)=/.test(u.hash)) location.hash = u.hash;   /* ⭐ 7.1.0 · #inv= */
       } catch (_e) {}
     });
     return true;
@@ -3891,6 +4266,7 @@ if (PLATFORM.app) setTimeout(function () {
     Promise.resolve(P.getLaunchUrl()).then(function (r) {
       try {
         const url = String((r && r.url) || ""); if (!url || nulstilFraLink(url, true)) return;   /* ⭐ 7.0.5 */
+        try { _tlFraStart(url); } catch (_e) {}   /* ⭐ 7.1.0 · kold start med #inv= */
         let set = ""; try { set = window.sessionStorage.getItem("sai-foelg-start") || ""; } catch (_e) {}
         if (set === url) return;
         const u = new URL(url); if (!u.searchParams.get("foelg")) return;
@@ -3909,6 +4285,10 @@ if (PLATFORM.betaling === "apple") setTimeout(function () { try { appleStart(); 
 // sin egen cache — skifter KUN fragmentet, og opstarten koerer aldrig
 // igen. Uden den her lytter ville invitationen falde paa gulvet netop for
 // den, der er hurtigst til at trykke.
+/* ⭐ 7.1.0 · #inv= i en app, der allerede er åben (også fra appUrlOpen, som lægger fragmentet i adressen). Står før #ven=-lytteren, som får resten. */
+window.addEventListener("hashchange", function () {
+  try { if (_tlModtag(location.hash, true)) { _tlStart(true); render(); } } catch (_e) {}
+});
 window.addEventListener("hashchange", function () {
   try {
     if (nulstilFraLink(location.href, false)) { if (VISNING !== "team") history.replaceState(null, "", location.pathname); return; }   /* ⭐ 7.0.5 */
@@ -9824,6 +10204,60 @@ const A = {
       }
     } catch (_e) {} finally { S.klubHjemHenter = false; }
   },
+  /* ⭐ 7.1.0 · TRÆNERENS LINK. «Tag imod som @…» bruger linket på spillerens egen nøgle; knapperne er låst, mens kaldet kører. Står spilleren i en anden
+     klub, svarer motoren «anden-klub», og kortet viser advarslen FØR trykket: «Ja, flyt mig til …» kalder igen med skift, «Bliv i …» rydder koden.
+     Koden ryddes ved et ja, «Nej tak» (kun på telefonen: linket gælder stadig), et dødt eller brugt link, «allerede i klubben», «Bliv i …» og «Opret uden klub».
+     Kommer et nyt link, mens svaret er undervejs, rører svaret kun sit eget: koden ryddes kun, hvis den er k, og advarslen og fejlsætningen vises kun, hvis o står. */
+  tlSvar: async (skift) => {
+    const EN = S.sprog === "en", k = _tlVed(), o = S.tl;
+    if (S.tlSvarer || !k || !o || o.kode !== k || (o.tilstand !== "klub" && o.tilstand !== "to") || !S.spillerNoegle) return;
+    if ((skift === true) !== !!S.tlAnden) return;   /* «flyt» kun fra advarslen, «tag imod» kun uden den */
+    if (skift === true ? !_tlMaaAnden() : !_tlMaaNy(o)) return;   /* et tryk for meget: knappen har ikke stået længe nok til, at nogen har læst den */
+    S.tlSvarer = true; S.tlBesked = null; S.klubBudBesked = null; render();
+    const r = await _tlBrug(k, skift === true), f = r && r.fejl;
+    S.tlSvarer = false;
+    const ryd = function () { if (_tlRaa() === k) _tlRyd(); if (S.tl === o) { S.tl = null; S.tlAnden = null; } };
+    if (r && r.taget === true && r.noegle) {
+      _tlInd(r); ryd();
+      S.klubBudBesked = { fejl: false, t: (EN ? "You are now part of " : "Du er nu en del af ") + (r.klub || (EN ? "the club" : "klubben")) + " ✓" + (r.plads && r.plads.til ? " " + _fuldTil(brevDato(String(r.plads.til).slice(0, 10), EN), EN) : "") };
+      if (r.klub_betaler === false) { S.portStatus = null; inviteretTjek().catch(function () {}); }
+      render();
+      try { await A.synkroniser(); } catch (_e) {}
+      return;
+    }
+    if (S.tl !== o) { if (f === "ukendt" || f === "brugt" || f === "udloebet" || f === "allerede-i-klubben") ryd(); render(); return; }   /* et nyt link står på kortet */
+    if (f === "anden-klub" && skift !== true) { S.tlAnden = { klub: r.klub || "", mister: r.mister || null, t: 0 }; render(); return; }   /* linket er ikke brugt · t sættes, når advarslen tegnes */
+    if (f === "uden-konto") { S.tlUdenKonto = k; render(); return; }   /* kortet siger det selv og viser vejen til «Færdiggør din konto» · koden bliver liggende */
+    S.tlBesked = f === "ukendt" ? { doed: true } : { t: _tlFejltekst(r, EN, o) };
+    if (f === "ukendt" || f === "brugt" || f === "udloebet" || f === "allerede-i-klubben") ryd();
+    render();
+  },
+  tlJa: () => { A.tlSvar(false); },
+  tlFlyt: () => { A.tlSvar(true); },
+  tlNej: () => { if (S.tlSvarer) return; _tlRyd(); S.tl = null; S.tlAnden = null; S.tlBesked = null; render(); },
+  tlBliv: () => { if (_tlMaaAnden()) A.tlNej(); },
+  tlIgen: () => { const k = _tlVed(); if (!k || !_tlHusk[k] || _tlHusk[k].tilstand !== "uvis") return; delete _tlHusk[k]; S.tlBesked = null; _tlStart(false); render(); },   /* et tryk, aldrig af sig selv */
+  tlVidere: () => { S.tlN = false; render(); try { window.scrollTo(0, 0); } catch (_e) {} },   /* «Fortsæt i browseren» · koden er parkeret og tages ud af adressen */
+  tlOpret: () => { S.velkomstTrin = 2; render(); try { window.scrollTo(0, 0); } catch (_e) {} },   /* «←» på opret-kortet fører tilbage til invitationen */
+  tlLogInd: () => { S.tlN = false; S.kortN5 = false; S.velkomstTrin = 0; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
+  tlRaad: () => { S.tlRaad = true; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
+  tlRaadLuk: () => { S.tlRaad = false; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
+  tlSe: () => {   /* kvitteringens «Se invitationen»: rejsen slutter, og DIN KLUB åbner · et venne-link bliver liggende til næste opstart */
+    S.indResultat = null; S.indTrin = 1; S.tlKvit = null; S.indVen = null;
+    try { lager.gem("sai-inv-vist", "1"); } catch (_e) {}
+    if (!_tlTilKlub()) { S.tab = "hjem"; render(); }
+    try { window.scrollTo(0, 0); } catch (_e) {}
+  },
+  tlUdenKlub: () => { if (S.indSender) return; S.tlUdenKlub = true; Promise.resolve(A.indGaa()).then(function () { S.tlUdenKlub = false; }, function () { S.tlUdenKlub = false; }); },   /* koden ryddes først, når kontoen ER oprettet */
+  tlDel: () => {
+    const EN = S.sprog === "en", k = S.tlTeam; if (!k) return;
+    const adr = DEL_URL + "#inv=" + k;   /* samme adresse, som træneren sendte */
+    if (navigator.share) {
+      try { navigator.share({ url: adr }); S.tlBesked = { t: EN ? "The share sheet is open — pick who gets it." : "Delings-arket er åbent — vælg, hvem der skal have det." }; render(); return; } catch (e) {}
+    }
+    S.tlDelTekst = adr; S.tlBesked = { t: EN ? "Link copied — paste it in a message." : "Linket er kopieret — sæt det ind i en besked." };
+    A.kopier("tlDelTekst");
+  },
   klubBudJa: (v) => { A.klubBudSvar(v, true); },
   klubBudNej: (v) => { A.klubBudSvar(v, false); },
   opsFold: (v) => {
@@ -10580,6 +11014,7 @@ const A = {
     //   udgave af den samme kamp bare bliver væk (samme id).
     try { await A.kamparkivHent(true); } catch (_e) {}
     try { A.kamparkivSik(); } catch (_e) {}   // ⭐ v4.114.0 · og det, telefonen har, sendes
+    try { S.tlUdenKonto = ""; _tlStart(true); } catch (_e) {}   /* ⭐ 7.1.0 · logget ind med en parkeret invitation */
     render();
   },
   // (v4.52.0 · opretKonto UDGIK — oprettelsen bor i fordoeren: A.indGaa.)
@@ -11491,7 +11926,7 @@ const A = {
     render();
   },
   velkomstTilbage: () => {
-    S.velkomstTrin = Math.max(0, (S.velkomstTrin || 0) - 1);
+    S.velkomstTrin = (S.tlN && S.tl) ? 0 : Math.max(0, (S.velkomstTrin || 0) - 1);   /* ⭐ 7.1.0 · «←» fører til invitationen, når den førte hertil */
     try { window.scrollTo(0, 0); } catch (_e) {}
     render();
   },
@@ -13440,6 +13875,8 @@ const A = {
   indGaa: async () => {
     const EN = S.sprog === "en";
     if (S.indSender) return;
+    const _tlUden = S.tlUdenKlub === true, _tlO = (!_tlUden && _tlJaVis()) ? { kode: S.tl.kode, klub: S.tl.klub, fra: S.tl.fra } : null, _tlK = _tlRaa();   /* ⭐ 7.1.0 · det, kortet viste i det øjeblik, der blev trykket */
+    if (_tlO && !_tlMaaNy(S.tl)) return;   /* ⭐ 7.1.0 · knappen er lige blevet til «Ja tak»: et tryk, der var ment til den forrige, melder ingen ind */
     const fejl = (t) => { S.indBesked = { fejl: true, t: t }; render(); };
     // ⭐ v4.147.0 · DET FULDE NAVN tastes; kaldenavnet er det f\u00f8rste ord.
     const fuldt = (S.navnUdkast || (S.indAaben ? (SPILLER || "") : "")).replace(/\s+/g, " ").trim().slice(0, 60);
@@ -13455,10 +13892,11 @@ const A = {
     const mail = (S.indMail || "").trim().toLowerCase();
     if (!/^[^@\s]{1,64}@[^@\s.]+(\.[^@\s.]+)+$/.test(mail))
       return fejl(EN ? "Write a real email address." : "Skriv en rigtig mailadresse.");
-    S.indSender = true; S.indBesked = null; render();
+    S.indSender = true; S.indBesked = null; S.tlKvit = null; S.tlVent = _tlO ? { klub: _tlO.klub } : null; render();   /* ⭐ 7.1.0 · den ventende skærm */
     const r = await A.kontoKald("opret", { brugernavn: bn, kode: _kode, mail: mail, fornavn: navn, fuldt_navn: (fuldt.indexOf(" ") > 0 ? fuldt : "") });   /* ⭐ v4.147.0 · konto v7 */
     S.indSender = false;
     if (r.fejl) {
+      S.tlVent = null;   /* ⭐ 7.1.0 · kortet kommer igen med felterne og sætningen */
       S.indBesked = { fejl: true, t: r.t || (r.fejl === "navn-taget"
         ? (EN ? "That username is taken — pick another." : "Det brugernavn er taget — vælg et andet.")
         : (EN ? "Could not create the account — try again." : "Kunne ikke oprette kontoen — prøv igen.")) };
@@ -13478,9 +13916,11 @@ const A = {
     // Koden — formatet afgoer grenen. XXXX-XXXX-XXXX er en klubkode
     // (udstederens format, ingen forvekslingstegn); alt andet gyldigt
     // er venne-vejen (ID, gammel kode eller brugernavn).
-    const kode = (S.indKlubkode || "").trim();
+    const kode = _tlUden ? "" : (S.indKlubkode || "").trim();   /* ⭐ 7.1.0 · «Opret uden klub» bruger heller ikke en parkeret klubnøgle */
     const erKlub = /^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/.test(kode);
-    if (erKlub) {
+    S.tlN = false; if (_tlUden && _tlK && _tlRaa() === _tlK) { _tlRyd(); S.tl = null; } else if (S.tl && S.tl.tilstand === "doed") S.tl = null;   /* ⭐ 7.1.0 · «Opret uden klub» rydder koden (aldrig et link, der er kommet imens) */
+    if (_tlO) { await _tlEfterOpret(_tlO, EN); if (_invitVed()) S.indVen = _invitVed(); }   /* ⭐ 7.1.0 · linket vinder grenen; #ven= behandles bagefter som før */
+    else if (erKlub) {
       S.klubKode = kode.toUpperCase(); lager.gem("sai-klubkode", S.klubKode);
       try { await A.synkroniser(); } catch (_e) {}
     } else if (kode && _invitGyldig(kode)) {
@@ -13494,6 +13934,7 @@ const A = {
     S.portStatus = null;
     try { await inviteretTjek(); } catch (_e) {}
     const inde = !!(S.portStatus && S.portStatus.kendt && S.portStatus.status === "godkendt");
+    S.tlVent = null; S.tlUdenKonto = ""; _tlKvitVenter();   /* ⭐ 7.1.0 */
     S.indResultat = inde ? "inde" : "koe"; S.indTrin = 1;
     S.indAaben = false; S.velkomstTrin = 0;
     // Uden venne-kode skal opstartens invitations-hilsen ikke kapre noget.
@@ -13948,7 +14389,7 @@ const A = {
     // ⭐ v4.63.0 · spoergsmaalet er besvaret (ja eller «senere») — saa
     // skal loefte-flaget vaek, ellers spoerger vi ved hver opstart.
     try { lager.slet("sai-push-vil"); } catch (_e) {}
-    S.indResultat = null; S.indTrin = 1;
+    S.indResultat = null; S.indTrin = 1; S.tlKvit = null;   /* ⭐ 7.1.0 */
     if (S.indVen) {
       // venne-koden tages op NU — _invitTag aabner vennezonen med koden
       // i feltet og hilsnen foedt udfyldt. Trykket paa Send er stadig
@@ -13958,6 +14399,7 @@ const A = {
       render();
       return;
     }
+    if (_tlAabn()) return;   /* ⭐ 7.1.0 · en invitation, der venter: ⚙ Indstillinger → DIN KLUB */
     S.tab = "hjem"; render();
   },
   // Julies og Philips vej: telefonen HAR en spiller — fordoeren aabnes
@@ -15519,8 +15961,9 @@ try {
 let _doerSidst = { n: "", t: 0 };
 function doerNoegle() {
   if (FOELG_KODE || !document.body.classList.contains("doer") || S.teamLukket || S.famTilbud || S.flytTilbud || S.nulstilToken || S.betingelser) return "";
+  if (S.tlVent) return "vent";   /* ⭐ 7.1.0 */
   if (S.indResultat) { const t = S.indTrin || 1; return "rejse|" + S.indResultat + "|" + (S.liveDemo ? "live" : t + (t === 2 ? "|" + [S.indRolle || "", !!S.indUdtjek, _pladsAf() || "", !!S.klubKode && S.klubBetaler !== false].join() : "")); }
-  return S.indAaben ? "konto" : (S.velkomstTrin === 0 && _n5Vis()) ? "kort" : "trin" + (S.velkomstTrin || 0);
+  return S.indAaben ? "konto" : (S.velkomstTrin === 0 && _tlVis()) ? "link" : (S.velkomstTrin === 0 && S.tlRaad && _tlFliseVis()) ? "raad" : (S.velkomstTrin === 0 && _n5Vis()) ? "kort" : "trin" + (S.velkomstTrin || 0);   /* ⭐ 7.1.0 */
 }
 function doerRo() {
   const n = doerNoegle(), nu = performance.now();
@@ -15547,6 +15990,7 @@ function render() {
   { const q = document.getElementById("rum-skaerm"); const id = q ? (q.getAttribute("data-rum-skaerm") || "") : ""; if (id.indexOf("stat-") === 0 || id === "traen-saeson") _stRul = { id: id, top: q.scrollTop, y: _saesonY(q), luft: !!q.querySelector("[data-saeson-luft]") }; }
   _tegn();
   doerRo();   /* ⭐ 7.0.2 · de indledende skærme spiller deres animation én gang */
+  _tlAdrPas();   /* ⭐ 7.1.0 · «uden appen»: koden står i adressen, så længe skærmen står */
   if (krFriHar() && !document.querySelector('#rum-skaerm[data-rum-skaerm="kamp-spoerg"]')) krFriRyd(true);   /* ⭐ 5.25.2 · forlader man rummet, er dit eget spørgsmål og svaret væk — intet gemmes */
   if ((_tale.til || _tale.besked || _laes.hvad) && !document.querySelector('#rum-skaerm[data-rum-skaerm="kamp-spoerg"]')) stemmeRyd();   /* ⭐ 5.27.0 · også fra et opstillet svar */
   if ((_laes.flere || _laes.besked || _lyd.sig) && !document.querySelector('#rum-skaerm[data-rum-skaerm="kamp-spoerg"]')) stemmeRyd();   /* ⭐ 7.0.0 · de udfoldede stemmer, sætningen og den huskede lyd forlader rummet med spilleren */
@@ -16487,7 +16931,7 @@ function _tegn() {
   //   styrer KUN polstring — app-siderne beholder deres 40px i bunden,
   //   hvor der er en bundmenu at komme under.
   try { document.body.classList.toggle("doer",
-        !SPILLER || !!S.famTilbud || !!S.indAaben || !!S.indResultat || !!S.nulstilToken
+        !SPILLER || !!S.famTilbud || !!S.indAaben || !!S.indResultat || !!S.tlVent || !!S.nulstilToken   /* ⭐ 7.1.0 · tlVent */
         || !!S.betingelser || !!S.liveDemo); } catch (_e) {}
     let h = '<div class="topbar"><span class="brand">'+'<img class="brandlogo" src="'+(KLUBLOGO||SAILOGO)+'" alt="">'+'<span class="brandtxt"><span class="wordmark">'+HOLDNAVN()+'</span><span class="brandby">'+(KLUB?esc(KLUB)+" · ":"")+'StreakTennis</span></span></span><button class="sprogknap" data-a="sprog">'+(EN?"\u{1F310} Dansk":"\u{1F310} English")+'</button></div>';
 
@@ -16502,7 +16946,7 @@ function _tegn() {
   // en spiller blev invitationskortet aldrig tegnet (kortet lå bag
   // «ingen spiller»-porten), så team-linket gjorde INGENTING. Det var
   // fejlen, Nicolai så i aften.
-  if (!SPILLER || S.famTilbud || S.indAaben || S.indResultat || S.nulstilToken || S.betingelser) {
+  if (!SPILLER || S.famTilbud || S.indAaben || S.indResultat || S.tlVent || S.nulstilToken || S.betingelser) {   /* ⭐ 7.1.0 · tlVent */
     // ⭐ FAMILIE-LINKET foerst (v4.2): en frisk telefon, der aabnes med et
     // ?familie=-link, skal ikke opfinde en ny spiller — den skal MED paa
     // holdet. Trykket ER tilslutningen; foer det sendes intet bindende.
@@ -16589,7 +17033,7 @@ function _tegn() {
           (S.sprog === "en"
             ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent when the answer is fetched — the names the app knows are removed first. The question and the answer are kept on the match: on the phone and in the locked backup. A team that sees everything can read them, and each question can be deleted on its own. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer. We count how many times you have asked the guide each day. On the phone, the app keeps how many analyses each match has received. If you speak a question, the phone turns your speech into text with Apple’s speech recognition. The sound may be sent to Apple, and we only get the text. If you or your team tap “Read aloud”, the text of the answer may be sent to Google’s speech service in the EU, which turns it into sound. The app first removes the names it recognises. A single name may slip through. We keep neither the text nor the sound, only how many characters have been read aloud each day. Otherwise the phone’s own voice reads the answer, if the phone has one.") +
               _b("The backup", "Your matches (every ball, the result, the plan, the analysis and the answers to the set questions) and your development letter are kept readable with us — without opponents’ names and without your notes — so they come back with your account alone. Names, notes and your own questions with their answers are kept only in a box locked with your password; we cannot open it. The coach's locked copies are also kept for up to 90 days, so they can be brought back after an error. We cannot open them. If the coach deletes their account, they are deleted at once.") +
-              _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log.") +
+              _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log. If a coach invites you to their club with a link, the coach sends it in the app he or she chooses, and we only store which club and coach it came from, and when you said yes.") +
               _b("What friends see", "Your nickname, your username, your avatar, the few words you may write about yourself (never shown to anyone but friends), your streak and — while a match is live — the score. Never your messages. If you share a match (live or from the archive), the score, tournament and opponent travel with it; friends see the opponent shortened.") +
               _b("The email", "Only used to get back in if the password is forgotten. Never shown to anyone, never used for ads. If the player is under 18, the email must belong to a parent or guardian.") +
               _b("Search", "Approved players can find you by searching your username — the result shows username, club and birth year. Turn it off under Settings; exact lookups on your name or ID still work, and any find is only ever a request you accept or decline.") +
@@ -16598,7 +17042,7 @@ function _tegn() {
               _b("Leaving", "Log out clears your matches, notes and names from the phone. The key to your locked backup stays together with your settings, so the backup can be opened when you log in again or reset your password from the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : !S.klubPlusKendt ? ". A subscription in " + mpNavn() + " stops with the account. A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in " + mpNavn() + ". It cannot be undone.") + " If you are a coach, you can delete your coach account under Your account in StreakCoach — on the web and in the StreakTennis app from the App Store, where StreakCoach is also found.")
             : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med, når svaret hentes — de navne, appen kender, fjernes først. Spørgsmålet og svaret gemmes på kampen: på telefonen og i den låste sikkerhedskopi. Et team, der ser alt, kan læse dem, og hvert spørgsmål kan slettes for sig. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret. Vi tæller, hvor mange gange du har spurgt guiden hver dag. På telefonen gemmer appen, hvor mange analyser hver kamp har fået. Taler du et spørgsmål ind, laver telefonen din tale om til tekst med Apples talegenkendelse. Lyden kan blive sendt til Apple, og vi får kun teksten. Trykker du eller dit team på «Læs højt», kan svarets tekst blive sendt til Googles taletjeneste i EU, som laver den til lyd. Appen fjerner først de navne, den genkender. Et enkelt navn kan slippe med. Vi gemmer hverken teksten eller lyden, kun hvor mange tegn der er læst op hver dag. Ellers læser telefonens egen stemme svaret, hvis telefonen har en.") +
               _b("Sikkerhedskopien", "Jeres kampe (hver bold, resultatet, planen, analysen og svarene på de faste spørgsmål) og udviklingsbrevet gemmes læsbart hos os — uden modstandernes navne og uden jeres noter — så de kommer tilbage med kontoen alene. Navne, noter og jeres egne spørgsmål med svar gemmes kun i en boks, der er låst med jeres kodeord; den kan vi ikke åbne. Trænerens låste udgaver gemmes også i op til 90 dage, så de kan hentes frem igen efter en fejl. Vi kan ikke åbne dem. Sletter træneren sin konto, slettes de med det samme.") +
-              _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log.") +
+              _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log. Inviterer en træner dig til sin klub med et link, sender træneren det selv i den app, han eller hun vælger, og vi gemmer kun, hvilken klub og træner det kom fra, og hvornår du sagde ja.") +
               _b("Hvad venner ser", "Kaldenavn, brugernavn, avatar, de få ord I selv skriver om jer (vises kun for venner — aldrig i søgning), streaken og — mens en kamp er live — stillingen. Aldrig jeres beskeder. Deler I en kamp (live eller fra arkivet), rejser stillingen, turneringen og modstanderens navn med — venner ser modstanderen forkortet.") +
               _b("Mailen", "Bruges kun til at komme ind igen, hvis kodeordet glemmes. Vises aldrig for nogen og bruges aldrig til reklamer. Er spilleren under 18, skal mailen tilhøre en forælder eller værge.") +
               _b("Søgning", "Godkendte spillere kan finde dig ved at søge på dit brugernavn — der vises brugernavn, klub og årgang. Slå det fra under Indstillinger; eksakt opslag på navn/ID virker stadig, og et fund er altid kun en anmodning, du selv siger ja eller nej til.") +
@@ -16618,6 +17062,7 @@ function _tegn() {
     // bolde der falder ned/hopper rundt. Og man trykker paa naeste.»
     // Prikkerne, titlerne og Videre-knappen er MAALT af kampstartens
     // wizard (S.wiz) — samme sprog, saa appen foeles som ét stykke.
+    if (S.tlVent) { el.innerHTML = _tlVentHtml(S.sprog === "en"); return; }   /* ⭐ 7.1.0 · fra «Ja tak · opret mig», til svaret er der */
     if (S.indResultat) {
       // ⭐⭐⭐ v4.62.0 · LIVE-EKSEMPLET — «det skal allerede vaere der
       // wow'et kommer». Appens EGEN kamptavle, med fiktiv kamp: det her
@@ -16698,7 +17143,8 @@ function _tegn() {
           '<div class="sai-op" style="animation-delay:.12s;font-size:20px;font-weight:900;letter-spacing:1px;color:var(--guld);margin-bottom:12px">@' + esc(S.mitNavn || "") + '</div>' +
           '<p class="lille sai-op" style="animation-delay:.18s;margin:0 auto;max-width:21em;line-height:1.6">' + (S.sprog === "en"
             ? "That name is yours now — on any phone, and everything on this one comes along."
-            : "Det navn er dit nu — på en hvilken som helst telefon, og alt på den her følger med.") + '</p>';
+            : "Det navn er dit nu — på en hvilken som helst telefon, og alt på den her følger med.") + '</p>' +
+          _tlKvitHtml(S.sprog === "en");   /* ⭐ 7.1.0 · «Du er med i ‹klub›» */
         _knap = '<button class="knap stor sai-op" style="animation-delay:.24s;background:var(--grus)" data-a="indNaeste">' + (S.sprog === "en" ? "Next" : "Videre") + ' →</button>';
       } else if (_tr === 2) {
         // ⭐⭐⭐ v4.61.0 · VALGET — Nicolais design: «to knapper efter
@@ -16943,6 +17389,8 @@ function _tegn() {
       return;
     }
     /* ⭐ 5.23.0 · N5 · den, der har scannet et kort i browseren uden en spiller, ser HVORFOR — derefter døren, urørt */
+    if (S.velkomstTrin === 0 && !S.indAaben && _tlVis()) { el.innerHTML = _tlUdenHtml(); return; }   /* ⭐ 7.1.0 · hvem inviterer, før døren */
+    if (S.velkomstTrin === 0 && !S.indAaben && S.tlRaad && _tlFliseVis()) { el.innerHTML = _tlRaadHtml(S.sprog === "en"); return; }   /* ⭐ 7.1.0 · bag dørens flise */
     if (S.velkomstTrin === 0 && !S.indAaben && _n5Vis()) { el.innerHTML = _n5Html(); return; }
     if (S.velkomstTrin === 0 && !S.indAaben) {
       el.innerHTML =
@@ -16998,6 +17446,7 @@ function _tegn() {
           /* ⭐ 5.22.0 · trænerens vej ind: ét tryk til StreakCoach. Rækken og knappen er naboens («Glemt kodeord» i _loginKort). Tegnes kun, når adressen findes — og ikke, mens døren siger «Din konto er slettet» (dér ville døren rulle) */
           (STREAKCOACH_URL && !S.kontoSlettetVist ? '<div class="raekke sai-op" style="animation-delay:.29s;margin:10px 0 0"><button class="knap valg" style="min-height:44px;font-size:12px" data-a="tilStreakCoach">' +
             (S.sprog === "en" ? "Are you a coach? Open StreakCoach" : "Er du træner? Åbn StreakCoach") + '</button></div>' : '') +
+          _tlFliseHtml(S.sprog === "en") +   /* ⭐ 7.1.0 · dørens ene nye flise: kun i appen uden en parkeret kode */
           '<p class="lille sai-op" style="animation-delay:.3s;margin:10px auto 0;opacity:.45;font-size:10.5px">' + VERSION + SKAL + '</p>' +
         '</div>';
       return;
@@ -17051,8 +17500,8 @@ function _tegn() {
           '<input data-felt="navnUdkast" maxlength="60" placeholder="' + (S.sprog === "en" ? "e.g. Emma Kjær" : "fx Emma Kjær") + '" value="' + esc(S.navnUdkast || "") + '">' +
           // ⭐ v4.147.0 · tre navne, sagt \u00e6rligt her, hvor de tastes (Nicolai 12/9)
           '<p class="lille" style="margin:4px 0 0;opacity:.7">' + (S.sprog === "en"
-            ? "Only your coach sees it. Friends see your first name."
-            : "Kun din tr\u00e6ner ser det. Venner ser dit fornavn.") + '</p>' +   /* ⭐ v5.9.1 · én linje (Nicolai 28/9: «alt for rodet») */
+            ? (_tlJaVis() ? "The club’s coaches see it. Friends see your first name." : "Only your coach sees it. Friends see your first name.")   /* ⭐ 7.1.0 */
+            : _tlJaVis() ? "Klubbens trænere ser det. Venner ser dit fornavn." : "Kun din tr\u00e6ner ser det. Venner ser dit fornavn.") + '</p>' +   /* ⭐ v5.9.1 · én linje (Nicolai 28/9: «alt for rodet») */
 
           '<label class="lille" style="display:block;font-weight:800;letter-spacing:1.2px;color:var(--grus);margin:9px 0 4px">' + (S.sprog === "en" ? "USERNAME" : "BRUGERNAVN") + '<span id="ok-navnUdkast2" class="lille" style="float:right;font-weight:700;letter-spacing:0"></span></label>' +
           '<input data-felt="navnUdkast2" maxlength="20" style="letter-spacing:1px;font-weight:700" placeholder="' + (S.sprog === "en" ? "e.g. emma_tk" : "fx emma_tk") + '" value="' + esc(S.navnUdkast2 || "") + '" autocapitalize="off" spellcheck="false">' +
@@ -17071,7 +17520,8 @@ function _tegn() {
 
 
           // ⭐ v4.149.0 · INVITATIONEN ER EN CHIP, IKKE EN KODE (Rikke 12/9).
-          (_invitVed() ? '<div class="lille" style="margin:12px 0 2px;padding:9px 11px;border-radius:12px;border:1px solid var(--guld);background:rgba(230,176,69,.08)">' +
+          (_tlChip(S.sprog === "en") ? _tlChip(S.sprog === "en") :   /* ⭐ 7.1.0 · trænerens link vinder chippen */
+           _invitVed() ? '<div class="lille" style="margin:12px 0 2px;padding:9px 11px;border-radius:12px;border:1px solid var(--guld);background:rgba(230,176,69,.08)">' +
             '\ud83e\udd1d <b style="color:var(--guld)">' + esc(_invitFornavn(_invitVed()) || _invitVed()) + '</b> ' + (S.sprog === "en"
               ? "invited you. Create yourself with <b>your own</b> name \u2014 " + esc(_invitFornavn(_invitVed()) || _invitVed()) + " is already waiting as the friend you can ask once you are in."
               : "har inviteret dig. Opret dig med <b>dit eget</b> navn \u2014 " + esc(_invitFornavn(_invitVed()) || _invitVed()) + " st\u00e5r allerede klar som den ven, du kan sp\u00f8rge, n\u00e5r du er inde.") + '</div>' : '') +
@@ -17091,8 +17541,9 @@ function _tegn() {
           '' +
 
           (S.indBesked ? '<p class="lille" style="margin:10px 0 0;font-weight:700;color:' + (S.indBesked.fejl ? "var(--tabt)" : "var(--vundet)") + '">' + esc(S.indBesked.t) + '</p>' : '') +
-          '<button class="knap" style="width:100%;margin-top:12px;min-height:52px;font-size:16px;font-weight:800;background:var(--grus)" data-a="indGaa">' +
-            (S.indSender ? "⏳ …" : (S.sprog === "en" ? "Get started →" : "Kom i gang →")) + '</button>' +
+          (_tlJaVis() ? '<p class="lille" id="tl-ser" style="margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--kridt)">' + esc(_tlSerTekst(S.sprog === "en")) + '</p>' : '') +   /* ⭐ 7.1.0 · det, et ja giver klubben */
+          '<button class="knap" style="width:100%;margin-top:12px;min-height:52px;font-size:16px;font-weight:800;background:var(--grus)' + (_tlJaVis() && !S.indSender && _tlRo("ny") ? ";opacity:.45" : "") + '"' + (_tlJaVis() && !S.indSender ? _tlRo("ny") : "") + ' data-a="indGaa">' +   /* ⭐ 7.1.0 · skifter knappen, fordi opslaget lander, hviler den 1 sekund */
+            (S.indSender ? "⏳ …" : _tlJaVis() ? (S.sprog === "en" ? "Yes please · sign me up" : "Ja tak · opret mig") : (S.sprog === "en" ? "Get started →" : "Kom i gang →")) + '</button>' +   /* ⭐ 7.1.0 */
           // v4.54.0 · loefterne har faaet ÉN adresse. Nicolai: «Ingen
           // gider laese det og det fylder for meget.» Linjen er lille,
           // knappen er aegte — og teksten bag den er hele sandheden.
@@ -17100,6 +17551,8 @@ function _tegn() {
             ? 'By creating you accept ' : 'Ved oprettelse accepterer du ') +   /* ⭐ v5.9.1 · tone-reglen */
             '<button data-a="betingelser" style="background:none;border:none;padding:0;color:var(--is);text-decoration:underline;font:inherit;cursor:pointer">' +
             (S.sprog === "en" ? "the terms" : "betingelserne") + '</button></p>' +
+          (_tlJaVis() ? '<div class="raekke" style="margin:9px 0 0"><button class="knap valg" id="tl-uden-klub" style="min-height:44px" data-a="tlUdenKlub">' +   /* ⭐ 7.1.0 · under linjen om betingelserne */
+            (S.sprog === "en" ? "Sign up without a club" : "Opret uden klub") + '</button></div>' : '') +
           // ⭐⭐ v4.21.0 · VEJEN TILBAGE. Uden den er en ny telefon en
           // blindgyde for en, der ALLEREDE er bruger — man kunne kun
           // starte forfra. Det var præcis det, der skete for Julie.
@@ -17557,6 +18010,10 @@ function _tegn() {
            '<b style="font-size:16px">🧑‍🏫 ' + (EN?"Your coach":"Din træner") + '</b></div>';
       h += _fraTrKort(EN);   /* ⭐ v5.18.0 · «Fra træneren» øverst i rummet */
       h += _dinTraener(EN);
+    } else if (S.tab === "tlteam") {   /* ⭐ 7.1.0 · team-visningen: invitationen er spillerens */
+      h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("hjem") +
+           '<b style="font-size:16px">🏛 Invitation</b></div>';
+      h += _tlTeamHtml(EN);
     } else if (S.tab === "mitkort") {   /* ⭐ 5.23.0 · N2/N3 · «Mit kort» — appens tilbage-række fører til Streak Zone */
       h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("stige") +
            '<b style="font-size:16px">' + (EN ? "My card" : "Mit kort") + '</b></div>';
@@ -19232,7 +19689,8 @@ function _tegn() {
           '<button class="knap valg' + (S.stigeTilvalgt?'':' til') + '" style="min-height:44px" data-a="stigeSkift" data-v="fra">' + (EN?"Off":"Fra") + '</button></div></div>';
       }
       /* ⭐ v5.1.0 · KLUBBENS INVITATION — sende-reglen anvendt på klubben: ingen kode mellem mennesker */
-      var _kBud = "";
+      var _kBud = _tlKort(EN);   /* ⭐ 7.1.0 · trænerens link øverst */
+      if (_tlVed() || (_kBud && !S.klubKode)) _kKlub = "";   /* ⭐ 7.1.0 · står der en invitation (eller et dødt link), tegnes teksten, kodefeltet, advarslen om koder og «Gem» ikke under den */
       if (S.rolle !== "familie" && S.klubBud && S.klubBud.length) {
         for (var _bi = 0; _bi < S.klubBud.length; _bi++) {
           var _b = S.klubBud[_bi], _bs = S.klubBudSvarer === _b.id;
@@ -19245,7 +19703,7 @@ function _tegn() {
         }
       }
       if (S.klubBudBesked) _kBud += '<p class="lille" style="margin:0 0 8px;color:' + (S.klubBudBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.klubBudBesked.t) + '</p>';
-      var _budN = (S.rolle !== "familie" && S.klubBud) ? S.klubBud.length : 0;
+      var _budN = ((S.rolle !== "familie" && S.klubBud) ? S.klubBud.length : 0) + ((S.rolle !== "familie" && _tlVed()) ? 1 : 0);   /* ⭐ 7.1.0 */
       if (VISNING !== "team") _kort.klub = _opsKort("klub", "\ud83c\udfdb", (EN?"YOUR CLUB":"DIN KLUB"),
         (_portTekst ? _portTekst : (S.klubKode ? ((S.klubKodeDoed && S.klubKodeDoed === S.klubKode) ? (S.klubKodeGrund === "spaerret" ? (EN?"the code is blocked":"koden er sp\u00e6rret") : (EN?"the club no longer knows the code":"klubben kender ikke koden")) : S.minKlub ? esc(S.minKlub) + " \u2713" : (EN?"connected ✓":"forbundet ✓")) : (_budN ? (_budN + (EN ? " invitation" : " invitation") + (_budN > 1 ? (EN ? "s" : "er") : "")) : (EN?"no club":"ingen klub")))),
         (_portFarve ? _portFarve : (S.klubKode ? ((S.klubKodeDoed && S.klubKodeDoed === S.klubKode) ? "var(--tabt)" : "var(--vundet)") : (_budN ? "var(--guld)" : "var(--daempet)"))), _kBud + _portStribe + _kKlub + _stigeKrop);
@@ -20984,6 +21442,7 @@ window.__oskarInit = function(){
   window.__oskarInited = true; try { if (iGangLuk()) render(); } catch (_e) {} try { autoSynk(); } catch(e) {}   /* ⭐ 7.0.4 · stod den halve her allerede ved siden af den gemte */
   setTimeout(function(){ try { if (S.klubScannet) A.klubIndloes(); else A.klubBudHent(true); } catch (_e) {} }, 700);   /* ⭐ v5.1.0 · klub-bud */
   setTimeout(function(){ try { if (!S.klubScannet) A.klubHjem(); } catch (_e) {} }, 1100);   /* ⭐ v5.7.0 · klubben følger kontoen */
+  setTimeout(function(){ try { if (S.tlTeam) { _tlStart(true); render(); } else _tlAabn(); } catch (_e) {} }, 300);   /* ⭐ 7.1.0 · en parkeret invitation: DIN KLUB én gang */
   setTimeout(function(){ try { A.bilSletVent(); } catch (_e) {} }, 3200);   /* ⭐ 7.0.2 · billeder fra en slettet kamp, der ikke nåede at blive slettet */
   /* ⭐ v5.7.0 · teamene rejser i den låste kopi — et stille skub, så en telefon med teams sender dem op (aftrykket afgør) */
   setTimeout(function(){ try { if (!teamKunStreaks() && A.skySik) A.skySik(); } catch (_e) {} }, 5000);   /* ⭐ 7.0.3 · også uden teams: en kamp eller en sletning uden net når boksen ved næste åbning */

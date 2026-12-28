@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.0.5
+Passer til: StreakTennis v7.1.0
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -37,7 +37,7 @@ Tryk **Glemt kodeord** ved log ind. Har du kampe på en anden telefon, så åbn 
 Alle herinde er nogen, man kender. Åbn **KAMP**, skriv dit fornavn og gerne en linje om, hvem du er, og tryk **Bed om at komme ind**. Én person får dit fornavn og din linje og siger ja. Imens står der «Du står på listen», og dine træninger og din streak tæller allerede. Tryk **Tjek igen** for at se, om du er lukket ind.
 
 ### Er du i en klub?
-Så inviterer klubben dig på dit brugernavn — se kapitel 10.
+Så inviterer klubben dig: på dit brugernavn eller med et link fra din træner — se kapitel 10.
 
 ### Er du træner i en klub?
 Trænere bruger StreakCoach. Knappen **Er du træner? Åbn StreakCoach** står nederst på forsiden: tryk på den, og trænersiden åbner.
@@ -272,7 +272,7 @@ Under **TEAMET** står **Forlad teamet**.
 ## 10 · Din klub
 
 ### Sådan kommer du med i din klub
-Klubben inviterer dig på dit brugernavn. Invitationen dukker op i appen under **Indstillinger** → **DIN KLUB**: tryk **Tag imod** eller **Nej tak**. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
+Klubben inviterer dig på dit brugernavn. Invitationen dukker op i appen under **Indstillinger** → **DIN KLUB**: tryk **Tag imod** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Et link gælder én spiller i 14 dage. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
 
 ### Hvad ser klubben?
 Klubbens trænere ser dine egne kampe og din træning og det fulde navn fra din profil. Hele listen står under **Betingelser & privatliv** (kapitel 12).

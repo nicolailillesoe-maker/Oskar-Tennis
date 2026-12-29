@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TKhUpq2ClRBsmT4PHy5oglockoue4Q7Qvf8eXe+VWCo='; style-src 'sha256-9dcdF4bba+wJnN6Y7obhQo5yoTPXcQbRQDS6pVArS1k='; connect-src https://dihzphfsffritfszqkko.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dUuru8GHXZzIWD9BVd6X897HAAFMIi2Pfx3lXxWPewE='; style-src 'sha256-LspDIj8S753ApdxPbxSUCapy5JI/nSbSlW2ZDon3p0A='; connect-src https://dihzphfsffritfszqkko.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -127,7 +127,7 @@ h2{font-size:22px;line-height:1.2;color:var(--guld);padding-bottom:9px}
 .konflikt~.felt:first-of-type{margin-top:4px}
 
 /* kommentarer */
-.komblok{margin-top:18px;border-top:1px solid var(--linje);padding-top:4px}
+.komblok{scroll-margin-top:14px;margin-top:18px;border-top:1px solid var(--linje);padding-top:4px}
 .komblok .felt{margin-top:20px}
 .komblok .fyldt{margin-top:12px}
 .kom{padding:10px 0 0}
@@ -318,7 +318,7 @@ function glemBevis() { bevis = null; skriv("faelles-bevis", null); }
 var beskedUr = null, beskedGaer = null, beskedTid = 0;
 function besked(tekst, ord, gaer) {
   clearTimeout(beskedUr);
-  if (!tekst) { $("besked").hidden = true; beskedGaer = null; return; }
+  if (!tekst || !bevis) { $("besked").hidden = true; beskedGaer = null; return; }
   $("beskedtekst").textContent = tekst;
   $("beskedknap").hidden = !ord; $("beskedknap").textContent = ord || ""; beskedGaer = gaer || null;
   $("besked").hidden = false; sig(tekst + (ord ? " " + ord + "?" : ""));
@@ -457,15 +457,15 @@ function siden(o) {
 function lavTekst(navn, ord) {
   var grund = null, konflikt = null, aaben = false, sender = false;
   var node = el("div", navn), h = el("h2", "", ord), ret = knap("tekstknap", "Ret", function () { aaben = true; f.value = grund.tekst; vis(); hoejde(); f.focus(); }), p = el("p", "ord");
-  var form = el("form"), f = el("textarea"), felt = saml(el("label", "felt"), el("span", "skjult", ord), f), s = el("p", "sig"), gem = el("button", "fyldt", "Gem"), luk = knap("tekstknap", "Luk", function () { konflikt = null; aaben = false; s.textContent = ""; vis(); ret.focus(); efterSkriv(); });
-  var deres = el("div", "konflikt"), dH = el("p", "hoved"), dT = el("p", "deres"); deres.setAttribute("role", "alert");
+  var form = el("form"), f = el("textarea"), felt = saml(el("label", "felt"), el("span", "skjult", ord), f), s = el("p", "sig"), gem = el("button", "fyldt", "Gem"), luk = knap("tekstknap", "Luk", function () { if (sender) return; konflikt = null; aaben = false; s.textContent = ""; vis(); ret.focus(); efterSkriv(); });
+  var deres = el("div", "konflikt"), dH = el("p", "hoved"), dT = el("p", "deres"), din = el("p", "din", "Din udgave"); deres.setAttribute("role", "alert");
   ret.setAttribute("aria-label", "Ret " + ord.toLowerCase() + "en"); form.noValidate = true; f.rows = 1; s.setAttribute("role", "alert"); gem.type = "submit";
-  saml(form, saml(deres, dH, dT), felt, s, saml(el("div", "knapper"), gem, luk)); saml(node, saml(el("div", "linje1"), h, ret), p, form);
+  saml(form, saml(deres, dH, dT), din, felt, s, saml(el("div", "knapper"), gem, luk)); saml(node, saml(el("div", "linje1"), h, ret), p, form);
   function skrevet() { return f.value.replace(/\r\n?/g, "\n").trim(); }
   function snavset() { return aaben && !!grund && (!!konflikt || skrevet() !== grund.tekst); }
   function hoejde() { f.style.height = "auto"; f.style.height = f.scrollHeight + 1 + "px"; }
   function vis() {
-    saet(p, grund.tekst); p.hidden = ret.hidden = aaben; form.hidden = !aaben; deres.hidden = !konflikt;
+    saet(p, grund.tekst); p.hidden = ret.hidden = aaben; form.hidden = !aaben; deres.hidden = din.hidden = !konflikt;
     if (konflikt) { saet(dH, (konflikt.aendret_af === mig ? "Du" : stort(plads(konflikt.aendret_af))) + " har lige rettet den."); saet(dT, konflikt.tekst); }
     saet(gem, konflikt ? "Gem min udgave" : "Gem"); saet(luk, konflikt ? "Brug den gemte" : snavset() ? "Fortryd ændringer" : "Luk");
   }
@@ -476,12 +476,13 @@ function lavTekst(navn, ord) {
     if (!t) { s.textContent = "Skriv en tekst."; f.focus(); return; }
     if (laengde(t) > 400) { s.textContent = "Højst 400 tegn. Der står " + laengde(t) + "."; f.focus(); return; }
     if (t === grund.tekst) { konflikt = null; aaben = false; vis(); ret.focus(); efterSkriv(); return; }
-    sender = true; s.textContent = ""; gem.setAttribute("aria-disabled", "true");
+    sender = f.readOnly = true; s.textContent = ""; gem.setAttribute("aria-disabled", "true");
     kald("retning", { navn: navn, version: grund.version, tekst: t }).then(function (d) {
       skrivninger++; grund = retning[navn] = d.retning; konflikt = null; aaben = false; sig("Gemt.");
     }, function (x) {
-      if (x.status === 409 && x.retning) { skrivninger++; grund = retning[navn] = x.retning; konflikt = x.retning; } else s.textContent = hvorfor(x, true);
-    }).then(function () { sender = false; gem.removeAttribute("aria-disabled"); vis(); if (!aaben) { ret.focus({ preventScroll: true }); efterSkriv(); } });
+      if (x.status === 409 && x.retning && x.retning.tekst === t) { skrivninger++; grund = retning[navn] = x.retning; konflikt = null; aaben = false; sig("Gemt."); }   // svaret gik tabt sidst: det, der ligger der, er det, vi skrev
+      else if (x.status === 409 && x.retning) { skrivninger++; grund = retning[navn] = x.retning; konflikt = x.retning; } else s.textContent = hvorfor(x, true);
+    }).then(function () { sender = f.readOnly = false; gem.removeAttribute("aria-disabled"); vis(); if (!aaben) { ret.focus({ preventScroll: true }); efterSkriv(); } });
   });
   return { node: node, snavset: snavset, ny: function (t) {
     if (snavset() && t.version !== grund.version) { if (t.aendret_af !== mig) konflikt = t; grund = t; } else { var rent = !snavset(); grund = t; if (rent && aaben) f.value = t.tekst; }
@@ -612,7 +613,7 @@ function raekke(o) {
     r = { id: o.id, o: o, ret: null, optaget: false };
     r.li = el("li", "raekke"); r.hvem = el("span", "hvem"); r.titel = el("span"); r.lille = el("span", "lille");
     var t = el("span", ""); r.titel.className = "titel";
-    r.aabn = knap("aabn", null, function (e) { trykTitel(r, !!(e.target.closest && e.target.closest(".skriv"))); });
+    r.aabn = knap("aabn", null, function (e) { var m = e.target.closest && e.target.closest(".skriv,.tilkom"); trykTitel(r, m ? m.classList.contains("skriv") ? 1 : 2 : 0); });
     r.tjek = knap("faerdig", null, function () { faerdig(r); }); r.tjek.appendChild(el("i"));
     var greb = el("div", "greb"), linje = el("div", "linje"); greb.setAttribute("aria-hidden", "true");   // tastaturet har «Flyt op», «Flyt ned» og «Liste» i den åbne linje
     greb.addEventListener("touchstart", function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
@@ -626,7 +627,7 @@ function raekke(o) {
   saet(r.hvem, plads(o.ejer)); r.hvem.classList.toggle("ingen", !o.ejer);
   saet(r.titel, o.titel);
   if (r.ret && basis) husk(o);
-  var m = siden(o), n = usete(o), dele = [STANDE[o.stand] && el("b", "s-" + o.stand, STANDE[o.stand]), m && el("b", "", m), n ? el("b", "", antalKom(o)) : el("span", kom(o.id).length ? "" : "skriv", antalKom(o) || "Kommentér"), o.note && el("span", "", "med note")].filter(Boolean);
+  var m = siden(o), n = usete(o), dele = [STANDE[o.stand] && el("b", "s-" + o.stand, STANDE[o.stand]), m && el("b", "", m), n ? el("b", "tilkom", antalKom(o)) : el("span", kom(o.id).length ? "tilkom" : "skriv", antalKom(o) || "Kommentér"), o.note && el("span", "", "med note")].filter(Boolean);
   r.lille.textContent = ""; dele.forEach(function (d, i) { if (i) r.lille.appendChild(document.createTextNode(" · ")); r.lille.appendChild(d); });
   r.tjek.setAttribute("aria-label", "Markér som færdig: " + o.titel); r.tjek.title = "Færdig";
   r.aabn.setAttribute("aria-expanded", String(!!r.ret)); r.li.classList.toggle("aaben", !!r.ret); r.li.classList.toggle("igang", r.optaget);
@@ -637,7 +638,7 @@ function antalKom(o) {
   var n = usete(o), i = kom(o.id).length;
   return n ? (n === 1 ? "1 ny kommentar" : n + " nye kommentarer") : i ? (i === 1 ? "1 kommentar" : i + " kommentarer") : "";
 }
-function trykTitel(r, skriv_) {   // skriv_: der blev trykket på «Kommentér», så feltet er klar
+function trykTitel(r, hvor) {   // 1: der blev trykket på «Kommentér», så feltet er klar · 2: på «2 kommentarer», så de ses
   if (r.ret) {
     if (r.ret.snavset()) { r.ret.foerst(); return; }
     lukRet(r); return;
@@ -645,7 +646,7 @@ function trykTitel(r, skriv_) {   // skriv_: der blev trykket på «Kommentér»
   r.ret = lavRet(r); r.li.appendChild(r.ret.node);
   if (basis) { husk(r.o); skrivSet(); }
   raekke(r.o); r.ret.hoejder();
-  if (skriv_) r.ret.skriv();
+  if (hvor === 1) r.ret.skriv(); else if (hvor === 2) r.ret.tilKom();
 }
 function lukRet(r) { var inde = r.ret.node.contains(document.activeElement); r.li.removeChild(r.ret.node); r.ret = null; if (basis) { husk(r.o); skrivSet(); } raekke(r.o); if (inde) r.aabn.focus(); efterSkriv(); }
 
@@ -656,10 +657,10 @@ function hvadSkete(o) {
 }
 function handl(r, handling, felter) {   // færdig, fjern, flyt
   if (r.optaget) return Promise.resolve(null);
-  r.optaget = true; if (handling === "faerdig") r.li.classList.add("igang");
+  r.optaget = r.laast = true; if (handling === "faerdig") r.li.classList.add("igang"); if (r.ret) r.ret.laas(true);
   var krop = { id: r.id, version: r.o.version }; Object.keys(felter || {}).forEach(function (k) { krop[k] = felter[k]; });
-  return kald(handling, krop).then(function (d) { r.optaget = false; skrivninger++; tag(d.opgave); return d.opgave; }, function (f) {
-    r.optaget = false; r.li.classList.remove("igang");
+  return kald(handling, krop).then(function (d) { r.optaget = r.laast = false; if (r.ret) r.ret.laas(false); skrivninger++; tag(d.opgave); return d.opgave; }, function (f) {
+    r.optaget = r.laast = false; if (r.ret) r.ret.laas(false); r.li.classList.remove("igang");
     if (f.status === 409 && f.opgave) {
       skrivninger++; tag(f.opgave); tegn();
       if (f.kode === "plads") { besked("Listen er lige ændret. Prøv igen."); hent(); } else besked(hvadSkete(f.opgave) + (f.opgave.arkiveret || f.opgave.liste === "faerdig" ? "" : " Se den, og tryk igen."));
@@ -701,15 +702,18 @@ function lavRet(r) {
   liste.ord(function (l) { return LISTENAVN[l]; });
   var sigP = el("p", "sig"); sigP.setAttribute("role", "alert");
   var gem = el("button", "fyldt", "Gem"); gem.type = "submit";
-  var luk = knap("tekstknap", "Luk", function () { fortryd(); if (kladde()) { foerst(); return; } lukRet(r); tegn(); });
+  var luk = knap("tekstknap", "Luk", function () { if (sender) return; fortryd(); if (kladde()) { foerst(); return; } lukRet(r); tegn(); });
   var op = knap("tekstknap", "Flyt op", function () { flyt(-1); }), ned = knap("tekstknap", "Flyt ned", function () { flyt(1); });
   var fjern = knap("tekstknap", "Fjern", function () { fjernDen(); });
   var spor = el("p", "spor"), mere = saml(el("div", "knapper mere"), op, ned, fjern);
-  var fK = el("textarea"), komUl = el("ul"), komSig = el("p", "sig"), send_ = knap("fyldt", "Send", function () { sendKom(); }), komSender = false, komId = null, komVist = null;
+  var fK = el("textarea"), komUl = el("ul"), komSig = el("p", "sig"), send_ = knap("fyldt", "Send", function () { sendKom(); }), komSender = false, komId = null, komSidst = null, komVist = null;
   fK.rows = 1; komUl.setAttribute("role", "list"); komSig.setAttribute("role", "alert");
   var lK = saml(el("label", "felt"), el("span", "", "Skriv en kommentar"), fK), komBlok = saml(el("div", "komblok"), komUl, lK, komSig, send_);
   saml(node, deres, din, lT, lN, stand.f, hvem.f, liste.f, sigP, saml(el("div", "knapper"), gem, luk), komBlok, mere, spor);
 
+  var laast = false;
+  function laas(ja) { laast = fT.readOnly = fN.readOnly = ja; fK.readOnly = ja || komSender; }   // en kommentar på vej holder sit eget felt låst
+  node.addEventListener("click", function (e) { if (laast && e.target.type === "radio") e.preventDefault(); });
   function nu() { return { titel: fT.value, note: fN.value, ejer: hvem.faa() || null, liste: liste.faa(), stand: stand.faa() || null }; }
   function rettet() {   // kun det, der er rettet her
     var v = nu(), ud = {};
@@ -741,13 +745,13 @@ function lavRet(r) {
   function sendKom() {   // svarer sandt, når den er gemt
     var t = kladde(); if (!t || komSender) return Promise.resolve(false);
     if (laengde(t) > 1000) { komSig.textContent = "Højst 1000 tegn. Der står " + laengde(t) + "."; fK.focus(); return Promise.resolve(false); }
-    komSender = true; komSig.textContent = ""; fK.readOnly = true; send_.setAttribute("aria-disabled", "true"); komId = komId || nytId();
+    komSender = true; komSig.textContent = ""; fK.readOnly = true; send_.setAttribute("aria-disabled", "true"); if (!komId || komSidst !== t) komId = nytId(); komSidst = t;
     return kald("kommentar", { id: komId, opgave_id: r.id, tekst: t }).then(function (d) {
       skrivninger++; tagKom(d.kommentar); fK.value = ""; komId = null; return true;
     }, function (f) {
       komSig.textContent = f.kode === "fuld" ? "Der er 200 kommentarer her. Fjern en af dine først." : hvorfor(f, true); return false;
     }).then(function (ok) {
-      komSender = false; fK.readOnly = false; send_.removeAttribute("aria-disabled");
+      komSender = false; fK.readOnly = laast; send_.removeAttribute("aria-disabled");
       if (ok) { tegn(); sig("Kommentaren er sendt."); efterSkriv(); }
       return ok;
     });
@@ -799,7 +803,7 @@ function lavRet(r) {
   }
   node.addEventListener("submit", function (e) {
     e.preventDefault(); if (sender || r.optaget || komSender) return;
-    if (kladde()) { sendKom().then(function (ok) { if (ok && r.ret) gem.click(); }); return; }   // «Gem» sender også kommentaren
+    if (kladde()) { sendKom().then(function (ok) { if (ok && r.ret) gem.click(); else if (!ok) komSig.scrollIntoView({ block: "center" }); }); return; }   // «Gem» sender også kommentaren
     var v = rettet(), n = nu(), t = rensTitel(n.titel), note = n.note.replace(/\r\n?/g, "\n").trim();
     if (!t) { sigP.textContent = "Skriv, hvad der skal gøres."; fT.focus(); return; }
     if (laengde(t) > 140) { sigP.textContent = "Højst 140 tegn. Der står " + laengde(t) + "."; fT.focus(); return; }
@@ -808,7 +812,7 @@ function lavRet(r) {
     if ("titel" in v) v.titel = t; if ("note" in v) v.note = note;
     var fra = grund.liste, k = konflikt, hjem = sted(r.o), kunFlyt = !k && "liste" in v && !("titel" in v) && !("note" in v) && !("stand" in v);
     if (!Object.keys(v).length && !(k && k.arkiveret)) { konflikt = null; lukHvisTom(); tegn(); return; }
-    sender = r.optaget = true; sigP.textContent = ""; gem.setAttribute("aria-disabled", "true");
+    sender = r.optaget = true; laas(true); sigP.textContent = ""; gem.setAttribute("aria-disabled", "true");
     var frem = k && k.arkiveret ? kald("tilbage", { id: r.id }).then(function (d) {
       konflikt = null; flet(d.opgave);
       if (d.opgave.liste === "faerdig") v.liste = n.liste;
@@ -826,9 +830,9 @@ function lavRet(r) {
       else if (o.liste !== fra || k) besked("Den står nu nederst i " + LISTENAVN[o.liste] + ".");
     }).catch(function (f) {
       if (f.status === 409 && f.opgave) iKonflikt(f.opgave); else sigP.textContent = hvorfor(f, true);
-    }).finally(function () { sender = r.optaget = false; gem.removeAttribute("aria-disabled"); if (r.ret) vis(); });
+    }).finally(function () { sender = r.optaget = false; laas(false); r.li.classList.remove("igang"); gem.removeAttribute("aria-disabled"); if (r.ret) vis(); });
   });
-  node.addEventListener("input", function (e) { if (e.target.tagName === "TEXTAREA") hoejder(); if (e.target === fK) { komId = null; komSig.textContent = ""; } if (sigP.textContent && !sender) sigP.textContent = ""; vis(); });
+  node.addEventListener("input", function (e) { if (e.target.tagName === "TEXTAREA") hoejder(); if (e.target === fK) komSig.textContent = ""; if (sigP.textContent && !sender) sigP.textContent = ""; vis(); });
   node.addEventListener("change", vis);
   node.addEventListener("focusout", function () { setTimeout(efterSkriv, 300); });
   fT.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); gem.click(); } });
@@ -850,8 +854,8 @@ function lavRet(r) {
     var fokus = naboFokus(r);
     handl(r, "fjern").then(function (o) { if (!o) return; r.ret = null; laastTil = Date.now() + 500; tegn(); fokus(); besked("Fjernet: " + kort(o.titel), "Fortryd", function () { tilbage(o); }); efterSkriv(); });
   }
-  saetFelter(grund); vis();
-  return { node: node, snavset: snavset, ny: ny, hoejder: hoejder, foerst: foerst, skriv: function () { fK.focus({ preventScroll: true }); lK.scrollIntoView({ block: "center" }); } };
+  saetFelter(grund); vis(); if (r.laast) laas(true);
+  return { node: node, snavset: snavset, ny: ny, hoejder: hoejder, foerst: foerst, laas: laas, tilKom: function () { komBlok.scrollIntoView({ block: "start" }); }, skriv: function () { fK.focus({ preventScroll: true }); lK.scrollIntoView({ block: "center" }); } };
 }
 
 /* ── flyt til en bestemt plads: ses med det samme, og går tilbage, hvis basen siger nej ── */

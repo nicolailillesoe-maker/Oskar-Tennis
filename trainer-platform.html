@@ -1054,6 +1054,7 @@ async function noegleKald(handling, krop) {
     if (r.ok && d && d.klub) {
       try { lager.gem("klubnavn", d.klub); KONFIG.klub = d.klub; } catch (_e) {}
     }
+    if (r.ok && handling === "liste") setTimeout(function(){ invListeSet(d); }, 0);   /* ⭐ v7.1.2 · «Klubben»s liste er hentet igen */
     return r.ok ? d : maaskeSpaerret({ fejl: d.kode || "netvaerk", status: r.status, t: d.fejl });
   } catch (e) { clearTimeout(ur); return { fejl: "netvaerk" }; }
 }
@@ -1177,12 +1178,14 @@ function hentTilmeldinger(){
     if (!lager.hent("klubkode","")) { S.syncBesked={fejl:true,t:"Forbind telefonen med din klub f\u00f8rst."}; render(); return; }
     S.tilmHenter = true; S.syncBesked = null; render();
     var _fpT0 = Date.now();   /* ⭐ v6.25.1 · Codes Z2: hvornår læsningen gik ud */
+    var _invFoer = invNye().map(function(b){ return b.id; });   /* ⭐ v7.1.2 · dem, der blev spurgt om, da læsningen gik ud */
     sync("hent-hold", {}).then(function(r){
       S.tilmHenter = false;
       if (r && r.fejl) { S.tilmFejl = true; S.syncBesked={fejl:true,t:"Kunne ikke hente: "+fejlOrd(r.fejl)}; render(); return; }   /* ⭐ v6.24.4 · Codes Q12 */
       var _fpGl = {};   /* ⭐ v6.25.1 · Codes Z2: en fokusliste, der blev sendt EFTER denne læsning gik ud, er nyere end svaret — den bliver */
       (S.tilmeldinger || []).forEach(function(x){ if (x && x.haandtag && ((S.fpSkrevet || {})[x.haandtag] || 0) >= _fpT0) _fpGl[x.haandtag] = x.fokuspunkter; });
       S.tilmeldinger = (r && r.hold) || [];   // maalt: hent-hold svarer { hold: [...] }
+      invUdeAfKlub(_invFoer, r);   /* ⭐ v7.1.2 */
       S.tilmeldinger.forEach(function(x){ if (x && x.haandtag && Object.prototype.hasOwnProperty.call(_fpGl, x.haandtag)) x.fokuspunkter = _fpGl[x.haandtag]; });
       S.tilmFejl = false; if (S.fpBesked && S.fpBesked.henter) S.fpBesked = null;   /* ⭐ v6.24.4 · Codes Q12: listen er her — «Henter …» er ikke sand mere */
       S.stigeHold = (r && r.stige_hold) || []; lager.gem("stigehold", S.stigeHold);
@@ -1516,7 +1519,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.1.1 \u00b7 29. december 2026";
+const VERSION = "v7.1.2 \u00b7 30. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2495,6 +2498,8 @@ Object.assign(EN, {   /* ⭐ v6.37.2 · Hjælp · nyest · pausen · «Skift klu
   "HJÆLP": "HELP",
   "med billeder eller med et spørgsmål": "with pictures or with a question",
   "guide med billeder af hver skærm": "a guide with a picture of every screen",
+  "Film": "Films",
+  "kom godt i gang": "get started",
   "nyest": "newest",
   "om et øjeblik …": "in a moment …",
   "Kontoens data fra {x} er nyere end telefonens fra {x}, så kontoens bliver.": "The account's data from {x} is newer than the phone's from {x}, so the account's stays.",
@@ -2772,7 +2777,7 @@ Object.assign(EN, {   /* ⭐ v6.24.0 · notifikationer · klubbens aftale */
   "trin {n} · {n} aktiv denne måned": "tier {n} · {n} active this month",
   "NOTIFIKATIONER": "NOTIFICATIONS",
   "Kl. 20 får du besked, hvis et af dine pas i dag ikke er registreret. Et tryk åbner ✅ Action Center.": "At 8 pm you get a notification if one of your sessions today is not registered. One tap opens ✅ Action Center.",
-  "Som admin får du klubbens pas — og besked, når klubben rykker op på spillertrappen.": "As admin you get the club's sessions — and a notification when the club moves up the player ladder.",
+  "Som admin får du klubbens pas.": "As admin you get the club's sessions.",
   "På iPhone kommer beskeder kun, når StreakCoach ligger på hjemmeskærmen: tryk Del → «Føj til hjemmeskærm», åbn StreakCoach derfra, log ind, og slå notifikationer til her.": "On iPhone, notifications only arrive when StreakCoach is on the home screen: tap Share → «Add to Home Screen», open StreakCoach from there, log in, and turn notifications on here.",
   "Denne browser kan ikke modtage notifikationer. Brug Safari fra hjemmeskærmen på iPhone, eller Chrome.": "This browser can't receive notifications. Use Safari from the home screen on iPhone, or Chrome.",
   "Notifikationer er blokeret for StreakCoach på denne telefon. Slå dem til i telefonens indstillinger, og kom tilbage hertil.": "Notifications are blocked for StreakCoach on this phone. Turn them on in the phone's settings and come back here.",
@@ -2855,10 +2860,8 @@ Object.assign(EN, {   /* ⭐ v6.31.0 · træning og kampe over tid */
   "{x} · træner {n} · spiller selv {n}": "{x} · coach {n} · player's own {n}",
   "{x} · træner {n}": "{x} · coach {n}",
   "{x} · kamp": "{x} · match",
-  /* ⭐ v6.32.0 · Klub+ på skærmen — præcise sætninger, ingen {n}/{x} */
-  "alle kampe live · skærm til klubhuset": "every match live · a screen for the clubhouse",
+  /* ⭐ v6.32.0 · Klub+ på skærmen · ⭐ v7.1.2 · kun hos en klub, der har det */
   "Klub+ · med": "Klub+ · included",
-  "Klub+ · ikke med": "Klub+ · not included",
   /* ⭐ v6.33.0 · Besked til spillerne */
   "💬 Besked til spillerne": "💬 Message the players",
   "💬 Skriv til spilleren": "💬 Write to the player",
@@ -4138,7 +4141,7 @@ function indstNotif(){   /* ⭐ v6.24.0 · 🔔 NOTIFIKATIONER */
   var h = '<div class="kort" data-notif-rum="1" style="--tone:var(--is)">' +
     '<div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--is)">🔔 ' + T("NOTIFIKATIONER") + '</div>' +
     '<p class="lille" style="margin:6px 0 4px">' + T("Kl. 20 får du besked, hvis et af dine pas i dag ikke er registreret. Et tryk åbner ✅ Action Center.") + '</p>' +
-    (adm ? '<p class="lille" style="margin:0 0 4px">' + T("Som admin får du klubbens pas — og besked, når klubben rykker op på spillertrappen.") + '</p>' : '');
+    (adm ? '<p class="lille" style="margin:0 0 4px">' + T("Som admin får du klubbens pas.") + '</p>' : '');
   if (PLATFORM.app && (st === "afvist" || st === "app-uden")) h += '<p class="lille" data-notif-status="' + st + '" style="margin:8px 0 0;color:var(--guld)">' +   /* ⭐ v6.39.0 · appens egne sætninger */
     T(st === "afvist" ? "Notifikationer er slået fra for appen. Slå dem til i telefonens Indstillinger → StreakTennis → Notifikationer, og kom tilbage hertil." : "Notifikationer kommer i web-udgaven af StreakCoach. Alt andet virker her.") + '</p>';
   else
@@ -4197,12 +4200,9 @@ function aftaleGratis(d){
   return '<div data-aftale-gratis="' + (p ? 'pladser' : 'uden') + '">' + aftaleRk("Aftale", '<span>' + T("Gratis") + '</span>') +
     (p ? aftaleRk("Pladser med Fuld adgang", '<span>' + T(p.brugt + " af " + p.af + " brugt") + '</span>') + aftaleRk("Til og med", '<span>' + aftaleDato(p.til) + '</span>') : '') + '</div>';
 }
-function aftalePlusRk(d){   /* ⭐ v6.32.0 · KLUB+ i klubbens aftale: til/fra og trinnets tillæg, som motoren giver det (plus_kr) — appen regner ingen pris ud.
-     Uden feltet klub_plus (en motor før Klub+) tegnes intet. */
-  if (!d || typeof d.klub_plus !== "boolean") return '';
-  var pris = (typeof d.plus_kr === "number" && !PLATFORM.app) ? '<span>' + aftalePris(d.plus_kr) + '</span>' : '';   /* ⭐ v6.41.0 · i appen intet beløb */
-  return '<div class="lille" data-aftale-plus="' + (d.klub_plus ? 'med' : 'ikke-med') + '" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><span>' + T(d.klub_plus ? "Klub+ · med" : "Klub+ · ikke med") + '</span>' +
-    '<b style="text-align:right">' + pris + '</b></div>';
+function aftalePlusRk(d){   /* ⭐ v7.1.2 · Klub+ er ikke et tilkøb mere: rækken står kun hos en klub, der har det (klub_plus true), og aldrig med en pris */
+  if (!d || d.klub_plus !== true) return '';
+  return '<div class="lille" data-aftale-plus="med" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><span>' + T("Klub+ · med") + '</span><b style="text-align:right"></b></div>';
 }
 function indstAftale(){   /* ⭐ v6.24.0 · 🏷️ KLUBBENS AFTALE — det, klubben betaler for, og hvad der sker, når den vokser */
   var a = S.aftale || {}, d = a.d, gratis = !!(d && d.aftale === "gratis"), kr = !PLATFORM.app;   /* ⭐ v6.41.0 · den gratis klub · i appen intet beløb */
@@ -4213,7 +4213,7 @@ function indstAftale(){   /* ⭐ v6.24.0 · 🏷️ KLUBBENS AFTALE — det, klu
   if (d && !d.aftale) h += '<p class="lille" style="margin:8px 0 0">' + T("Klubbens aftale er ikke registreret endnu. Skriv til os, så sætter vi den op.") + '</p>';
   if (d && d.aftale && !gratis && d.trin == null) h += '<p class="lille" data-aftale-ingen-trappe="1" style="margin:8px 0 0">' + T("Spillertrappen er ikke sat for klubben endnu. Skriv til os, så sætter vi den op.") + '</p>';   /* ⭐ v6.24.2 */
   if (gratis) h += aftaleGratis(d);   /* ⭐ v6.41.0 · Gratis · pladserne · datoen */
-  if (d && (!d.aftale || d.trin == null || gratis)) h += aftalePlusRk(d);   /* ⭐ v6.32.0 · også uden trin: til/fra, uden pris */
+  if (d && (!d.aftale || d.trin == null || gratis)) h += aftalePlusRk(d);   /* ⭐ v6.32.0 · også uden trin */
   if (d && d.aftale && !gratis && d.trin != null) {   /* ⭐ v6.41.0 · en gratis klub falder aldrig i «Betalende» */
     var pilot = d.aftale === "pilot";
     var aft = pilot ? (d.pilot_til ? '<span>' + T("Pilot") + '</span> · <span>' + T("til " + parseInt(d.pilot_til.slice(8, 10), 10) + "/" + parseInt(d.pilot_til.slice(5, 7), 10)) + '</span>' : '<span>' + T("Pilot") + '</span>')
@@ -5685,7 +5685,6 @@ function renderTraener(){
     /* v6.2.0 · StreakTennis' titelrække, ordret (linje 10425 i v5.3.1): ← og fanens navn i én række */
     var _tilbage = (S.tab === "weekenden") ? 'data-act="tab" data-v="program"' :   /* ⭐ v6.17.0 · Weekenden bor i Program */   /* ⭐ v6.25.4 · døren (S.vejTilbage): ← går til det rum, der tegnede knappen — HJEM eller Gør nu (Nicolai 5/11: «Man skal ALTID komme samme vej tilbage») */
       (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("adgang-") === 0) ? 'data-act="indst-vis" data-v="adgang"' :   /* v6.16.2 · fra et underrum til fliserne */
-      (S.tab === "indst" && S.indstVisning === "aftale" && S.livePlusDoer) ? 'data-act="tab" data-v="live"' :   /* ⭐ v6.32.0 · kom man fra «Live nu», går ← dertil igen */
       (S.tab === "indst" && S.indstVisning === "konto-skift") ? (S.skiftJa ? 'data-act="indst-vis" data-v="konto-skift"' : 'data-act="skift-aabn"') : (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("konto-") === 0) ? 'data-act="indst-vis" data-v="konto"' :   /* ⭐ v6.37.0 · fra et trin til rummets fliser · fra «Tag imod»s trin til «Skift klub» */
       (S.tab === "indst" && S.indstVisning) ? 'data-act="indst-vis" data-v=""' :   /* v6.8.0 */
       (S.tab === "program" && S.prgVisning) ? 'data-act="prg-visning" data-v=""' : (((S.tab === "vurder" || S.tab === "registrer") && S.reg && S.reg.trin > 1 && !S.vurderOmraade && !S.vejTilbage) ? 'data-act="reg-igen"' : 'data-act="tab" data-v="' + (S.vejTilbage || "hjem") + '"');   /* v6.5.0 · fra trin 2/3 går ← til trin 1 — ⭐ v6.25.4: medmindre man kom gennem en dør, så går ← til døren */   /* v6.3.0 · fra en undervisning går ← til fliserne */
@@ -6347,7 +6346,7 @@ function liveSkaermHent(krop){
   if (S.tab === "live") { try { render(); } catch (_e) {} }
   traeningKald("live-link", krop || {}).then(function(r){
     S.liveSkaerm.henter = false;
-    if (r && r.fejl === "kraever-klub-plus") { S.liveSkaerm.data = { aaben: false, taendt: false, link: null, klub_plus: false }; S.liveSkaerm.bekraeftNyt = false; }   /* ⭐ v6.32.0 · Klub+ blev slukket, mens kortet stod åbent: flisen, ikke en rød fejl */
+    if (r && r.fejl === "kraever-klub-plus") { S.liveSkaerm.data = { aaben: false, taendt: false, link: null, klub_plus: false }; S.liveSkaerm.bekraeftNyt = false; }   /* ⭐ v6.32.0 · blev det slukket, mens kortet stod åbent, forsvinder kortet uden en fejl (v7.1.2) */
     else if (!r || r.fejl) S.liveSkaerm.fejl = liveSkaermFejl(r);   /* den sidste stand bliver stående — fejlen siges i kortet (75) */
     else { S.liveSkaerm.data = r; S.liveSkaerm.kopieret = false; }
     if (S.tab === "live") render();
@@ -6359,26 +6358,13 @@ function liveSkaermFejl(r){
   return traeningFejl(r);
 }
 function liveSkaermLink(d){ return d && d.link ? d.link + (SPROG === "en" ? "&l=en" : "") : ""; }
-/* ⭐⭐ v6.32.0 · KLUB+ PÅ SKÆRMEN (ejeren 15/11: «alle klubber skal have live nu. Så kan de jo se dem som er live og en del af klubben… så
-   kan de jo blive inspireret til at kunne se alle.. og betale for det.» · «Med simpelhed og fliser.» · «Nærmest ikke tekst.»).
-   «Live nu» er med for alle: flisen, rummet og listen er urørt. Klub+ er klubbens tilkøb — live-deling uden loft for alle klubbens
-   spillere og klubbens live-skærm. Siger motoren klub_plus falsk, står der én rolig flise, dér hvor kortet om live-skærmen ellers
-   står: navnet og fire ord. Admin trykker sig til «Klubbens aftale», hvor prisen står; en træner kan ikke trykke. Ingen fejl,
-   ingen salgstale. Uden feltet klub_plus i svaret (en motor før Klub+) tegnes intet nyt. */
-function liveKlubPlusFlise(){
-  var adm = (S.minRolle || lager.hent("minrolle", "")) === "admin";
-  var ind = '<span class="dev-ikon">📺</span><b>Klub+</b><small>alle kampe live · skærm til klubhuset</small>';
-  return '<div class="dev-grid" data-klub-plus-flise="' + (adm ? 'admin' : 'traener') + '" style="margin-top:14px">' +
-    (adm ? '<button class="dev-flise dev-kant dev-kant-staal" data-act="live-plus-aftale">' + ind + '</button>'
-      : '<div class="dev-flise dev-kant dev-kant-staal" style="cursor:default;line-height:normal">' + ind + '</div>') + '</div>';   /* samme højde som knappen */
-}
 function liveSkaermKort(){
   var u = S.liveSkaerm;
   if (!u) { setTimeout(function(){ if (!S.liveSkaerm) liveSkaermHent({}); }, 0); return ""; }
   var d = u.data, fejlLinje = u.fejl ? '<p class="lille" data-live-skaerm-fejl="1" style="margin:6px 0 0;color:var(--tabt)">' + esc(u.fejl) + '</p>' : '';
   if (!d) return u.fejl ? '<div class="kort" data-live-skaerm="fejl" style="padding:11px 14px;margin-top:14px"><div class="eyebrow">📺 KLUBBENS LIVE-SKÆRM</div>' + fejlLinje +
     '<button class="knap valg" style="margin-top:8px;min-height:36px;padding:0 14px" data-act="live-skaerm" data-v="hent">Prøv igen</button></div>' : '';
-  if (!d.aaben) return d.klub_plus === false ? liveKlubPlusFlise() : '';   /* ⭐ v6.32.0 · uden Klub+: flisen · uden feltet (en motor før Klub+): intet, som før */
+  if (!d.aaben) return '';   /* ⭐ v7.1.2 · er skærmen ikke åben for klubben, står der intet */
   var link = liveSkaermLink(d);
   var h = '<div class="kort" data-live-skaerm="' + (d.taendt ? 'taendt' : 'slukket') + '" style="padding:11px 14px;margin-top:14px"><div class="eyebrow">📺 KLUBBENS LIVE-SKÆRM</div>';
   if (d.kan_aendre) {
@@ -6468,6 +6454,7 @@ document.addEventListener("keydown", function (e) {
 // Siger spilleren ja i StreakTennis, udsteder serveren nøglen direkte til spillerens app.
 const KLUBBUD_URL = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/klub-bud";
 const GUIDE_URL = "https://tennis.sportsainalytics.com/coach-guide.html";   /* v6.7.0 · guiden bor i ROD */
+const FILM_URL = "https://sportsainalytics.com/kom-i-gang/?app=1#traener";   /* ⭐ v7.1.2 · filmene «kom godt i gang» · flisen står kun i appen og åbnes som guiden */
 const PRIVATLIV_URL = "https://tennis.sportsainalytics.com/privatliv.html";   /* ⭐ v7.0.0 · åbnes som guiden */
 /* ⭐ v6.16.1 · ÉN KILDE TIL LINKET TIL APPEN. QR-koden, «Kopiér» og «Del linket» bruger alle denne — og den bærer
    ingen nøgle og intet om klubben i fragmentet. Adgangen til klubben er invitationen på brugernavn. */
@@ -7174,6 +7161,27 @@ function invForkert(id, behold){   /* «Nej»: «Klubben»s liste hentes FRISK, 
 function invVaek(kid){   /* ⭐ v7.1.1 · adgangen blev fjernet under «👥 Klubben»: er det PRÆCIS den, et nyt ja på linket gav, spørges der ikke mere om spilleren */
   try { invNye().forEach(function(b){ if (invAdgang(b, S.famListe) === kid) { invHusk("u", b.id); if (S.inv.forkert && S.inv.forkert.id === b.id) S.inv.forkert = null; } }); } catch (_e) {}
 }
+/* ⭐ v7.1.2 · ER SPILLEREN FJERNET FRA EN ANDEN TELEFON ELLER AF EN ANDEN TRÆNER, spørges der ikke mere. To skridt, begge med et svar fra serveren:
+   1 · «Klubben»s liste er hentet, og ingen aktiv adgang bærer brugernavnet. Det er kun et tegn: står spilleren i klubben, før adgangen er skrevet (motoren
+       gør det i den rækkefølge), mangler den også. Derfor hentes klubbens spillere (hent-hold).
+   2 · Klubbens spillere er hentet, og spillerens håndtag står der ikke: spilleren er ikke i klubben, og spørgsmålet er væk.
+   En hentning, der fejler, eller et svar uden en liste rører intet. Kun spørgsmål, der stod der, da hentningen gik ud, kan falde. Truppen røres ikke. */
+function invListeSet(d){
+  try {
+    if (!d || !Array.isArray(d.noegler) || S.tilmHenter) return;
+    if (invNye().some(function(b){ var bn = String(b.brugernavn || "").toLowerCase();
+      return !!b.haandtag && !!bn && !d.noegler.some(function(k2){ return k2 && k2.status === "aktiv" && k2.rolle === "spiller" && String(k2.etiket || "").toLowerCase() === bn; }); })) hentTilmeldinger();
+  } catch (_e) {}
+}
+function invUdeAfKlub(foer, r){
+  try {
+    if (!r || r.fejl || !Array.isArray(r.hold)) return;
+    invNye().forEach(function(b){
+      if (!b.haandtag || foer.indexOf(b.id) < 0 || r.hold.some(function(x){ return x && x.haandtag === b.haandtag; })) return;
+      invHusk("u", b.id); if (S.inv.forkert && S.inv.forkert.id === b.id && S.inv.ud !== b.id) S.inv.forkert = null;
+    });
+  } catch (_e) {}
+}
 function invUdAfTrup(b){   /* spilleren tages også ud af trænerens trup på telefonen: kun den række, et ja lagde «Uden gruppe» for netop den spiller */
   var h2 = b && b.haandtag; if (!h2) return;
   if (Array.isArray(S.tilmeldinger)) S.tilmeldinger = S.tilmeldinger.filter(function(x){ return !(x && x.haandtag === h2); });   /* ellers lagde næste hentning spilleren ind igen */
@@ -7770,7 +7778,8 @@ function indstKonto(){   /* v6.8.0 · 👤 din konto — log ud · skift klub ·
 /* ⭐ v6.37.2 · 📖 HJÆLP — trinnet med guiden og «Spørg guiden». Hver flise er den, der stod i ⚙ Indstillinger (guiden er stadig et link) */
 function indstHjaelp(){
   return kontoHelt("dev-kant-is", "📖", "HJÆLP", "guide med billeder") + kontoGitter(
-    '<a class="dev-flise dev-kant dev-kant-is" href="' + GUIDE_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">📖</span><b>Sådan virker StreakCoach</b><small>guide med billeder af hver skærm</small></a>');
+    '<a class="dev-flise dev-kant dev-kant-is" href="' + GUIDE_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">📖</span><b>Sådan virker StreakCoach</b><small>guide med billeder af hver skærm</small></a>' +
+    (PLATFORM.app ? '<a class="dev-flise dev-kant dev-kant-guld" href="' + FILM_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">🎬</span><b>Film</b><small>kom godt i gang</small></a>' : ''));   /* ⭐ v7.1.2 */
 }
 function indstSpoerg(){   /* v6.22.2 · ❓ Spørg guiden — kun det, guiden kan */
   var hj = S.hj || {};
@@ -9031,7 +9040,6 @@ document.addEventListener("click", function(e){
   if (act==="til-spiller"){ tilSpiller(); return; }   /* ⭐ v6.36.0 · skiftet til spillerens app — dørens knap og knappen under Din konto */
   if (t.dataset.goerNu !== undefined) S.vejTilbage = S.tab;   /* ⭐ v6.25.4 · døren: en knap fra HJEM eller Gør nu husker, hvor den stod — ← går dertil */
   else if (act === "tab") S.vejTilbage = null;   /* bundbaren, fliserne og ← selv starter forfra — ← går til HJEM som før */
-  S.livePlusDoer = (act === "live-plus-aftale");   /* ⭐ v6.32.0 · døren fra «Live nu» til «Klubbens aftale» gælder kun, til det næste tryk */
   if ((act==="boks-hent" || act==="boks-send") && S.tab === "indst" && kontoHar()) {   /* ⭐ v6.37.0 · de to valg i advarslen spørger først */
     var _valg = act === "boks-hent" ? "konto-brugkonto" : "konto-brugtelefon", _kf = !!(S.boksStatus || {}).konflikt;
     if (v !== "ja" && S.indstVisning === "konto" && _kf) { S.indstVisning = _valg; render(); return; }
@@ -9654,7 +9662,6 @@ document.addEventListener("click", function(e){
   /* ⭐ v6.17.0 · WEEKENDEN */
   else if (act==="wk-hent"){ S.wkFejl = null; wkHent(); }
   else if (act==="live-hent"){ liveHent(true); }   /* ⭐ v6.18.0 */
-  else if (act==="live-plus-aftale"){ window.__coachRute("#aftale"); }   /* ⭐ v6.32.0 · samme rute som notifikationen: kun admin, og rummet henter sin egen status */
   else if (act==="live-skaerm"){   /* ⭐ v6.27.0 · klubbens live-skærm */
     S.liveSkaerm = S.liveSkaerm || {};
     if (v === "hent") liveSkaermHent({});

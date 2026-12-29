@@ -642,7 +642,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.1.1 · 29. december 2026";
+const VERSION = "v7.1.2 · 30. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -3750,12 +3750,17 @@ function _tlMangler() {   /* koden på det link, hvis svar mangler — kun for d
   } catch (_e) { return ""; }
 }
 function _tlNejSagt() { try { return String(lager.hent("sai-inv-svar") || "").split(".")[2] === "nej"; } catch (_e) { return false; } }
+/* ⭐ 7.1.2 · ET NYT TRYK PÅ LINKET OPHÆVER NEJET, men er ikke et ja: mærket bliver «.igen» (aldrig bare uden «.nej»), så linket ses først (link-se).
+   Åbent: mærket slettes, og kortet med «Tag imod» står der. Brugt: svaret hentes. Uden net: «Prøv igen», som også ser linket først. */
+function _tlIgenSagt() { try { return String(lager.hent("sai-inv-svar") || "").split(".")[2] === "igen"; } catch (_e) { return false; } }
 function _tlUvist(f) { return f === "netvaerk" || f === "proev-igen" || f === "loft"; }
 /* et ja er landet: nøglen, klubben, sætningen i DIN KLUB, planen og synken */
-async function _tlMed(r) {
+async function _tlMed(r, fortrudt) {   /* fortrudt (7.1.2): der er sagt nej, men ja'et var allerede nået frem */
   const EN = S.sprog === "en";
   _tlInd(r);
-  S.klubBudBesked = { fejl: false, t: (EN ? "You are now part of " : "Du er nu en del af ") + (r.klub || (EN ? "the club" : "klubben")) + " ✓" + (r.plads && r.plads.til ? " " + _fuldTil(brevDato(String(r.plads.til).slice(0, 10), EN), EN) : "") };
+  const _kl = r.klub || (EN ? "the club" : "klubben");
+  S.klubBudBesked = { fejl: false, t: (fortrudt === true ? (EN ? "Your yes arrived before you changed your mind. You are now in " : "Dit ja nåede frem, før du fortrød. Du er nu med i ") + _kl + "."
+    : (EN ? "You are now part of " : "Du er nu en del af ") + _kl + " ✓") + (r.plads && r.plads.til ? " " + _fuldTil(brevDato(String(r.plads.til).slice(0, 10), EN), EN) : "") };
   if (r.klub_betaler === false) { S.portStatus = null; inviteretTjek().catch(function () {}); }
   render();
   await _tlSynk();
@@ -3767,31 +3772,39 @@ async function _tlSynk() {   /* en synk, der er i gang, får lov at blive færdi
 async function _tlSvarHent(nej) {
   const k = _tlMangler(); if (!k || S.tlSvarer || !SPILLER || !S.spillerNoegle) return;
   if (nej !== true) nej = _tlNejSagt();   /* et nej, der blev sagt uden net, huskes til næste åbning */
+  const igen = !nej && _tlIgenSagt();   /* ⭐ 7.1.2 · linket er trykket igen efter et nej: det ses først, og kun «Tag imod» melder ind */
   if (nej) { lager.gem("sai-inv-svar", k + "." + _tlMaerke() + ".nej"); if (_tlRaa() === k) { _tlRyd(); S.tl = null; S.tlAnden = null; } }
+  const mit = function () { return _tlRaa() === k; };   /* linket står på telefonen. Efter et nej: kun, når spilleren har trykket på det igen */
+  const forfra = function () { if (mit()) { delete _tlHusk[k]; S.tl = null; } };
+  const uvis = function (grund) { S.tl = _tlHusk[k] = { kode: k, tilstand: "uvis", selv: true, klub: "", fra: "", grund: grund || "" }; };   /* «Prøv igen» */
   S.tlSvarer = true; S.tlBesked = null; render();
-  if (nej) {   /* ET NEJ ER ET NEJ: linket ses først. Er det stadig åbent, nåede ja'et aldrig frem, og «link-brug» kaldes ikke — det ville melde spilleren ind */
+  if (nej || igen) {   /* ET NEJ ER ET NEJ: linket ses først. Er det stadig åbent, nåede ja'et aldrig frem, og «link-brug» kaldes ikke — det ville melde spilleren ind */
     const se = await _tlSe(k);
     if (se.tilstand !== "doed") {
-      S.tlSvarer = false; if (se.tilstand !== "uvis") lager.slet("sai-inv-svar");
-      render(); if (se.tilstand !== "uvis") await _tlSynk(); return;
+      S.tlSvarer = false;
+      if (se.tilstand === "uvis") { if (mit()) uvis(se.grund); render(); return; }
+      lager.slet("sai-inv-svar");
+      if (mit()) { forfra(); _tlStart(true); }   /* ⭐ 7.1.2 · åbent, og trykket igen: kortet med «Tag imod» */
+      render(); await _tlSynk(); return;
     }
   }
   const r = await _tlBrug(k, false), f = r && r.fejl;
   S.tlSvarer = false;
-  const mit = _tlRaa() === k;
   if (r && r.taget === true && r.noegle) {
+    const fortrudt = nej && !mit();
     lager.slet("sai-inv-svar");
-    if (mit) { _tlRyd(); S.tl = null; S.tlAnden = null; }
-    await _tlMed(r); return;
+    if (mit()) { _tlRyd(); S.tl = null; S.tlAnden = null; }
+    await _tlMed(r, fortrudt); return;
   }
   if (_tlUvist(f)) {
-    if (nej) { /* kortet er væk, og svaret hentes ved næste åbning */ }
-    else if (mit && !S.tlAnden) S.tl = _tlHusk[k] = { kode: k, tilstand: "uvis", selv: true, klub: "", fra: "", grund: f === "loft" ? "loft" : "" };
+    if (nej && !mit()) { /* kortet er væk, og svaret hentes ved næste åbning */ }
+    else if (mit() && !S.tlAnden) uvis(f === "loft" ? "loft" : "");
     else S.tlBesked = { t: _tlFejltekst(r, S.sprog === "en", null) };
     render(); return;
   }
-  lager.slet("sai-inv-svar");   /* et endeligt svar: spilleren står, hvor telefonen siger */
-  if (nej === true) A.tlNej(); else { if (mit) { delete _tlHusk[k]; S.tl = null; } _tlStart(true); render(); }
+  lager.slet("sai-inv-svar");   /* et endeligt svar: spilleren står, hvor telefonen siger. ⭐ 7.1.2 · et andet link på telefonen røres aldrig af et husket nej */
+  if (!nej || mit()) { forfra(); _tlStart(true); }
+  render();
   await _tlSynk();
 }
 /* ══ ⭐ 7.1.0 · TRÆNEREN DELER ET LINK · #inv=<kode> ══
@@ -3844,6 +3857,7 @@ function _tlModtag(raa, adr) {
   const o = _tlHusk[f.kode];
   if (o && o.tilstand !== "klub" && o.tilstand !== "to" && o.tilstand !== "henter") delete _tlHusk[f.kode];   /* et nyt tryk må spørge igen */
   try { lager.gem("sai-inv-kode", f.kode); lager.gem("sai-inv-tid", new Date().toISOString()); lager.slet("sai-inv-vist"); } catch (_e) {}
+  if (_tlNejSagt() && _tlMangler() === f.kode) lager.gem("sai-inv-svar", f.kode + "." + _tlMaerke() + ".igen");   /* ⭐ 7.1.2 · samme link efter et nej */
   S.tlAnden = null; S.tlBesked = null; S.tlRaad = false;   /* kører et svar på det forrige link, er det nye korts knapper låst, til det er landet */
   _tlFrem();
   return true;
@@ -3864,7 +3878,7 @@ function _tlFraStart(url) {
     if (set === "1") return false;
     const f = _tlFraHash(new URL(String(url || "")).hash); if (!f) return false;
     try { window.sessionStorage.setItem("sai-inv-start", "1"); } catch (_e) {}
-    if (!f.kode || (!teamKunStreaks() && _tlRaa() === f.kode)) return false;
+    if (!f.kode || (!teamKunStreaks() && _tlRaa() === f.kode && !(_tlNejSagt() && _tlMangler() === f.kode))) return false;   /* ⭐ 7.1.2 · efter et nej tæller trykket, også når koden ligger der */
     _tlModtag("inv=" + f.kode, false); _tlStart(true); render();
     return true;
   } catch (_e) { return false; }
@@ -3956,6 +3970,10 @@ function _tlJaVis() { try { return !!(S.tl && S.tl.tilstand === "klub" && S.tl.k
 function _tlMaaNy(o) { return !(o && o.ny > 0 && performance.now() - o.ny < TL_RO_NY); }
 function _tlMaaAnden() { const a = S.tlAnden; return !!(a && a.t > 0 && performance.now() - a.t >= TL_RO_ANDEN); }
 function _tlRo(hvad) { return (hvad === "anden" ? _tlMaaAnden() : _tlMaaNy(S.tl)) ? "" : ' disabled data-tl-ro="' + hvad + '"'; }
+/* ⭐ 7.1.2 · er svaret på et link undervejs, venter «Fjern klub» og «Gem» (klubkoden): ellers skriver svaret oven i det, der lige er valgt.
+   Knapperne er i ro som kortets egne (slået fra, dæmpet), og handlingerne spørger selv */
+function _tlLuft() { return !!(S.tlSvarer || S.tlVent); }
+function _tlLuftKnap(stil) { return ' style="' + stil + (_tlLuft() ? ';opacity:.45" disabled data-tl-luft="1"' : '"'); }
 /* tiden er gået: knapperne vågner, uden at skærmen tegnes om */
 function _tlVaagn() {
   try {
@@ -5195,6 +5213,7 @@ const BETAL_URL   = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/betal
    som basens apple_koeb_skriv (migration apple_koeb_v1). */
 const APPLE_KOEB_URL = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/apple-koeb";
 const PRIVATLIV_URL = "https://tennis.sportsainalytics.com/privatliv.html";
+const FILM_URL = "https://sportsainalytics.com/kom-i-gang/?app=1#spiller";   /* ⭐ 7.1.2 · filmene «kom godt i gang» · flisen står kun i appen og åbner siden som de andre eksterne sider */
 const APPLE_ID = "com.sportsainalytics.streaktennis.";
 const APPLE_PRODUKT = {
   fuld: APPLE_ID + "fuld.maaned", fri: APPLE_ID + "fri.maaned", klubfri: APPLE_ID + "klubfri.maaned",
@@ -10308,7 +10327,7 @@ const A = {
     if ((skift === true) !== !!S.tlAnden) return;   /* «flyt» kun fra advarslen, «tag imod» kun uden den */
     if (skift === true ? !_tlMaaAnden() : !_tlMaaNy(o)) return;   /* et tryk for meget: knappen har ikke stået længe nok til, at nogen har læst den */
     S.tlSvarer = true; S.tlBesked = null; S.klubBudBesked = null; render();
-    if (S.klubKode) lager.gem("sai-inv-svar", k + "." + _tlMaerke());   /* ⭐ 7.1.1 · står der, til motoren har svaret */
+    lager.gem("sai-inv-svar", k + "." + _tlMaerke());   /* ⭐ 7.1.1 · står der, til motoren har svaret · ⭐ 7.1.2 · altid nyt, også uden klubkode: et gammelt nej gælder ikke dette ja */
     const r = await _tlBrug(k, skift === true), f = r && r.fejl;
     if (!_tlUvist(f)) lager.slet("sai-inv-svar");
     S.tlSvarer = false;
@@ -10330,7 +10349,8 @@ const A = {
   },
   tlJa: () => { A.tlSvar(false); },
   tlFlyt: () => { A.tlSvar(true); },
-  tlNej: () => { if (S.tlSvarer) return; if (_tlMangler()) { _tlSvarHent(true); return; } _tlRyd(); S.tl = null; S.tlAnden = null; S.tlBesked = null; render(); },
+  tlNej: () => { if (S.tlSvarer) return; const m = _tlMangler(); if (m && (_tlVed() || m) === m) { _tlSvarHent(true); return; }   /* ⭐ 7.1.2 · nejet gælder det link, der står på kortet */
+    _tlRyd(); S.tl = null; S.tlAnden = null; S.tlBesked = null; render(); },
   tlBliv: () => { if (_tlMaaAnden()) A.tlNej(); },
   tlIgen: () => { if (_tlMangler()) { _tlSvarHent(false); return; } const k = _tlVed(); if (!k || !_tlHusk[k] || _tlHusk[k].tilstand !== "uvis") return; delete _tlHusk[k]; S.tlBesked = null; _tlStart(false); render(); },   /* et tryk, aldrig af sig selv */
   tlVidere: () => { S.tlN = false; render(); try { window.scrollTo(0, 0); } catch (_e) {} },   /* «Fortsæt i browseren» · koden er parkeret og tages ud af adressen */
@@ -14643,8 +14663,8 @@ const A = {
     });
   },
   klubKodeAabn: () => { S.kodeAaben = !S.kodeAaben; S.kodeUdkast = ""; S.hentBesked = null; render(); },
-  klubKodeGem: () => { const v = (S.kodeUdkast || "").trim(); if (!v) return; lager.slet("sai-inv-svar"); S.klubKode = v; lager.gem("sai-klubkode", v); S.kodeAaben = false; S.nyKodeAaben = false; S.kodeUdkast = ""; S.hentBesked = { i: -1, fejl: false, t: S.sprog === "en" ? "The club's code is saved on this device." : "Klubbens kode er gemt p\u00e5 denne enhed." }; render(); },
-  klubKodeRyd: () => { const k = _tlMangler(); if (k) lager.gem("sai-inv-svar", k + "." + _tlMaerke() + ".nej"); S.klubKode = ""; lager.gem("sai-klubkode", ""); S.kodeAaben = false; S.nyKodeAaben = false; S.kodeUdkast = ""; render(); },
+  klubKodeGem: () => { if (_tlLuft()) return; const v = (S.kodeUdkast || "").trim(); if (!v) return; lager.slet("sai-inv-svar"); S.klubKode = v; lager.gem("sai-klubkode", v); S.kodeAaben = false; S.nyKodeAaben = false; S.kodeUdkast = ""; S.hentBesked = { i: -1, fejl: false, t: S.sprog === "en" ? "The club's code is saved on this device." : "Klubbens kode er gemt p\u00e5 denne enhed." }; render(); },
+  klubKodeRyd: () => { if (_tlLuft()) return; const k = _tlMangler(); if (k) lager.gem("sai-inv-svar", k + "." + _tlMaerke() + ".nej"); S.klubKode = ""; lager.gem("sai-klubkode", ""); S.kodeAaben = false; S.nyKodeAaben = false; S.kodeUdkast = ""; render(); },
   eksport: (i) => { S.eksport = lavEksport(S.gemte[+i]); S._sf = S._sf || {}; S._sf["1"] = true; render();
     setTimeout(function(){ var b = document.getElementById("eksport-boks"); if (b) b.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); },
   analyseAabn: (i) => { S.redigerA = S.redigerA === +i ? null : +i; S.aTekst = (S.gemte[+i] && S.gemte[+i].analyse) || ""; S._sf = S._sf || {}; S._sf["1"] = true; render(); },
@@ -19543,7 +19563,7 @@ function _tegn() {
             ? "Connected. Analyses and the coach layer are on — the terms at the bottom say exactly what the club sees."
             : "Forbundet. Analyser og trænerlaget er slået til — betingelserne nederst siger præcis, hvad klubben ser.") + '</p>' +
           '<div class="raekke"><button class="knap valg" style="min-height:44px;padding:8px 15px" data-a="nyKodeAabn">' + (EN?"Change":"Skift") + '</button>' +
-          '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 13px;font-size:12px;color:var(--daempet)" data-a="klubKodeRyd">' + (EN?"Disconnect":"Fjern klub") + '</button></div>';
+          '<button class="knap valg"' + _tlLuftKnap("flex:none;min-height:44px;padding:8px 13px;font-size:12px;color:var(--daempet)") + ' data-a="klubKodeRyd">' + (EN?"Disconnect":"Fjern klub") + '</button></div>';
       } else {
         _kKlub = '<p class="lille" style="margin:0 0 8px">' + (S.klubKode
             ? (EN?"Enter the new code from the club.":"Indtast den nye kode fra klubben.")
@@ -19579,7 +19599,7 @@ function _tegn() {
           '" placeholder="' + (EN?"code from the club":"kode fra klubben") + '" autocapitalize="off" spellcheck="false" autocomplete="off">' +
           '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px;font-size:13px" data-a="visSkift" data-v="visKode">' + (S.visKode ? "🙈" : "👁") + '</button></div>' +
           '<div class="raekke" style="margin-top:7px">' +
-          '<button class="knap" style="min-height:44px;background:var(--grus)" data-a="klubKodeGem">' + (EN?"Save":"Gem") + '</button>' +
+          '<button class="knap"' + _tlLuftKnap("min-height:44px;background:var(--grus)") + ' data-a="klubKodeGem">' + (EN?"Save":"Gem") + '</button>' +
           (S.klubKode ? '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px;font-size:12px" data-a="nyKodeAabn">' + (EN?"Cancel":"Annullér") + '</button>' : '') + '</div>';
       }
       // ⭐ FAMILIEN (v4.2, "byg 4"): mor og far taster og ser data — aldrig
@@ -19780,6 +19800,7 @@ function _tegn() {
       h += '<div class="dev-grid">' +
         _flise("tab","guide","ℹ️",(EN?"GUIDE":"GUIDE"),(EN?"how the app works":"sådan virker appen"),"dev-kant-is") +
         _flise("tab","stil","🎯",(EN?"STYLE":"STIL"),(EN?"your weapons and game style":"dine våben og spillestil"),"dev-kant-guld") +
+        (PLATFORM.app ? '<a class="dev-flise dev-kant dev-kant-grus" href="' + FILM_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">🎬</span><b>' + (EN?"FILMS":"FILM") + '</b><small>' + (EN?"get started":"kom godt i gang") + '</small></a>' : '') +   /* ⭐ 7.1.2 */
         /* ⭐ 7.0.0 · «Spørg guiden» står ikke her mere: den har sin egen flise under ⚙ Indstillinger, lige før HJÆLP */
         '</div>';
     } else {
@@ -20888,7 +20909,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
     if (S.kodeAaben) {
       h += '<div class="kort" style="border-color:var(--guld)"><p class="lille" style="margin:0 0 6px">'+(EN?"Your password opens your names and notes.":"Dit kodeord åbner dine navne og noter.")+'</p>';
       h += '<input type="password" autocomplete="off" data-felt="kodeUdkast" placeholder="'+(EN?'Password':'Kodeord')+'" value="'+esc(S.kodeUdkast)+'">';
-      h += '<div class="raekke" style="margin-top:6px"><button class="knap" style="background:var(--grus)" data-a="klubKodeGem">💾 '+(EN?"Save":"Gem")+'</button>'+(S.klubKode?'<button class="knap" data-a="klubKodeRyd">'+(EN?"Remove":"Fjern")+'</button>':'')+'</div>';
+      h += '<div class="raekke" style="margin-top:6px"><button class="knap"' + _tlLuftKnap("background:var(--grus)") + ' data-a="klubKodeGem">💾 '+(EN?"Save":"Gem")+'</button>'+(S.klubKode?'<button class="knap"' + _tlLuftKnap("") + ' data-a="klubKodeRyd">'+(EN?"Remove":"Fjern")+'</button>':'')+'</div>';
       h += '</div>';
     }
     if (S.hentBesked && S.hentBesked.i === -1) h += '<p class="lille" style="color:var(--vundet)">'+esc(S.hentBesked.t)+'</p>';

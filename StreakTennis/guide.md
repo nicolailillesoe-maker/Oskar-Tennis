@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.1
+Passer til: StreakTennis v7.1.2
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -333,7 +333,7 @@ Nederst under **DIN PROFIL** vælger du hånden med fliserne **Højre hånd** og
 Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. I appen fra App Store er du klar, når du har sagt ja. Bruger du StreakTennis i en browser på iPhone eller iPad, så hent appen i App Store, og log ind med dit brugernavn. Dine data følger din konto.
 
 ### Håndbogen
-Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
+Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I appen fra App Store står også **FILM**: korte film, så du kommer godt i gang. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
 
 ### Spørg guiden
 Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før HJÆLP. Tryk på den, skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.

@@ -582,6 +582,9 @@ function boksTilstand(){
   return ud;
 }
 var _boksUr = null, _boksSender = false, _boksHenter = false, _boksRunde = 0, _boksRundeTid = 0;   /* ⭐ v6.38.0 · én hentning ad gangen · et loft over sendinger, appen selv starter igen */
+/* ⭐ v7.1.3 · DET, APPEN SELV HENTER FRA KLUBBEN, ER IKKE EN ÆNDRING, TRÆNEREN HAR LAVET (ejeren 29/12: «sådanne advarsler bør jo aldrig komme … Logikken skal kunne
+   håndtere det»). Uden dette talte en ny spiller som trænerens egen rettelse, og var kontoen rettet på en anden enhed imens, blev træneren bedt om at vælge. */
+function boksStille(f){ var foer = window.__boksStille; window.__boksStille = true; try { f(); } finally { window.__boksStille = foer; } }
 function boksRoert(){
   boksStempelFrem();   /* ⭐ v6.38.0 · stemplet går altid frem — også forbi et lagt-ind stempel fra en anden enheds ur */
   clearTimeout(_boksUr); _boksUr = setTimeout(function(){ boksSend(); }, 2000);
@@ -681,6 +684,7 @@ function boksLaegInd(t, stempel){
   S.stigeHold = lager.hent("stigehold", []); S.noegler = lager.hent("noegler", {}); S.srvNavne = lager.hent("srvnavne", {});
   S.fuldeNavne = lager.hent("fuldenavne", {});   /* ⭐ v5.2.0 · hentes fra serveren hver gang truppen hentes */
   var tn = lager.hent("traenernavn", ""); if (tn) { S.traener = tn; if (DATA.traenere && DATA.traenere[0]) DATA.traenere[0].navn = tn; }
+  clearTimeout(_trupUr); S.klubTrupSrv = null;   /* ⭐ v7.1.3 · klubbens stand hentes igen, før noget sendes: en ældre trup tager aldrig en ny spiller ud af klubben */
   try { migrerGrupper(); } catch (_e) {}
   if (S.truppen && S.truppen.length) byggTrup(); else genskabDemo();
   Object.keys(S.evalueringer || {}).forEach(function(navn){ var d2 = DATA.spillere[navn];
@@ -734,6 +738,7 @@ async function boksHent(tving, frem, fraSend){
       try { render(); } catch (_e) {}
     }
     if (iSync && fraSend && !efter) { S.boksStatus = { ok: true, tid: st.sendt || st.lokal, bytes: r.bytes }; try { render(); } catch (_e) {} }   /* ⭐ v6.38.0 · samme udgave, intet usendt: det ER gemt — en gammel fejl står ikke tilbage */
+    if (lagtInd) { try { autoTrup(); } catch (_e) {} }   /* ⭐ v7.1.3 · den nye spiller, appen lagde ind før kontoens udgave kom, lægges ind igen */
     if (!frem || lagtInd) { try { klubTrupHent(); } catch (_e) {} }   /* ⭐ v6.26.0 · klubbens trup lægges oven på boksens — klubbens stand vinder · ⭐ v6.38.0 · ved fremkomst kun efter en indlægning */
   } finally { _boksHenter = false; }
   if (efter) { if (!fraSend) boksRoert(); else { if (!boksUsendt()) boksStempelFrem(); if (boksIgen()) { clearTimeout(_boksUr); await boksSend(r.version); } else { try { render(); } catch (_e) {} } } }   /* ⭐ v6.38.0 · usendt → send (efter at hentningen er slået fra) */
@@ -786,7 +791,7 @@ function klubTrupFlet(r){
       S.truppen.push({ navn: navn, gruppe: g, noegle: m.h });
       S.noegler = S.noegler || {}; S.noegler[navn] = m.h; aendret = true;
     });
-    if (aendret) { lager.gem("grupper", S.grupper); lager.gem("truppen", S.truppen); lager.gem("noegler", S.noegler || {}); byggTrup(); }
+    if (aendret) { boksStille(function(){ lager.gem("grupper", S.grupper); lager.gem("truppen", S.truppen); lager.gem("noegler", S.noegler || {}); }); byggTrup(); }   /* ⭐ v7.1.3 */
   } finally { window.__trupStille = false; }
   try { render(); } catch (_e) {}
 }
@@ -810,7 +815,7 @@ function klubTrupDiff(){   /* forskellen mellem denne enhed og klubbens sidst ke
   return Object.keys(krop).length ? krop : null;
 }
 async function klubTrupSend(){
-  if (!S.klubTrupSrv) return;   /* ALDRIG før klubbens stand er hentet én gang — en gammel telefon må ikke overskrive klubben */
+  if (!S.klubTrupSrv) { if (S.klubTrupHentet) klubTrupHent(); return; }   /* ⭐ v7.1.3 · hentes først, når den er sluppet · ALDRIG før klubbens stand er hentet én gang — en gammel telefon må ikke overskrive klubben */
   if (_trupSender) { _trupIgen = true; return; }
   var krop = klubTrupDiff(); if (!krop) return;
   _trupSender = true; S.trupStatus = { sender: true }; try { render(); } catch (_e) {}
@@ -833,6 +838,7 @@ var KONTOFEJL = {"forkert": "Brugernavn eller kodeord passer ikke.", "loft": "Fo
 function kontoFejltekst(r, ellers){ var k = String((r && r.fejl) || ""); if (k === "netvaerk") return "Ingen forbindelse — prøv igen."; return Object.prototype.hasOwnProperty.call(KONTOFEJL, k) ? KONTOFEJL[k] : ellers; }
 function trupFejltekst(r){   /* hvert udfald sin egen sætning (75) */
   if (!r || r.fejl === "netvaerk" || r.fejl === "tid") return "Ingen forbindelse \u2014 sendes igen ved n\u00e6ste \u00e6ndring.";
+  if (r.fejl === "server" || r.status >= 500) return "Klubbens grupper kunne ikke hentes lige nu.";   /* ⭐ v7.1.3 · serveren svarede ikke: klubben har ikke afvist noget */
   if (r.fejl === "ukendt-spiller") return "Klubben kender ikke " + ((r.ukendte || []).length || 1) + " af spillerne \u2014 de st\u00e5r kun p\u00e5 denne enhed.";   /* ⭐ v6.26.1 · intet råd, der ikke virker */
   if (r.fejl === "loft") return "Klubben afviste: for mange grupper eller spillere.";
   return "Klubben afviste grupperne (" + fejlOrd(r.fejl) + ").";
@@ -1519,7 +1525,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.1.2 \u00b7 30. december 2026";
+const VERSION = "v7.1.3 \u00b7 30. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2032,6 +2038,7 @@ Object.assign(EN, {   /* v6.9.0 · automatisk backup */
   "automatisk backup ✓ · ændringer på vej": "automatic backup ✓ · changes on their way",
   "🔑 Skift kodeord": "🔑 Change password", "Vælg et nyt kodeord til din konto.": "Choose a new password for your account.",
   "Log ind igen": "Log in again", "Skift kodeord": "Change password", "Log ind": "Log in", "Gem nyt kodeord": "Save new password",
+  "Dit kodeord er skiftet. Skriv det nye her.": "Your password has been changed. Enter the new one here.", "Klubbens grupper kunne ikke hentes lige nu.": "The club's groups could not be fetched right now.",   /* ⭐ v7.1.3 */
   "Tast dit kodeord én gang på denne telefon, så følger din trup og dine vurderinger din konto — også hvis du skifter telefon.": "Enter your password once on this phone, and your squad and ratings follow your account — even if you change phones.",
   "Denne telefon er allerede koblet til din klub, så du kan vælge et nyt kodeord her.": "This phone is already connected to your club, so you can choose a new password here.",
   "Det, du gemte {x}, kan kun åbnes med dit gamle kodeord. Med et nyt kodeord gælder det, der står på denne telefon.": "What you saved {x} can only be opened with your old password. With a new password, what is on this phone is what counts.",
@@ -3521,13 +3528,13 @@ function boksFejlTekst(r, login){
   return "Serveren svarede ikke som ventet — prøv igen.";
 }
 function renderBoksPort(){
-  var k = S.konto || lager.hent("konto", null) || {}, bs = S.boksStatus || {};
+  var k = S.konto || lager.hent("konto", null) || {}, bs = S.boksStatus || {}, skiftet = !!bs.laas && !S.boksPortVis;   /* ⭐ v7.1.3 · kodeordet er skiftet på en anden enhed */
   var h = '<div class="rejse"><div style="text-align:center">' +
     '<div class="sc-op" style="font-size:46px;line-height:1">🔑</div>' +
     '<h1 class="sc-op" style="animation-delay:.04s;margin-top:10px">' + (S.boksPortVis ? 'Skift kodeord' : 'Log ind igen') + '</h1>' +
-    '<p class="und sc-op" style="animation-delay:.08s">' + (S.boksPortVis ? 'Vælg et nyt kodeord til din konto.' : 'Tast dit kodeord én gang på denne telefon, så følger din trup og dine vurderinger din konto — også hvis du skifter telefon.') + '</p>' +
+    '<p class="und sc-op" style="animation-delay:.08s">' + (S.boksPortVis ? 'Vælg et nyt kodeord til din konto.' : skiftet ? 'Dit kodeord er skiftet. Skriv det nye her.' : 'Tast dit kodeord én gang på denne telefon, så følger din trup og dine vurderinger din konto — også hvis du skifter telefon.') + '</p>' +
     '</div>';
-  var fejl = bs.fejl ? '<p class="lille" style="margin:8px 0 0;color:var(--tabt)">⚠️ ' + esc(bs.fejl) + '</p>' : '';
+  var fejl = (bs.fejl && !(skiftet && bs.fejl.indexOf("Boksen i skyen") === 0)) ? '<p class="lille" style="margin:8px 0 0;color:var(--tabt)">⚠️ ' + esc(bs.fejl) + '</p>' : '';
   var felt = function(f, ph, ac){ return '<input class="felt" style="width:100%;margin-top:7px" type="password" data-felt="' + f + '" value="' + esc(S[f] || "") + '" placeholder="' + ph + '" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="' + ac + '">'; };
   if (!S.boksGlemt) {
     h += '<div class="kort sc-op" style="animation-delay:.12s;text-align:left">' +
@@ -6704,7 +6711,8 @@ function autoTrup(){   /* v6.10.0 · #89 · ⭐ v6.23.0 · Codes fund A: et ja k
   try { koblSendIgen(); } catch (_e) {}
   try { fpSendIgen(); } catch (_e) {}   /* ⭐ v6.24.3 · Codes N4 */
   if (!nye.length) return;
-  lager.gem("truppen", S.truppen); lager.gem("noegler", S.noegler);
+  boksStille(function(){ lager.gem("truppen", S.truppen); lager.gem("noegler", S.noegler); });   /* ⭐ v7.1.3 · spilleren kom fra klubben, ikke fra træneren */
+  klubTrupRoert();
   byggTrup();
   var bud = nye.filter(function(x){ return x.kilde === "bud"; }).map(function(x){ return x.navn; }), eks = nye.filter(function(x){ return x.kilde !== "bud"; }).map(function(x){ return x.navn; });
   if (bud.length) S.autoTrupBesked = bud.join(", ") + " sagde ja og står nu i din trup under «Uden gruppe».";   /* ⭐ v6.23.0 · én sætning, én tekstnode (Codes fund D) */

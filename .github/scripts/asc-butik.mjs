@@ -1,4 +1,4 @@
-// asc-butik.mjs v6 · butikken i App Store Connect (ordre-171026-03 · 17/10-2026 · v2 samme aften efter Apples 409 på whatsNew · v3 efter 409 på aldersmærket)
+// asc-butik.mjs v7 · butikken i App Store Connect (ordre-171026-03 · 17/10-2026 · v2 samme aften efter Apples 409 på whatsNew · v3 efter 409 på aldersmærket)
 // v4 (ordre-241026-04): billeder sender sættene i butik.json → billeder.saet (6,5" APP_IPHONE_65 + iPad 13") pr. locale · hvert billede
 //     måles lokalt FØR det sendes (PNG 8 bit · RGB uden alfa · sættets «maal» og Apples pixelmål for typen) · forhåndstjek med GET af
 //     alle typer og sæt, før første billede sendes · slutstatus er COMPLETE (eller FAILED), ikke UPLOAD_COMPLETE: værktøjet venter på
@@ -11,7 +11,10 @@
 //     DEMO_TRAENER_KODE, dér hvor butik.json har mærket {TRAENER_LOGIN} · mangler de, eller står mærket ikke præcis én gang, stopper «review».
 // v6 (28/12-2026): «ryd-billeder» sletter de gamle skærmbilleder på 7.0.5 — og kun dem. Ejerens ja: 28/12 kl. 22.26. Listen RYD er fast i koden:
 //     version, sæt og hvert billedes md5 og størrelse. Ligger der ét billede, der hverken er på listen eller er butikkens nye, slettes INTET.
-//     Udgaven i butikken måles før, efter det første og efter det sidste billede. «ryd-billeder --proeve» læser kun.
+//     «ryd-billeder --proeve» læser kun.
+// v7 (29/12-2026): Apple svarede med fire tidligere versioner i kørsel #49, hvor v6 ventede præcis én. Nu måles billederne på ALLE andre versioner
+//     end 7.0.5 før, efter det første og efter det sidste billede; hver står i loggen med nummer og tilstand. En DELETE, der ikke når frem eller
+//     svarer 429/5xx, prøves op til tre gange (404 = den var gået igennem).
 // v3: review-opslaget går gennem findes() (et 500 er en fejl, ikke «findes ikke») · aldersmærket bærer nu Nicolais svar på de to felter,
 //     Apple krævede (gunsOrOtherWeapons · healthOrWellnessTopics) — typerne måles levende: PATCH → GET → sammenlign; et 409 stopper.
 // v2: «nyt i denne version» sendes KUN, når appen har en tidligere version i butikken (Apple: STATE_ERROR på den første) · Apples
@@ -513,7 +516,7 @@ async function billederKoer(app) {
   if (PROEVE) console.log("PRØVEN BESTÅET: " + locales[0] + " · " + saet[0].displayType + " · " + saet[0].raekkefoelge[0] + " er COMPLETE");
 }
 
-// ── RYD-BILLEDER v6 — de 24 gamle skærmbilleder på 7.0.5 (seks i hvert af fire sæt), som ejeren har sagt ja til at slette. Intet andet.
+// ── RYD-BILLEDER v7 — de 24 gamle skærmbilleder på 7.0.5 (seks i hvert af fire sæt), som ejeren har sagt ja til at slette. Intet andet.
 //    Et billede er «gammelt», når Apples checksum er på listen; oplyser Apple ingen checksum, skal både navn og størrelse passe.
 const RYD = { version: "7.0.5", locales: ["da", "en-GB"], gamle: {   // [navn, md5, bytes] fra butik/skud før ordre-281226-01
   APP_IPHONE_65: [["1-kamp.png", "854a20188cc96da219d78160805537cf", 964322], ["2-analyse.png", "bdc00500a9ed7757a90a54334a09417a", 698647], ["3-stats.png", "0190b3d31451ce3133906d2d77820cf3", 689599], ["4-udvikling.png", "86de19180675abfbd995c11c268931ce", 801686], ["5-traen.png", "d96cbc32ac0fa975b9b379d4c8c702ac", 686162], ["6-hjem.png", "82c894ae278c39782e764bf184ceed49", 757293]],
@@ -528,10 +531,12 @@ async function skudPaa(v) {   // alle skærmbilleder på en version: { "locale|t
 async function rydBilleder(app) {
   const v = await versionen(app), st = vState(v);
   if (v.attributes.versionString !== RYD.version || st !== "PREPARE_FOR_SUBMISSION") stop("ryd-billeder gælder kun " + RYD.version + " · PREPARE_FOR_SUBMISSION, men den åbne version er " + v.attributes.versionString + " · " + st, "intet slettet");
-  const iButik = (await versionerne(app)).filter((x) => x.id !== v.id && /^READY_FOR_(SALE|DISTRIBUTION)$/.test(vState(x)));
-  if (iButik.length !== 1) stop("der er " + iButik.length + " udgaver i butikken, ventet 1", "intet slettet");
-  const aftryk = async () => { const s = await skudPaa(iButik[0]); return JSON.stringify(Object.keys(s).sort().map((k) => [k, s[k].map((x) => x.id)])); };
-  const butikFoer = await aftryk();
+  const andre = (await versionerne(app)).filter((x) => x.id !== v.id);   // v7: alle andre versioner, uanset tilstand og antal
+  if (!andre.length) stop("Apple viser ingen andre versioner end " + RYD.version + ", men der ligger en i butikken", "intet slettet");
+  if (andre.some((x) => x.attributes.versionString === RYD.version)) stop("Apple viser to versioner med navnet " + RYD.version, "intet slettet");
+  const aftryk = async () => { const ud = []; for (const x of andre) { const s = await skudPaa(x); ud.push([x.id, Object.keys(s).sort().map((k) => [k, s[k].map((y) => y.id + " " + (y.attributes.sourceFileChecksum || ""))])]); } return ud; };
+  const foer = await aftryk(), andreFoer = JSON.stringify(foer);
+  const deres = new Set(foer.flatMap(([, saet]) => saet.flatMap(([, x]) => x.map((y) => y.split(" ")[0]))));
   const gammelt = (type, a) => (RYD.gamle[type] || []).some(([n, m, b]) => (a.sourceFileChecksum ? String(a.sourceFileChecksum).toLowerCase() === m : sammeNavn(a.fileName, n) && a.fileSize === b));
   const nyt = (type, a) => ((BUTIK.billeder || {}).saet || []).some((S) => S.displayType === type && S.raekkefoelge.some((f) => sammeNavn(f, a.fileName) && a.sourceFileChecksum && md5(fs.readFileSync(path.join(S.mappe, f))) === String(a.sourceFileChecksum).toLowerCase()));
   // først måles ALT; ét ukendt billede eller sæt stopper, før noget er slettet
@@ -540,6 +545,7 @@ async function rydBilleder(app) {
     const [locale, type] = k.split("|"); let g = 0, n = 0;
     if (skud.length && (!RYD.locales.includes(locale) || !RYD.gamle[type])) stop(locale + " · " + type + " · sættet er ikke på listen (" + skud.length + " billeder)", "intet slettet");
     for (const x of skud) {
+      if (deres.has(x.id)) stop(locale + " · " + type + " · «" + x.attributes.fileName + "» hører også til en anden version", "intet slettet");
       if (gammelt(type, x.attributes)) { g++; slet.push([locale + " · " + type, x.attributes.fileName, "/v1/appScreenshots/" + x.id]); }
       else if (nyt(type, x.attributes)) n++;
       else stop(locale + " · " + type + " · «" + x.attributes.fileName + "» er hverken et af de gamle eller butikkens nye billede", "intet slettet");
@@ -547,19 +553,25 @@ async function rydBilleder(app) {
     if (g > 6) stop(locale + " · " + type + " · " + g + " gamle billeder, ventet højst 6", "intet slettet");
     console.log(locale + " · " + type + " · " + g + " gamle · " + n + " nye");
   }
-  console.log("udgaven i butikken: " + iButik[0].attributes.versionString + " · " + JSON.parse(butikFoer).reduce((a, x) => a + x[1].length, 0) + " skærmbilleder · røres ikke");
+  for (const [i, x] of andre.entries()) console.log("anden version: " + x.attributes.versionString + " · " + vState(x) + " · " + foer[i][1].reduce((a, y) => a + y[1].length, 0) + " skærmbilleder · røres ikke");
   if (PROEVE) { console.log("PRØVEN: " + slet.length + " gamle billeder ville blive slettet · intet slettet"); return; }
-  const samme = async (hvornaar) => { if (await aftryk() !== butikFoer) stop("skærmbillederne på udgaven i butikken har ændret sig " + hvornaar, "intet mere slettet — se efter i App Store Connect"); };
+  const samme = async (hvornaar) => { if (JSON.stringify(await aftryk()) !== andreFoer) stop("skærmbillederne på en anden version har ændret sig " + hvornaar, "intet mere slettet — se efter i App Store Connect"); };
   for (const [i, [hvor, navn, sti]] of slet.entries()) {
-    RYD_OK.add(sti); const svar = await kald("DELETE", sti); RYD_OK.delete(sti);
-    if (svar.status !== 204 && svar.status !== 404) stop("DELETE /v1/appScreenshots/{id} (" + hvor + " · " + navn + ") svarede " + svar.status, svar.fejl || "intet mere slettet");
+    let svar; RYD_OK.add(sti);
+    for (let forsoeg = 1; ; forsoeg++) {
+      svar = await kald("DELETE", sti, undefined, true);
+      if (!igenKode(svar.status) || forsoeg >= 3) break;
+      console.log("  · DELETE (" + navn + ") " + (svar.status ? "svarede " + svar.status : svar.fejl) + " — prøver igen (forsøg " + (forsoeg + 1) + "/3)"); await vent(VENT_IGEN * forsoeg);
+    }
+    RYD_OK.delete(sti);
+    if (svar.status !== 204 && svar.status !== 404) stop("DELETE /v1/appScreenshots/{id} (" + hvor + " · " + navn + ") " + (svar.status ? "svarede " + svar.status : "nåede ikke frem"), (svar.fejl ? svar.fejl + " · " : "") + "intet mere slettet");
     console.log(hvor + " · " + navn + " · slettet" + (svar.status === 404 ? " (var væk)" : ""));
     if (i === 0) await samme("efter det første billede");
   }
   await samme("efter sletningen");
   const rest = Object.entries(await skudPaa(v)).flatMap(([k, skud]) => skud.filter((x) => gammelt(k.split("|")[1], x.attributes)));
   if (rest.length) stop(rest.length + " gamle billeder ligger der stadig", "kør igen");
-  console.log("ryddet: " + slet.length + " gamle billeder slettet · 0 tilbage · udgaven i butikken er uændret");
+  console.log("ryddet: " + slet.length + " gamle billeder slettet · 0 tilbage · de andre " + andre.length + " versioner er uændrede");
 }
 
 // ── REVIEW — kontakt, demo-konto (fra miljøet), noter

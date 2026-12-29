@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.0
+Passer til: StreakTennis v7.1.1
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -330,7 +330,7 @@ Under **Indstillinger** → **DIN PROFIL** står dine navne, din avatar og et pa
 Nederst under **DIN PROFIL** vælger du hånden med fliserne **Højre hånd** og **Venstre hånd**. Appen husker valget, også når den er lukket helt. Hånden følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen.
 
 ### Notifikationer
-Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. I appen fra App Store er du klar, når du har sagt ja. Bruger du StreakTennis i Safari på iPhone, lægger du først appen på hjemmeskærmen (del-knappen → «Føj til hjemmeskærm»).
+Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. I appen fra App Store er du klar, når du har sagt ja. Bruger du StreakTennis i en browser på iPhone eller iPad, så hent appen i App Store, og log ind med dit brugernavn. Dine data følger din konto.
 
 ### Håndbogen
 Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.

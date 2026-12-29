@@ -1516,7 +1516,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.1.0 \u00b7 28. december 2026";
+const VERSION = "v7.1.1 \u00b7 29. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2422,9 +2422,9 @@ Object.assign(EN, {   /* ⭐ v7.1.0 · træneren deler et link */
   "En spiller er ved at bruge linket. Prøv igen om lidt.": "A player is using the link right now. Try again shortly.",
   "Har spilleren appen i forvejen? Så skal den opdateres, før linket virker.": "Does the player already have the app? Then it must be updated before the link works.",
   "Ny på dit link:": "New on your link:",
-  "{x} er med i klubben.": "{x} is in the club.",
-  "Rigtig spiller ✓": "Right player ✓",
-  "Forkert spiller": "Wrong player",
+  "Er det {x}, du inviterede?": "Is {x} the player you invited?",
+  "Ja ✓": "Yes ✓",
+  "Nej": "No",
   "Fjerner du {x}, står spilleren uden klub. Spillerens egne kampe og træninger bliver hos spilleren, og du kan invitere igen.": "If you remove {x}, the player is left without a club. The player's own matches and practice stay with the player, and you can invite again.",
   "Fjern {x} fra klubben": "Remove {x} from the club",
   "Fjern spilleren under 👥 Klubben.": "Remove the player under 👥 The club.",
@@ -6964,7 +6964,7 @@ function appLinkKort(){
    lever: til linket er brugt, trukket tilbage, afløst af «Nyt link til næste spiller», eller siden lukkes. «Del link» kalder del-arket
    DIREKTE i trykket (en iPhone kan afvise et del-ark, der kommer efter et net-kald) — derfor to tryk: «Lav et link», så «Del link».
    «Ny på dit link» er KUN et ja med `link === true` fra motoren. Telefonen husker (lageret `invset` og hukommelsen) kun id'erne på dem,
-   træneren har set på: «Rigtig spiller ✓» og dem, der er fjernet herfra.
+   træneren har set på: «Ja ✓» og dem, der er fjernet herfra.
    ⛔ «Fjern ‹fornavn› fra klubben» tegnes kun, når «Klubben»s liste er hentet FRISK og bærer PRÆCIS én adgang til spilleren, oprettet
    samtidig med eller efter invitationen. Ellers peger skærmen på «👥 Klubben». Et andet barns adgang røres aldrig. */
 var INV_TEKST = "Hej. Jeg bruger StreakTennis med mine spillere. Hent appen, og tryk på linket igen for at komme med i min klub.";
@@ -6986,7 +6986,7 @@ function invQr(tekst){   /* samme indlejrede bibliotek som «Link til appen» �
     return k.createSvgTag({ cellSize: 4, margin: 16 }).replace("<svg ", '<svg style="display:block;shape-rendering:crispEdges" ');
   } catch (_e) { return ""; }
 }
-function invMinde(){   /* dem, træneren har set på: k = «Rigtig spiller ✓», u = fjernet herfra. Holdes i hukommelsen, så et tryk virker, også når lageret er fuldt */
+function invMinde(){   /* dem, træneren har set på: k = «Ja ✓», u = fjernet herfra. Holdes i hukommelsen, så et tryk virker, også når lageret er fuldt */
   if (!S.invSet) {
     var m = lager.hent("invset", null), l = function(x){ return Array.isArray(x) ? x.filter(function(y){ return typeof y === "string"; }) : []; };
     m = (m && typeof m === "object") ? m : {}; S.invSet = { k: l(m.k), u: l(m.u) };
@@ -7082,11 +7082,11 @@ function invKortet(){
     nye.forEach(function(b){
       var fuldt = String((S.fuldeNavne || {})[b.haandtag] || "").trim(), fn = invFornavn(b), f = (v.forkert && v.forkert.id === b.id) ? v.forkert : null, laast = v.ud ? ' disabled' : '', bid = esc(b.id);
       h += '<div data-inv-ny="' + bid + '" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--kant)">' +
-        '<div style="font-size:13.5px;font-weight:700;overflow-wrap:anywhere"><span style="color:var(--guld)">Ny på dit link:</span> <span data-raa="1">' + esc((fuldt ? fuldt + ' · ' : '') + '@' + (b.brugernavn || '?')) + '</span></div>' +
-        '<div class="lille" style="overflow-wrap:anywhere">' + esc(fn + ' er med i klubben.') + '</div>';
-      if (!f) {   /* to knapper, der ikke ligner hinanden: den tydelige er den harmløse */
-        h += '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="knap" style="flex:1;padding:10px 8px;background:var(--grus)"' + laast + ' data-act="inv-rigtig" data-v="' + bid + '">Rigtig spiller ✓</button>' +
-        '<button class="knap valg" style="flex:none;padding:7px 12px;font-size:12px"' + laast + ' data-act="inv-forkert" data-v="' + bid + '">Forkert spiller</button></div>';
+        '<div style="font-size:13.5px;font-weight:700;overflow-wrap:anywhere"><span style="color:var(--guld)">Ny på dit link:</span> <span data-raa="1">' + esc((f && fuldt ? fuldt + ' · ' : '') + '@' + (b.brugernavn || '?')) + '</span></div>';
+      if (!f) {   /* ⭐ v7.1.1 · ejeren 29/12: «hvad er en forkert spiller?» — skærmen spørger med det fulde navn. To knapper, der ikke ligner hinanden: den tydelige er den harmløse */
+        h += '<p style="margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere">' + esc('Er det ' + (fuldt || fn) + ', du inviterede?') + '</p>' +
+        '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="knap" style="flex:1;padding:10px 8px;background:var(--grus)"' + laast + ' data-act="inv-rigtig" data-v="' + bid + '">Ja ✓</button>' +
+        '<button class="knap valg" style="flex:none;min-width:72px;padding:7px 12px;font-size:12px"' + laast + ' data-act="inv-forkert" data-v="' + bid + '">Nej</button></div>';
       } else if (f.henter) {
         h += '<p class="lille" style="margin:8px 0 0">\u2026</p>';
       } else if (f.kid) {
@@ -7160,7 +7160,7 @@ function invAdgang(b, liste){   /* ⛔ PRÆCIS én adgang: aktiv, spiller, etike
       (!Object.prototype.hasOwnProperty.call(k2, "oprettet_af") || k2.oprettet_af === "klub-bud" || k2.oprettet_af === "klub-bud-genudstedt"); });
   return l.length === 1 ? l[0].id : null;
 }
-function invForkert(id, behold){   /* «Forkert spiller»: «Klubben»s liste hentes FRISK, før noget tegnes */
+function invForkert(id, behold){   /* «Nej»: «Klubben»s liste hentes FRISK, før noget tegnes */
   var v = S.inv, b = invNye().filter(function(x){ return x.id === id; })[0];
   if (!b || v.ud || (v.forkert && v.forkert.henter)) return;
   var f = v.forkert = { id: id, henter: true, kid: null }; if (!behold) v.besked = null; render();
@@ -7170,6 +7170,9 @@ function invForkert(id, behold){   /* «Forkert spiller»: «Klubben»s liste he
     if (r && !r.fejl && Array.isArray(r.noegler)) { S.famListe = r.noegler; S.minRolle = r.rolle || S.minRolle; f.kid = invAdgang(b, r.noegler); }
     render();
   }).catch(function(){ if (S.inv.forkert === f) { f.henter = false; render(); } });
+}
+function invVaek(kid){   /* ⭐ v7.1.1 · adgangen blev fjernet under «👥 Klubben»: er det PRÆCIS den, et nyt ja på linket gav, spørges der ikke mere om spilleren */
+  try { invNye().forEach(function(b){ if (invAdgang(b, S.famListe) === kid) { invHusk("u", b.id); if (S.inv.forkert && S.inv.forkert.id === b.id) S.inv.forkert = null; } }); } catch (_e) {}
 }
 function invUdAfTrup(b){   /* spilleren tages også ud af trænerens trup på telefonen: kun den række, et ja lagde «Uden gruppe» for netop den spiller */
   var h2 = b && b.haandtag; if (!h2) return;
@@ -9698,6 +9701,7 @@ document.addEventListener("click", function(e){
     S.famSpaerBed = null;
     noegleKald("spaer", { id: v }).then(function(r){
       if (r && r.fejl) { S.famBesked={fejl:true,hvor:"adgang",t:adgangFejltekst(r)}; render(); return; }
+      invVaek(v);   /* ⭐ v7.1.1 · før listen hentes igen: her bærer den endnu adgangen */
       // ⭐ v6.16.0 · ordet er «adgang» — hvad der ligger bag, er serverens sag.
       S.famBesked={fejl:false, hvor:"adgang", t: r.etiket ? "Adgangen for " + r.etiket + " er fjernet ✓" : "Adgangen er fjernet ✓"};
       noegleKald("liste", {}).then(function(r2){ if (r2 && r2.noegler) { S.famListe = r2.noegler; S.minRolle = r2.rolle || S.minRolle; } render(); });

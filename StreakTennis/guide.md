@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.4
+Passer til: StreakTennis v7.1.5
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -12,7 +12,7 @@ Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som
 Nederst på skærmen står fire faner: **HJEM**, **KAMP**, **TRÆN** og **STATS**. HJEM er din dag, KAMP er banen, TRÆN er din log, og STATS er alt, du har spillet.
 
 ### Det står der på HJEM
-Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Er der noget, du skal svare på, står knappen **Venter på dig** lige over den: en venneanmodning, en invitation, et turneringsforslag, en aflyst eller flyttet træning, eller et fast pas, der ikke er logget. Når du har svaret på det hele, er knappen væk. Derunder otte fliser: **Live nu**, **Streak Zone**, **Træn**, **Statistik**, **Modstandere**, **Sæsonen**, **Håndbog** og **Indstillinger**.
+Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Er der noget, du skal svare på, står knappen **Venter på dig** lige over den: en venneanmodning, en invitation, et turneringsforslag, en aflyst eller flyttet træning, eller et fast pas, der ikke er logget. Når du har svaret på det hele, er knappen væk. Derunder otte fliser: **Live nu**, **Beskeder**, **Streaks**, **Træn**, **Statistik**, **Modstandere**, **Sæsonen** og **Indstillinger**. Flisen **Beskeder** siger, hvor mange beskeder der venter, og **Streaks**, hvor mange træninger du har i træk. **Håndbog** ligger under **Indstillinger**.
 
 ### Sådan skifter du sprog
 Tryk **English** øverst på skærmen. Hele appen skifter til engelsk, og analyserne følger skærmens sprog.
@@ -106,7 +106,7 @@ Mens du deler en kamp live, viser **Mit kort** stillingen og to valg: **Kampen**
 Der kan kun være én kamp live på en spiller. Starter du en ny, stopper den anden.
 
 ### Sådan følger du en ven
-Flisen **Live nu** på HJEM viser de venner, der spiller lige nu. Tryk på kampen for at åbne tavlen. Under **SENEST SPILLET** står de kampe, der lige er spillet. I **Streak Zone** står knappen **Se med** ud for en ven, der spiller.
+Flisen **Live nu** på HJEM viser de venner, der spiller lige nu. Tryk på kampen for at åbne tavlen. Under **SENEST SPILLET** står de kampe, der lige er spillet. I **Beskeder** står knappen **Se med** ud for en ven, der spiller.
 
 ### Tribunen
 På en live-kamp kan venner sende en reaktion eller skrive en linje om kampen. Tribunen låses, når kampen slutter. Venner kan se resultatet og det, der blev sagt, i 7 dage — og du kan slette den når som helst med **Slet kampen og tribunen**.
@@ -219,34 +219,34 @@ Tryk **Jeg er skadet** i TRÆN. Styrke tæller i din streak, præcis som tennis,
 
 ---
 
-## 8 · Streak Zone — streaken, venner og rum
+## 8 · Streaks og Beskeder — streaken, venner og rum
 
 ### Sådan virker streaken
-Streaken tæller **TRÆNINGER I TRÆK** — tennis eller fysisk, hver træning tæller. Går der mere end ti dage mellem to træninger, starter den forfra. Streak Zone viser, hvor mange dage du har til næste træning.
+Streaken tæller **TRÆNINGER I TRÆK** — tennis eller fysisk, hver træning tæller. Går der mere end ti dage mellem to træninger, starter den forfra. Flisen **Streaks** viser dit tal, hvor mange dage du har til næste træning, og dine venners tal.
 
 ### Sådan tilføjer du en ven
-Åbn **Streak Zone** → **VENNER** → **TILFØJ EN VEN**. Skriv vennens brugernavn og tryk **Tilføj**. Vennen ser anmodningen og bestemmer selv; der deles ingenting, før der er sagt ja. Dit eget brugernavn vælger du under **Indstillinger** → **DIN PROFIL**.
+Åbn **Beskeder**, og find **TILFØJ EN VEN**. Skriv vennens brugernavn og tryk **Tilføj**. Vennen ser anmodningen og bestemmer selv; der deles ingenting, før der er sagt ja. Dit eget brugernavn vælger du under **Indstillinger** → **DIN PROFIL**.
 
 ### Sådan svarer du på en anmodning
 Når nogen vil være din ven, står **Venter på dig** øverst på HJEM. Tryk på den, og svar **Ja tak** eller **Nej tak**.
 
 ### Hvad ser en ven?
-Dit kaldenavn, din streak og din kamp, mens den spilles. Tryk **Hvad ser en ven?** i Streak Zone for hele listen.
+Dit kaldenavn, din streak og din kamp, mens den spilles. Tryk **Hvad ser en ven?** nederst i Beskeder for hele listen.
 
 ### Sådan skriver du med en ven
-Tryk på vennen under **DINE VENNER** og skriv.
+Åbn **Beskeder**, tryk på vennen, og skriv. Et rødt tal viser, at der er noget nyt.
 
 ### Sådan fjerner eller blokerer du
-Ud for en ven står **Fjern ven** og **Blokér**. Blokerede står under **Blokerede**, hvor **Fjern blokering** åbner igen.
+Tryk på **⋯** ud for vennen. Dér står **Fjern ven** og **Blokér**. Blokerede står under **Blokerede**, hvor **Fjern blokering** åbner igen.
 
 ### Rum
-Et rum er en flok venner samme sted. Under **RUM** trykker du **Lav et rum**, giver det et navn og trykker **Åbn rummet**. Tryk **Invitér** for at invitere venner; de svarer **Ja tak** eller **Nej tak**. Alle i rummet ser hinandens fornavn, streak og kampe. **Gå ind i rummet** åbner rummets chat og stige. **Forlad rummet** tager dig ud.
+Et rum er en flok venner samme sted. Under **RUM** i Beskeder trykker du **Lav et rum**, giver det et navn og trykker **Åbn rummet**. Tryk på rummet for at skrive i det. Tryk på **⋯** og **Invitér** for at invitere venner; de svarer **Ja tak** eller **Nej tak**. Alle i rummet ser hinandens fornavn, streak og kampe. **Forlad rummet** tager dig ud.
 
 ### Sådan får en ven appen
-Tryk **Del StreakTennis** i Streak Zone.
+Tryk **Del StreakTennis** i Beskeder.
 
 ### Dit kort
-Øverst til højre i **Streak Zone** står knappen **Mit kort**. Den viser dit navn, din streak og en QR-kode. Den, der scanner koden, kan bede om at blive din ven — du siger selv ja til hver ven. Tryk **Del** for at sende linket.
+Øverst til højre i **Beskeder** står knappen **Mit kort**. Den viser dit navn, din streak og en QR-kode. Den, der scanner koden, kan bede om at blive din ven — du siger selv ja til hver ven. Tryk **Del** for at sende linket.
 
 ---
 
@@ -333,13 +333,13 @@ Nederst under **DIN PROFIL** vælger du hånden med fliserne **Højre hånd** og
 Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. I appen fra App Store er du klar, når du har sagt ja. Bruger du StreakTennis i en browser på iPhone eller iPad, så hent appen i App Store, og log ind med dit brugernavn. Dine data følger din konto.
 
 ### Håndbogen
-Flisen **Håndbog** på HJEM har to fliser: **GUIDE** — sådan virker appen — og **STIL**. I appen fra App Store står også **FILM**: korte film, så du kommer godt i gang. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
+Håndbogen ligger under **Indstillinger** → **HÅNDBOG & HJÆLP**: **GUIDE** — sådan virker appen — og **STIL**. I appen fra App Store står også **FILM**: korte film, så du kommer godt i gang. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
 
 ### Spørg guiden
-Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før HJÆLP. Tryk på den, skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
+Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før Håndbog. Tryk på den, skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
 
 ### Hjælp
-Under **Indstillinger** → **HJÆLP** står tre fliser: **GUIDE** — sådan virker appen —, **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
+Under **Indstillinger** → **HÅNDBOG & HJÆLP** står også **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
 
 ### Skift til StreakCoach
 Flisen **ER DU TRÆNER?** står sidst under **Indstillinger**. Tryk på den for at skifte til StreakCoach, trænernes side.

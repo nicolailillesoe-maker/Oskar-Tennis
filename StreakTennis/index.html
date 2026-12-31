@@ -108,6 +108,13 @@ h1{font-size:24px;margin:0;font-weight:700;letter-spacing:1px}
 .vr{padding:14px;margin:0 0 10px;border-radius:18px}.vr-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}.vr-i{flex:none;font-size:26px;width:32px;text-align:center}
 .vr-h b{display:block;font-size:16px;overflow-wrap:anywhere}.vr-h small{display:block;font-size:13px;line-height:1.45;color:var(--daempet);margin-top:2px;overflow-wrap:anywhere}
 .vr .raekke{margin:0}.vr .knap{min-height:46px}
+/* ⭐ 7.1.5 · rækkerne i Beskeder og Streaks: én ven eller ét rum pr. række, hele rækken er trykket */
+.br{display:flex;align-items:center;gap:4px;border-top:1px solid var(--kant)}.br:first-of-type{border-top:0}
+.br-a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 0;text-align:left;background:none;border:0;color:var(--kridt);font-family:inherit;cursor:pointer}
+.br-a b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.br-a small{display:block;font-size:12.5px;line-height:1.4;color:var(--daempet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-i{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#0B1220}
+.br-t{flex:none;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:var(--tabt);color:#fff;font-size:12.5px;font-weight:800;line-height:22px;text-align:center}
+.br-m{flex:none;width:40px;min-height:44px;background:none;border:0;color:var(--daempet);font-size:20px;font-weight:800;cursor:pointer}
 .dev-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}   /* ⭐ 5.21.2 · to lige brede kolonner (ejeren 29/11): et langt ord gør ikke den ene kolonne bredere */
 .ops-grid{gap:8px}.ops-grid>.dev-flise{min-height:0;padding:11px 12px 9px}.ops-grid>.dev-flise .dev-ikon{font-size:22px;margin-bottom:2px}.ops-grid~.fod{margin-top:14px}   /* ⭐ 7.0.0 · Indstillinger på én side: lavere, tættere fliser (som StreakCoach 7.0.0) */
 /* Er antallet ulige, fylder den sidste flise raekken ud. Uden den staar
@@ -649,7 +656,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.1.4 · 31. december 2026";
+const VERSION = "v7.1.5 · 31. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -1588,8 +1595,19 @@ function _streakDage(fysLog, ttLog, idagISO) {
   return { streak: n, sidste: sidste, tilbage: STREAK_HUL - siden };
 }
 /* ⭐ 7.1.4 · tallet efter et gemt pas */
-/* flisen på HJEM siger altid begge dele, også 0: så ses det, at beskederne bor i Streak Zone (ejeren 31/12 kl. 09.55). Uden en spillernøgle findes beskeder ikke */
-function _zoneTekst(EN) { if (!S.spillerNoegle || !iDetDelteLag()) return ""; const n = minStreak().streak, u = +S.ulaestIAlt || 0; return n + (EN ? " in a row · " : " i træk · ") + u + (EN ? (u === 1 ? " new message" : " new messages") : (u === 1 ? " besked venter" : " beskeder venter")); }
+/* flisen Beskeder siger altid, hvor mange der venter, også 0 (ejeren 31/12 kl. 09.55). Uden en spillernøgle findes beskeder ikke */
+function _beskedTekst(EN) { if (!S.spillerNoegle || !iDetDelteLag()) return EN ? "friends & rooms" : "venner & rum"; const u = +S.ulaestIAlt || 0; return u + (EN ? (u === 1 ? " new message" : " new messages") : (u === 1 ? " besked venter" : " beskeder venter")); }
+/* ⭐ 7.1.5 · rækkerne i Beskeder og Streaks */
+const BR_FARVE = ["#4FB07A", "#E8B54A", "#9FD8E8", "#7B9BFF", "#F08A7B", "#C9A3F0"];
+function _brCirkel(navn) { const n = String(navn || "?").trim(); let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return '<span class="br-i" style="background:' + BR_FARVE[h % BR_FARVE.length] + '">' + esc(n.charAt(0).toUpperCase() || "?") + '</span>'; }
+/* dig og dine venner: dig først, så alfabetisk — aldrig efter tallet. Det er aldrig en rangliste */
+function _streakVenner(EN) {
+  if (teamKunStreaks() || !(S.venner || []).length) return "";
+  const l = [{ fornavn: EN ? "You" : "Dig", cirkel: SPILLER, streak: minStreak().streak }].concat((S.venner || []).slice().sort(function (a, b) { return String(a.fornavn || "").localeCompare(String(b.fornavn || ""), "da"); }));
+  return '<div class="kort" id="streak-venner">' + _zoneTitel("🤝", EN ? "YOU AND YOUR FRIENDS" : "DIG OG DINE VENNER", "") + l.map(function (v) {
+    return '<div class="br"><span class="br-a" style="cursor:default">' + _brCirkel(v.cirkel || v.fornavn) + '<b style="flex:1;min-width:0">' + esc(v.fornavn || "") + '</b><b style="flex:none;font-size:16px;font-variant-numeric:tabular-nums;color:' + (v.streak ? 'var(--guld)' : 'var(--daempet)') + '">🔥 ' + (v.streak || 0) + '</b></span></div>';
+  }).join("") + '</div>';
+}
 function _streakHale() { const n = minStreak().streak; return n > 0 ? " · 🔥 " + n + (S.sprog === "en" ? " in a row" : " i træk") : ""; }
 function minStreak() {
   return _streakDage(S.fysLog, S.ttLog, new Date().toISOString().slice(0,10));
@@ -3580,7 +3598,7 @@ function liveNuStatus(EN) {
   if (teamKunStreaks()) return { t: S.liveNuSvar ? (EN ? "no match right now" : "ingen kamp lige nu") : (EN ? "loading…" : "henter…") };
   if (!iDetDelteLag()) return { t: EN ? "your friends’ matches" : "dine venners kampe" };
   if (!S.liveNuSvar) return { t: EN ? "loading…" : "henter…" };
-  if (!(S.venner || []).length) return { t: EN ? "find friends in Streak Zone" : "find venner i Streak Zone" };
+  if (!(S.venner || []).length) return { t: EN ? "find friends in Messages" : "find venner i Beskeder" };
   return { t: EN ? "no friends playing right now" : "ingen venner spiller lige nu" };
 }
 /* ⭐⭐ 7.1.4 · «VENTER PÅ DIG» (ejeren 31/12: «skal være en knap der også forsvinder når der ikke er noget» · kun vigtige ting, og træningerne med, som hos trænerne).
@@ -3636,7 +3654,7 @@ function venterListe(EN) {
   (S.klubBud || []).forEach(function (b) { med(b.klub || (EN ? "The club" : "Klubben"), klubBudKort(b, EN)); });
   (S.budInd || []).forEach(function (b) { med("Team " + (b.fra || ""), teamBudKort(b, EN)); });
   (S.budListe || []).forEach(function (b) { med(b.fornavn || (EN ? "A player" : "En spiller"), venneBudKort(b, EN)); });
-  if (S.invitHilsen && S.invitFra) { const n = _invitFornavn(S.invitFra); med(n || (EN ? "A friend" : "En ven"), _vKort("kort", "📡", n ? esc(n) + (EN ? " has shown you their card" : " har vist dig sit kort") : (EN ? "You are invited" : "Du er inviteret"), "", _vKnap("stigeAabn", "", EN ? "See the card" : "Se kortet", true) + _vKnap("invitRyd", "", EN ? "Not now" : "Ikke nu"))); }
+  if (S.invitHilsen && S.invitFra) { const n = _invitFornavn(S.invitFra); med(n || (EN ? "A friend" : "En ven"), _vKort("kort", "📡", n ? esc(n) + (EN ? " has shown you their card" : " har vist dig sit kort") : (EN ? "You are invited" : "Du er inviteret"), "", _vKnap("beskederAabn", "", EN ? "See the card" : "Se kortet", true) + _vKnap("invitRyd", "", EN ? "Not now" : "Ikke nu"))); }
   (S.rumBudListe || []).forEach(function (b) { med(b.navn || (EN ? "A room" : "Et rum"), rumBudKort(b, EN)); });
   const idag = dkDato(0);
   _saesonFremme(S.saeson || []).forEach(function (r) {
@@ -4383,7 +4401,7 @@ function _invitTag() {
     // En invitation er ikke vist, foer nogen KAN se den.
     // ⭐ v4.95.0 · ikke for teamet — der findes intet vennepanel at hilse i.
     if (lager.hent("sai-spiller") && lager.hent("sai-invit-set") !== "1" && !teamKunStreaks()) {
-      S.tab = "stige"; S.venneAaben = true; S.zonePanel = "venner";
+      S.tab = "beskeder"; S.venneAaben = true;
       S.invitHilsen = true;
       try { lager.gem("sai-invit-set", "1"); } catch (_e) {}
       // ⚠️⚠️ MAALT 28/8 — OG DET ER GRUNDEN TIL, AT ?ven= ALDRIG HAR VIRKET.
@@ -10355,8 +10373,10 @@ const A = {
     // Skubbes straks: et tilvalg sender tallene, et fravalg sletter dem hos klubben.
     if (S.klubKode && S.spillerNoegle) A.synkroniser();
   },
-  stigeAabn: () => {
-    S.tab = "stige"; render();
+  /* ⭐⭐ 7.1.5 · BESKEDER OG STREAKS HVER FOR SIG (ejeren 31/12 kl. 10.04 og 10.19): venner, rum og samtaler bor i «Beskeder», dit tal i «Streaks». De to døre henter det samme */
+  beskederAabn: () => { A.stigeAabn("", "beskeder"); if (S.tab === "beskeder" && S.spillerNoegle && iDetDelteLag()) A.ulaestHent(); },
+  stigeAabn: (_v, til) => {
+    S.tab = til === "beskeder" && !teamKunStreaks() ? "beskeder" : "stige"; render();
     if (S.stigeTilvalgt && !S.stigeHenter) A.stigeHent();
     // ⛔⛔⭐ v4.82.0 · HER STOD OSKARS FEJL I VIRKELIGHEDEN.
     //   v4.81.0 rettede fire steder med hegnet skrevet NEGERET
@@ -11886,7 +11906,7 @@ const A = {
   snakLuk: () => { S.snakRum = null; S.snakBeskeder = null; S.snakValgtId = null;
     const _fra = _doerFor("rumsnak"); S._doer = null;   /* ⭐ v5.16.5 · tilbage ad døren ind */
     if (_fra) { _tilFane(_fra); return; }
-    S.tab = "stige"; S.zonePanel = (teamKunStreaks() ? null : "rum"); render(); },   // ⭐ v4.95.0
+    S.tab = teamKunStreaks() ? "stige" : "beskeder"; render(); },   // ⭐ v4.95.0
   snakHent: async (puls) => {
     if (!S.snakRum || S.snakHenter) return;
     S.snakHenter = true;
@@ -12024,7 +12044,7 @@ const A = {
     // ⭐ v4.18.0 · og dem, JEG har sendt. Uden dem ved man ikke, om det
     // naaede frem — og sender igen.
     if (listeSvar && !listeSvar.fejl && Array.isArray(listeSvar.sendt)) S.budSendt = listeSvar.sendt;
-    if ((!stille && (S.tab === "stige" || S.tab === "opsaet")) || _foer !== JSON.stringify([S.budListe || [], S.budSendt || [], S.mitNavn, S.mitVenneId, S.mitAvatar, S.minKlub, S.soegbar, S.mitBio, S.mitFuldtNavn, S.mitAargang].map(function (x) { return x == null ? null : x; }))) render();   /* ⭐ 7.1.4 */
+    if ((!stille && (S.tab === "beskeder" || S.tab === "opsaet")) || _foer !== JSON.stringify([S.budListe || [], S.budSendt || [], S.mitNavn, S.mitVenneId, S.mitAvatar, S.minKlub, S.soegbar, S.mitBio, S.mitFuldtNavn, S.mitAargang].map(function (x) { return x == null ? null : x; }))) render();   /* ⭐ 7.1.4 */
   },
   budSend: async (id) => {
     const EN = S.sprog === "en";
@@ -12087,7 +12107,7 @@ const A = {
     S.rumBudHenter = true;
     const r = await A.rumBudKald("liste", {});
     S.rumBudHenter = false;
-    if (!r.fejl) { const _foer = JSON.stringify([S.rumBudListe || [], S.rumBudSendt || []]); S.rumBudListe = r.bud || []; S.rumBudSendt = r.sendt || []; if ((!stille && S.tab === "stige") || _foer !== JSON.stringify([S.rumBudListe, S.rumBudSendt])) render(); }
+    if (!r.fejl) { const _foer = JSON.stringify([S.rumBudListe || [], S.rumBudSendt || []]); S.rumBudListe = r.bud || []; S.rumBudSendt = r.sendt || []; if ((!stille && S.tab === "beskeder") || _foer !== JSON.stringify([S.rumBudListe, S.rumBudSendt])) render(); }
   },
   rumInviSend: async (id) => {
     const EN = S.sprog === "en";
@@ -12384,29 +12404,7 @@ const A = {
     }
     render();
   },
-  zonePanel: (v) => {
-    if (teamKunStreaks()) return;   // ⭐ v4.95.0 · teamet har ingen paneler
-    S.zonePanel = (S.zonePanel === v ? null : v); render();
-    // ⛔ v4.51.0 · HEGNET MANGLEDE HELT HER. Maalt paa en fremmed uden
-    // klub, uden venner og uden konto: hun aabnede venne-panelet, og
-    // appen ringede hjem. Fejlen var i v4.50.0 ogsaa — den er fundet nu,
-    // fordi prøven for foerste gang TRYKKEDE paa panelet.
-    if (S.zonePanel === "venner" && iDetDelteLag()) A.ulaestHent();
-    // ⭐⭐ v4.42.0 · EN FLISE, DER ÅBNER NOGET UDEN FOR SKÆRMEN, SER UD
-    // SOM OM DEN IKKE GJORDE NOGET. Fliserne rulles op i toppen, så
-    // valget OG indholdet står sammen. Kun ved ÅBNING — lukker man,
-    // skal siden blive, hvor den er.
-    // ⚠️ setTimeout, fordi render() lige har bygget #app om: elementet
-    // findes først i næste tik.
-    if (S.zonePanel) { setTimeout(function () {
-      try {
-        const e = document.getElementById("zone-fliser");
-        if (!e) return;
-        const y = e.getBoundingClientRect().top + window.scrollY - 8;
-        if (window.scrollTo) window.scrollTo({ top: y, behavior: "smooth" });
-      } catch (_e) {}
-    }, 40); }
-  },
+  rumVaelg: (v) => { S.rumValgt = S.rumValgt === v ? null : v; S.rumInvi = S.rumInvi === v && !S.rumValgt ? null : S.rumInvi; render(); },   /* ⭐ 7.1.5 */
   // ⭐ STATISTIK ER FLISER (v4.7.4): ét panel ad gangen, som i zonen.
   statPanel: (v) => { S.statPanel = (S.statPanel === v ? null : v); S.kampMere = null; S.krEgneSet = null; S.krEgneI = null; S.krSpI = null; S.krSpV = null; S.krSpBesked = null; render(); if (S.statPanel === "seneste") _oversaetHvisFremmed(0); },   /* v5.13.0 */
   // ⭐ v4.88.0 · døren fra Indstillinger til sikkerhedskopien. Sætter
@@ -12535,7 +12533,7 @@ const A = {
     if (_fra === "rumsnak" && S.snakRum) { S.tab = "rumsnak"; render(); A.snakHent(1); return; }
     if (_fra === "hjem" || _fra === "livenu") { S.tab = _fra; render(); A.liveNuHent(); return; }   /* ⭐ v5.16.0 */
     if (_fra === "kamp") { S.tab = "kamp"; render(); return; }   /* ⭐ v5.16.5 · «Åbn den kamp» fra KAMP */
-    S.tab = "stige"; render();
+    S.tab = teamKunStreaks() ? "stige" : "beskeder"; render();
     // ⭐ v4.82.0 · samme dør som i `stigeAabn` (se dér).
     if (S.spillerNoegle && iDetDelteLag() && !S.vennerHenter) A.venneHent();
   },
@@ -13659,7 +13657,7 @@ const A = {
     S.chatVenLaest = null; S.chatKort = null;
     const _fra = _doerFor("chat"); S._doer = null;   /* ⭐ v5.16.5 · tilbage ad døren ind (en notifikation fra en anden fane) */
     if (_fra) { _tilFane(_fra); A.ulaestHent(); return; }
-    S.tab = "stige"; render(); A.ulaestHent(); },
+    S.tab = teamKunStreaks() ? "stige" : "beskeder"; render(); A.ulaestHent(); },
   // ⭐ v4.27.0 · Chatten har sin egen funktion nu — rummets vagter ordret.
   // Den gamle vej i spiller-sync roeres ikke; den bruges bare ikke mere.
   // ⭐ v4.29.0 · Ét tryk paa en boble folder dens handlinger ud. Andet
@@ -14299,7 +14297,7 @@ const A = {
   sideAabn: (v) => {   /* ⭐ v5.16.5 · en SIDE (stil · guide · opsaet · stige) åbnet fra en anden fane: «←» fører tilbage dertil, ikke til sidens faste hjem */
     const til = String(v || ""); const fra = S.tab;
     S._doer = (fra !== til) ? { fra: fra, til: til } : null;
-    if (til === "stige") A.stigeAabn(); else A.tab(til);
+    if (til === "stige") A.stigeAabn(); else if (til === "beskeder") A.beskederAabn(); else A.tab(til);
   },
   kontoRum: (v) => {
     S.kontoRum = v || null; S.kontoBesked = null;
@@ -15242,6 +15240,7 @@ function _doerFor(til) { const d = S._doer; return (d && d.til === til && d.fra)
 function _tilFane(fra) {   /* tilbage ad døren — gennem appens egne døre, hvor der er en (stigeAabn/liveNuAabn henter) */
   /* ⭐ v5.16.6 · som rumLuk: Tribunen får sin puls igen (Codes fund: den frøs), Live nu åbnes som LISTE (liveNuAabn springer ind i en enkelt kamp), samtalerne hentes */
   if (fra === "stige") A.stigeAabn();
+  else if (fra === "beskeder") A.beskederAabn();
   else if (fra === "livenu") { S.tab = "livenu"; render(); A.liveNuHent(); }
   else if (fra === "rum" && S.rumKode) { S.tab = "rum"; render(); A.rumHent(); _rumPuls(); }
   else if (fra === "chat" && S.chatVen) { S.tab = "chat"; render(); A.chatHent(1); }
@@ -15251,7 +15250,7 @@ function _tilFane(fra) {   /* tilbage ad døren — gennem appens egne døre, hv
 }
 function _rumFaneNavn(tab, EN) {
   return ({ hjem: EN ? "Home" : "Hjem", "hb-hjem": EN ? "Handbook" : "Håndbog", kamp: EN ? "Match" : "Kamp", fysisk: EN ? "Train" : "Træn", historik: "Stats",
-    opsaet: EN ? "Settings" : "Indstillinger", livenu: EN ? "Live now" : "Live nu", venter: EN ? "Waiting for you" : "Venter på dig", stige: "Streak Zone",
+    opsaet: EN ? "Settings" : "Indstillinger", livenu: EN ? "Live now" : "Live nu", venter: EN ? "Waiting for you" : "Venter på dig", stige: "Streaks", beskeder: EN ? "Messages" : "Beskeder",
     rum: EN ? "Tribune" : "Tribunen", chat: EN ? "Chat" : "Samtalen", rumsnak: EN ? "Room" : "Rummet" })[tab] || (EN ? "Back" : "Tilbage");   /* ⭐ v5.16.6 · ⑥ */
 }
 function _rumSkaerm(EN) {
@@ -16506,14 +16505,14 @@ function __saiRute(raa) {
     if (hvad === "chat" && /^[0-9a-f]{16}$/.test(arg)) {
       if (S.rolle === "familie") return false;   // Signe-reglen
       var _v = (S.venner || []).filter(function (x) { return x && x.id === arg; })[0];
-      S._doer = (S.tab !== "stige" && S.tab !== "chat") ? { fra: S.tab, til: "chat" } : null;   /* ⭐ v5.16.5 · døren ind */
+      S._doer = (S.tab !== "beskeder" && S.tab !== "chat") ? { fra: S.tab, til: "chat" } : null;   /* ⭐ v5.16.5 · døren ind */
       A.chatAabn(arg + "|" + ((_v && _v.fornavn) || ""));
       return true;
     }
     if (hvad === "rum" && /^[0-9a-f-]{36}$/.test(arg)) {
       if (S.rolle === "familie") return false;
       var _g = (S.grListe || []).filter(function (x) { return x && x.id === arg; })[0];
-      S._doer = (S.tab !== "stige" && S.tab !== "rumsnak") ? { fra: S.tab, til: "rumsnak" } : null;   /* ⭐ v5.16.5 · døren ind */
+      S._doer = (S.tab !== "beskeder" && S.tab !== "rumsnak") ? { fra: S.tab, til: "rumsnak" } : null;   /* ⭐ v5.16.5 · døren ind */
       A.snakAabn(arg + "|" + ((_g && _g.navn) || ""));
       return true;
     }
@@ -16526,8 +16525,7 @@ function __saiRute(raa) {
     S.verden = "udv";
     if (hvad === "venner") {
       if (teamKunStreaks()) return false;   // ⭐ v4.95.0 · som chat/rum-ruterne
-      A.stigeAabn(); S.zonePanel = "venner";
-      render(); if (A.ulaestHent) A.ulaestHent(); return true;
+      A.beskederAabn(); return true;
     }
     if (hvad === "stige")   { A.stigeAabn(); return true; }
     if (hvad === "traen")   { A.tab("fysisk"); return true; }
@@ -17894,21 +17892,15 @@ function _tegn() {
         // 21/8: flisen kraevede en klub OG et tilvalg fra traeneren. Det var
         // forkert — streaken regnes af familiens egen log og har aldrig haft
         // brug for en server. Den er der nu altid.
-        _flise("stigeAabn","","🔥",(EN?"Streak Zone":"Streak Zone"),
-          // ⭐ v4.95.0 · teamet ser spillerens streaks — hverken venner eller badge
-          (teamKunStreaks()
-            ? (EN?"the player’s streaks":"spillerens streaks")
-            : _zoneTekst(EN) || (S.klubKode && S.traenerData && S.traenerData.stigeHoldTil   /* ⭐ 7.1.4 · «9 i træk · 0 beskeder venter» — ejerens ja 31/12 kl. 08.53 og 09.55 */
-            ? (EN?"your group's streaks":"holdets streaks")
-            : (EN?"sessions in a row & friends":"træninger i træk & venner"))),"dev-kant-guld",
-          (teamKunStreaks() ? 0 : S.ulaestIAlt)) +
+        /* ⭐⭐ 7.1.5 · to ting, to fliser (ejerens ja 31/12 kl. 10.19). Teamet har ingen beskeder: dér står kun spillerens streaks */
+        (teamKunStreaks() ? "" : _flise("beskederAabn","","💬",(EN?"Messages":"Beskeder"),_beskedTekst(EN),"dev-kant-guld",S.ulaestIAlt)) +
+        _flise("stigeAabn","","🔥","Streaks",(teamKunStreaks() ? (EN?"the player’s streaks":"spillerens streaks") : (function(){ const n = minStreak().streak; return n + (EN ? " in a row" : " i træk"); })()),"dev-kant-guld") +
         _flise("tab","fysisk","💪",(EN?"Train":"Træn"),(S.klubKode ? (EN?"overview, log & your coach":"overblik, log & din træner") : (EN?"overview & your log":"overblik & din log")),"dev-kant-guld") +
         _flise("tab","historik","📊",(EN?"Statistics":"Statistik"),S.gemte.length+(S.gemte.length === 1 ? (EN?" match · trends":" kamp · tendenser") : (EN?" matches · trends":" kampe · tendenser")),"dev-kant-staal") +
         _flise("tab","planer","🎯",(EN?"Rivals":"Modstandere"),(EN?"plans & notes":"planer & noter"),"dev-kant-staal") +
         /* ⭐ v5.14.0 · SÆSONEN på HJEM — Nicolais udtrykkelige ja 13/10 («B»). Status i underteksten (70). */
         (function(){ const _sk = S.saesonFejl ? { t: (EN?"couldn’t be fetched":"kunne ikke hentes"), kant: "dev-kant-grus" } : S.saeson === undefined ? { t: (EN?"loading…":"henter…"), kant: "dev-kant-grus" } : _saesonStatusKort(S.saeson, EN);
           return _flise("saesonAabn","","📆",(EN?"Season":"Sæsonen"),_sk.t,_sk.kant); })() +
-        _flise("tab","hb-hjem","📘",(EN?"Handbook":"Håndbog"),(EN?"guide & style":"guide & stil"),"dev-kant-staal") +
         // ⭐ v4.20.0 · #75 · VENTER DER NOGEN, SIGER FLISEN DET.
         // En familie, der venter forgæves, sletter appen. Flisen er det
         // eneste sted, han lander hver eneste gang — så det er dér, det
@@ -17920,7 +17912,7 @@ function _tegn() {
                 '<span style="color:var(--guld);font-weight:800">' + _ko + " " +
                 (EN ? (_ko === 1 ? "is waiting for a yes" : "are waiting for a yes")
                     : (_ko === 1 ? "venter på et ja" : "venter på et ja")) + '</span>',"dev-kant-guld")
-            : _flise("tab","opsaet","⚙️",(EN?"Settings":"Indstillinger"),(EN?"keys & device":"koder & enhed"),"dev-kant-staal");
+            : _flise("tab","opsaet","⚙️",(EN?"Settings":"Indstillinger"),(EN?"handbook, guide & account":"håndbog, guide & konto"),"dev-kant-staal");
         })() +
         '</div>';
     // ══════════════════════════════════════════════════════════════
@@ -17958,7 +17950,7 @@ function _tegn() {
               '</div><span style="flex:none;opacity:.6">▸</span></div></button>';
           });
         }
-        if (!(S.venner || []).length) h += '<button class="knap valg" style="width:100%;min-height:44px;margin-top:6px" data-a="sideAabn" data-v="stige">👥 ' + (EN ? "Find friends in Streak Zone" : "Find venner i Streak Zone") + '</button>';   /* v5.16.5 · «←» i Streak Zone fører tilbage hertil */
+        if (!(S.venner || []).length) h += '<button class="knap valg" style="width:100%;min-height:44px;margin-top:6px" data-a="sideAabn" data-v="beskeder">👥 ' + (EN ? "Find friends in Messages" : "Find venner i Beskeder") + '</button>';   /* v5.16.5 · «←» i Streak Zone fører tilbage hertil */
       }
     } else if (S.tab === "rum") {
       // ══════════════════════════════════════════════════════════════
@@ -18254,14 +18246,15 @@ function _tegn() {
            '<b style="font-size:16px">🏛 Invitation</b></div>';
       h += _tlTeamHtml(EN);
     } else if (S.tab === "mitkort") {   /* ⭐ 5.23.0 · N2/N3 · «Mit kort» — appens tilbage-række fører til Streak Zone */
-      h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("stige") +
+      h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("beskeder") +
            '<b style="font-size:16px">' + (EN ? "My card" : "Mit kort") + '</b></div>';
       if (_kortKan()) h += _mitKortHtml(EN);
-    } else if (S.tab === "stige") {
-      h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("hjem") +
-           '<b style="font-size:16px">🔥 ' + (EN?"Streak Zone":"Streak Zone") + '</b>' +
-           (_kortKan() ? '<button class="knap valg" id="mk-knap" style="flex:none;margin-left:auto;min-height:36px;height:36px;padding:0 12px;font-size:12px" data-a="mitKortAabn">📡 ' + (EN ? "My card" : "Mit kort") + '</button>' : '') + '</div>';   /* ⭐ 5.23.0 · N1 */
-      if (S.invitHilsen && !teamKunStreaks()) {
+    } else if (S.tab === "stige" || S.tab === "beskeder") {
+      const _besk = S.tab === "beskeder" && !teamKunStreaks();   /* ⭐⭐ 7.1.5 · samme data, to skærme */
+      h += '<div id="' + (_besk ? "beskeder" : "streaks") + '-top" style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("hjem") +
+           '<b style="font-size:16px">' + (_besk ? '💬 ' + (EN ? "Messages" : "Beskeder") : '🔥 Streaks') + '</b>' +
+           (_besk && _kortKan() ? '<button class="knap valg" id="mk-knap" style="flex:none;margin-left:auto;min-height:36px;height:36px;padding:0 12px;font-size:12px" data-a="mitKortAabn">📡 ' + (EN ? "My card" : "Mit kort") + '</button>' : '') + '</div>';   /* ⭐ 5.23.0 · N1 */
+      if (S.invitHilsen && _besk) {
         /* ⭐ 5.23.0 · N6 · KORTETS ORD øverst i Streak Zone (tegningen N6; i 5.22.0 stod hilsenen i VENNER-panelet). Navnet kommer kun fra
            brugernavnet, anmodningen går til (_invitFornavn) — som i 5.22.0. «Bliv venner» = venneIndloes · «Ikke nu» = invitRyd (intet kald). */
         const _ivn = _invitFornavn(S.invitFra);
@@ -18295,6 +18288,7 @@ function _tegn() {
           (S.ejerLive.turnering ? '<span class="lille" style="color:var(--daempet)"> · ' + esc(S.ejerLive.turnering) + '</span>' : '') + '</p>' +
           '<button class="knap" style="width:100%;min-height:44px;background:var(--grus)" data-a="rumAabn" data-v="' + esc(S.ejerLive.foelgekode + "|" + (S.ejerLive.spiller || "")) + '">📣 ' + (EN?"Open the board":"Åbn tavlen") + '</button></div>';
       }
+      const _foerStreak = h;   /* ⭐ 7.1.5 · tallet og klubbens stige hører til Streaks */
       // ══ DIT EGET TAL · ALTID ══════════════════════════════════════
       // 21/8 (Nicolai): "en spiller behøver ikke have tilladelse fra klubben
       // til at lave streaks. Det skal i virkeligheden være på fra start."
@@ -18413,71 +18407,33 @@ function _tegn() {
           (EN?"\ud83c\udfc6 Tap for the club ladder":"\ud83c\udfc6 Tryk for klubbens stige") + '</p>';
       }
       }   // ← slut paa klub-grenen. Venne-rummet staar UDENFOR med vilje.
+      if (_besk) h = _foerStreak; else h += _streakVenner(EN);
 
       // ══ VENNE-RUMMET ══════════════════════════════════════════════
       // Venne-lagets hele pointe er, at det gaar PAA TVAERS af klubber.
       // Det stod alligevel bag klub-doeren indtil 21/8 — min fejl.
         // ══════════════════════════════════════════════════════════════
-        // ⭐ ZONE-FLISERNE (v4.7.0) — "Vi skal holde Tile strukturen."
-        // To fliser, ét tal hver, ét panel ad gangen. Ingen brødtekst:
-        // flisen siger hvad der ER, panelet viser det.
+        // ⭐ 7.1.5 · fliserne VENNER og RUM er væk: begge står her, åbne, med det samme.
         // ══════════════════════════════════════════════════════════════
-        var _zp = (teamKunStreaks() ? null : S.zonePanel);   // ⭐ v4.95.0
-        var _nRum = (S.grListe || []).length;
-        var _nVen = (S.venner || []).length;
-        var _zflise = function(v, ik, titel, tal) {
-          return '<button class="dev-flise dev-kant' + (_zp === v ? ' dev-kant-is' : '') + '"'
-            + ' style="min-height:92px' + (_zp === v ? ';border-color:var(--is)' : '') + '"'
-            + ' data-a="zonePanel" data-v="' + v + '">'
-            + '<span class="dev-ikon">' + ik + '</span>'
-            + '<b style="font-size:13px;letter-spacing:1.5px">' + titel + '</b>'
-            + '<small style="color:' + (_zp === v ? 'var(--is)' : 'var(--daempet)') + '">' + tal + '</small></button>';
-        };
-        // ⭐ v4.95.0 · TEAMET SER KUN STREAKS: ingen fliser, ingen paneler.
-        //   (Panelerne nedenfor hænger på _zp, som er null for teamet.)
-        if (!teamKunStreaks()) h += '<div class="dev-grid" id="zone-fliser" style="margin:12px 0">'
-          + _zflise("rum", "\ud83d\udeaa", (EN?"ROOMS":"RUM"),
-              (S.rumBudListe || []).length ? '<span style="color:var(--guld);font-weight:800">' + S.rumBudListe.length + (S.rumBudListe.length === 1 ? " invitation" : (EN ? " invitations" : " invitationer")) + '</span>' :   /* ⭐ 7.1.4 */
-              _nRum ? (_nRum + " " + (EN ? (_nRum === 1 ? "room" : "rooms") : "rum")) : (EN?"Gather the crew":"Saml banden"))
-          + _zflise("venner", "\ud83e\udd1d", (EN?"FRIENDS":"VENNER"),
-              // ⭐ v4.29.0: er der ulaest, siger flisen dét i stedet for
-              // at taelle venner. Tallet er vigtigere end antallet.
-              (S.budListe || []).length ? '<span style="color:var(--guld);font-weight:800">' + (S.budListe.length === 1 ? esc(S.budListe[0].fornavn || (EN ? "A player" : "En spiller")) + (EN ? " wants to be your friend" : " vil være din ven") : S.budListe.length + (EN ? " requests" : " anmodninger")) + '</span>' :   /* ⭐ 7.1.4 */
-              S.ulaestIAlt > 0
-                ? '<span style="color:var(--tabt);font-weight:800">' + S.ulaestIAlt + " " + (EN ? (S.ulaestIAlt === 1 ? "unread" : "unread") : (S.ulaestIAlt === 1 ? "ul\u00e6st" : "ul\u00e6ste")) + '</span>'
-                : (_nVen ? (_nVen + " " + (EN ? (_nVen === 1 ? "friend" : "friends") : (_nVen === 1 ? "ven" : "venner"))) : (EN?"Follow a friend":"F\u00f8lg en ven")))
-          + '</div>';
-
+        let _rumKort = ""; const _rumFoer = h; h = "";
         // ⭐ RUMMENE (v4.6.0) — Nicolai: "Man derinde kan se streaks på
         // hinanden, de sidste kampe.. hele tiden med den nyeste data.
         // Inde i rummet kommer der live boards når de spiller så de
         // derinde kan heppe." Teamet (familie) ser — rører ikke.
-        if (_zp === "rum") {
-        h += '<div class="kort">';
-        // ⭐ v4.11.0 · INVITATIONER TIL DIG STAAR FOERST.
-        // Samme moenster som venne-buddene: en anmodning er det vigtigste
-        // i panelet, naar den er der. Du ser HVEM der spoerger og HVILKET
-        // rum — og bestemmer selv. Ingen kode, intet at miste.
-        // ⭐ v4.19.0 · ET TOMT PANEL UDEN FORKLARING ligner en app i
-        // stykker. Målt 25/8: en fremmed fik nul venner og nul rum, og
-        // appen sagde ingenting. Nu siger den hvorfor.
-        if (S.rolle !== "familie" && S.portStatus && !(S.portStatus.kendt && S.portStatus.status === "godkendt")) {
-          h += '<div class="kort" style="padding:11px 13px;margin:0 0 8px;--tone:var(--guld)">' +
-            '<p class="lille" style="margin:0">' + (S.portStatus.kendt
-              ? (EN ? "\u23f3 You are on the list \u2014 friends and rooms open when someone says yes."
-                    : "\u23f3 Du står på listen \u2014 venner og rum åbner, når nogen siger ja.")
-              : (EN ? "\ud83c\udf9f StreakTennis is invite-only. Open MATCH to ask to be let in."
-                    : "\ud83c\udf9f StreakTennis er med invitation. Åbn KAMP for at bede om at komme ind.")) + '</p></div>';
-        }
-        if (S.rolle !== "familie") (S.rumBudListe || []).forEach(function(b){ h += rumBudKort(b, EN); });   /* ⭐ 7.1.4 */
+        if (_besk) {
+        (S.rumBudListe || []).forEach(function(b){ h += rumBudKort(b, EN); });
+        h += '<div class="kort" id="rum-kort">' + _zoneTitel("🚪", (EN ? "ROOMS" : "RUM"), "");
+        if (!(S.grListe || []).length) h += '<p class="lille" style="margin:0 0 4px">' + (EN ? "A room is a group of friends in one place." : "Et rum er en flok venner samme sted.") + '</p>';
         (S.grListe || []).forEach(function(rm){
-          h += '<div class="kort" style="margin:8px 0;background:#0a1322">' +
-            '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-            '<b style="flex:1;min-width:0;font-size:14px">\ud83d\udeaa ' + esc(rm.navn || "") + '</b>' +
-            (rm.ejer && S.rolle !== "familie" ? '<button class="knap valg" style="flex:none;min-height:44px;padding:0 12px;font-size:12px" data-a="grInvi" data-v="' + esc(rm.id) + '">\u2795 ' + (EN?"Invite":"Invitér") + '</button>' : '') +
-            (S.rolle !== "familie" ? '<button class="knap valg" style="flex:none;min-height:44px;padding:0 12px;font-size:13px;color:var(--daempet)" data-a="grForladValg" data-v="' + esc(rm.id) + '" aria-label="' + (rm.ejer ? (EN?"Close room":"Luk rummet") : (EN?"Leave room":"Forlad rummet")) + '">\u2715</button>' : '') +
-            '</div>';
-          (rm.medlemmer || []).forEach(function(m){
+          /* ⭐ 7.1.5 · rækken er døren ind i rummet; «⋯» viser medlemmerne og det, man kan gøre */
+          const _rv = S.rumValgt === rm.id || S.rumInvi === rm.id || S.grForladSpoerg === rm.id || (S.rumBudSendt || []).some(function(b){ return b.rum === rm.id && b.id === S.rumTraekId; });
+          const _live = (rm.medlemmer || []).filter(function(m){ return m.live && !m.dig; }), _an = (rm.medlemmer || []).length;
+          h += '<div class="br"><button class="br-a" data-a="snakAabn" data-v="' + esc(rm.id + "|" + (rm.navn || "")) + '"><span class="br-i" style="background:rgba(255,255,255,.08);font-size:22px">🚪</span><span style="flex:1;min-width:0"><b>' + esc(rm.navn || "") + '</b><small>' +
+            (_live.length ? '<span style="color:var(--tabt);font-weight:700">' + esc(_live[0].fornavn || "") + (EN ? " is playing now" : " spiller lige nu") + '</span>' : _an + (EN ? (_an === 1 ? " member" : " members") : (_an === 1 ? " medlem" : " medlemmer"))) + '</small></span><span style="color:var(--daempet);font-size:20px">›</span></button>' +
+            '<button class="br-m" data-a="rumVaelg" data-v="' + esc(rm.id) + '" aria-expanded="' + _rv + '" aria-label="' + (EN ? "More" : "Mere") + '">⋯</button></div>' +
+            (_rv ? '<div class="raekke" style="margin:0 0 8px">' + (rm.ejer ? '<button class="knap valg" style="min-height:44px;font-size:12.5px" data-a="grInvi" data-v="' + esc(rm.id) + '">＋ ' + (EN ? "Invite" : "Invitér") + '</button>' : '') +
+              '<button class="knap valg" style="min-height:44px;font-size:12.5px;color:var(--daempet)" data-a="grForladValg" data-v="' + esc(rm.id) + '">' + (rm.ejer ? (EN ? "Close room" : "Luk rummet") : (EN ? "Leave room" : "Forlad rummet")) + '</button></div>' : '');
+          (_rv ? (rm.medlemmer || []) : []).forEach(function(m){
             h += '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px">' +
               '<span style="flex:1;min-width:0">' + esc(m.fornavn || "") + (m.dig ? ' <span class="lille" style="color:var(--daempet)">(' + (EN?"you":"dig") + ')</span>' : '') + '</span>' +
               '<span style="flex:none;font-weight:800;font-variant-numeric:tabular-nums;color:' + (m.streak ? 'var(--guld)' : 'var(--daempet)') + '">\ud83d\udd25 ' + (m.streak || 0) + '</span>' +
@@ -18496,7 +18452,7 @@ function _tegn() {
           // ⭐ v4.18.0 · DE INVITEREDE STAAR HER, hvor medlemmerne staar.
           // En invitation, man ikke kan se, bliver sendt to gange. Kun
           // ejeren ser dem — det er kun ejeren, der kan invitere.
-          if (S.rolle !== "familie" && rm.ejer) {
+          if (_rv && rm.ejer) {
             (S.rumBudSendt || []).filter(function(b){ return b.rum === rm.id; }).forEach(function(b){
               h += '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px;opacity:.72">' +
                 '<span style="flex:1;min-width:0">' + esc(b.til || "") +
@@ -18512,12 +18468,6 @@ function _tegn() {
                   '<button class="knap valg" style="min-height:44px" data-a="rumTraekNej">' + (EN?"Keep":"Behold") + '</button></div></div>';
               }
             });
-          }
-          // ⭐ v4.9.0 · DOEREN IND. Nicolai i gaar: "Jeg var slet ikke
-          // klar over det var der man skulle trykke" — nu ER der en dør,
-          // og den hedder det, den gør. Familie-rollen ser, rører ikke.
-          if (S.rolle !== "familie") {
-            h += '<button class="knap" style="margin-top:8px;width:100%;min-height:44px;background:var(--grus)" data-a="snakAabn" data-v="' + esc(rm.id + "|" + (rm.navn || "")) + '">\ud83d\udcac ' + (EN?"Enter the room":"Gå ind i rummet") + '</button>';
           }
           // ⭐ v4.11.0 · INVITATIONSPANELET. Ét tryk pr. ven — ingen kode
           // forlader appen. Har vennen ikke appen endnu, kan man skrive
@@ -18565,7 +18515,6 @@ function _tegn() {
               '<div class="raekke"><button class="knap" style="min-height:44px" data-a="grForladJa">' + (rm.ejer ? (EN?"Close":"Luk") : (EN?"Leave":"Forlad")) + '</button>' +
               '<button class="knap valg" style="min-height:44px" data-a="grForladNej">' + (EN?"Cancel":"Fortryd") + '</button></div></div>';
           }
-          h += '</div>';
         });
         if (S.rolle !== "familie") {
           if (S.grNyAaben) {
@@ -18581,7 +18530,8 @@ function _tegn() {
         h += '</div>';
         }
 
-        if (_zp === "venner") {
+        _rumKort = h; h = _rumFoer;
+        if (_besk) {
         // ⭐ v4.7.6 · INVITATIONEN HILSER FOERST. Kom man ind via
         // ?ven=KODE fra en sms, er det her den eneste saetning, der
         // forklarer skaermen. Den staar oeverst, ikke nederst.
@@ -18651,30 +18601,23 @@ function _tegn() {
             ? "A friend from any club: their streak, and their match while it runs."
             : "En ven fra en hvilken som helst klub \u2014 deres streak, og deres kamp mens den spilles.") + '</p>';
         } else {
-          S.venner.forEach(function(v){
+          const _vaegt = function(v){ return S.ulaest && +S.ulaest[v.id] > 0 ? 2 : v.live ? 1 : 0; };   /* ⭐ 7.1.5 · den, der har skrevet, står øverst, så den, der spiller */
+          S.venner.map(function(v, i){ return [v, i]; }).sort(function(a, b){ return _vaegt(b[0]) - _vaegt(a[0]) || a[1] - b[1]; }).map(function(p){ return p[0]; }).forEach(function(v){
             // ⭐⭐ v4.42.0 · NAVNET ER KNAPPEN. Trykker man på vennen,
             // folder handlingerne sig ud nedenunder — præcis som en
             // besked i `_snakListe`. Det giver vennen plads OG flytter
             // «fjern ven» væk fra 💬.
             const _vv = S.venneValgtId === (v.id || v.fornavn);
-            h += '<div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--kant)">' +
-              '<div style="flex:1;min-width:0;cursor:pointer" data-a="venneVaelg" data-v="' + esc(v.id || v.fornavn) + '"><b style="font-size:15px">' + esc(v.fornavn) + '</b>' +
+            /* ⭐ 7.1.5 · rækken er samtalen: ét tryk, og man skriver. «⋯» er resten (kampen · blokér · fjern) */
+            const _ul = (S.ulaest && +S.ulaest[v.id]) || 0, _nyt = v.chat_seneste && (!S.chatLaest[v.id] || S.chatLaest[v.id] < v.chat_seneste);
+            h += '<div class="br"><button class="br-a" data-a="chatAabn" data-v="' + esc((v.id || "") + "|" + v.fornavn) + '">' + _brCirkel(v.fornavn) + '<span style="flex:1;min-width:0"><b>' + esc(v.fornavn) + '</b><small>' +
               (v.live
-                ? '<div class="lille" style="color:var(--tabt);font-weight:700;margin-top:2px">' +
-                  '<span class="sai-live-prik" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tabt);box-shadow:0 0 9px var(--tabt);margin-right:5px"></span>' +
-                  (EN?"PLAYING NOW":"SPILLER NU") +
-                  (v.live.modstander ? ' \u00b7 ' + esc(v.live.modstander) : '') + '</div>' +
-                  (_stillingKort(v.live.stilling)
-                    ? '<div class="lille" style="margin-top:2px;color:var(--is);font-weight:700;font-variant-numeric:tabular-nums">' + _stillingKort(v.live.stilling) + '</div>'
-                    : '')
-                : '') + '</div>' +
-              '<span style="flex:none;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:' + (v.streak ? 'var(--guld)' : 'var(--daempet)') + '">\ud83d\udd25 ' + (v.streak || 0) + '</span>' +
+                ? '<span style="color:var(--tabt);font-weight:700"><span class="sai-live-prik" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tabt);margin-right:5px"></span>' + (EN?"PLAYING NOW":"SPILLER NU") + (v.live.modstander ? ' · ' + esc(v.live.modstander) : '') + '</span>' +
+                  (_stillingKort(v.live.stilling) ? '<span style="display:block;color:var(--is);font-weight:700;font-variant-numeric:tabular-nums">' + _stillingKort(v.live.stilling) + '</span>' : '')
+                : '🔥 ' + (v.streak || 0) + (EN ? " in a row" : " i træk")) + '</small></span>' +
+              (_ul > 0 ? '<span class="br-t">' + (_ul > 99 ? "99+" : _ul) + '</span>' : _nyt ? '<span style="flex:none;width:9px;height:9px;border-radius:50%;background:var(--guld)"></span>' : '<span style="color:var(--daempet);font-size:20px">›</span>') + '</button>' +
               (v.live ? '<button class="knap" style="flex:none;min-height:44px;padding:0 13px;font-size:12px" data-a="rumAabn" data-v="' + esc(v.live.foelgekode + "|" + v.fornavn) + '">' + (EN?"Watch":"Se med") + '</button>' : '') +
-              (S.rolle !== "familie" ? '<button class="knap valg" style="flex:none;min-height:44px;padding:0 13px;font-size:15px;position:relative" data-a="chatAabn" data-v="' + esc((v.id || "") + "|" + v.fornavn) + '" aria-label="Chat">💬' + (S.ulaest && S.ulaest[v.id] > 0
-                ? '<span style="position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--tabt);color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--dyb)">' + (S.ulaest[v.id] > 99 ? "99+" : S.ulaest[v.id]) + '</span>'
-                : (v.chat_seneste && (!S.chatLaest[v.id] || S.chatLaest[v.id] < v.chat_seneste) ? '<span style="position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--guld)"></span>' : '')) + '</button>' : '') +
-              '<span style="flex:none;color:var(--daempet);font-size:11px;transition:transform .15s;transform:rotate(' + (_vv ? '90' : '0') + 'deg)">\u25b6</span>' +
-              '</div>';
+              '<button class="br-m" data-a="venneVaelg" data-v="' + esc(v.id || v.fornavn) + '" aria-expanded="' + _vv + '" aria-label="' + (EN ? "More" : "Mere") + '">⋯</button></div>';
             // ⭐ DEN FAERDIGE KAMP — laast og foldet (22/8, "man skal kunne
             // se resultat og beskeder efter kampen"). Kun naar der IKKE
             // spilles lige nu; en aktiv kamp vinder altid pladsen.
@@ -18863,7 +18806,7 @@ function _tegn() {
             (EN ? "What does a friend see?" : "Hvad ser en ven?") + '</button></div>';
         }
         h += '</div>';
-        h = _foer1 + (S.venner.length ? _kort1 + h : h + '<div style="height:10px"></div>' + _kort1);
+        h = _foer1 + (S.venner.length ? _kort1 + _rumKort + h : h + '<div style="height:10px"></div>' + _kort1 + _rumKort);
         }
         // Regel-kortet og drifts-kortet er fjernet 20/8: reglen staar nu ved
         // tallet, den forklarer, og driftslinjen staar nederst i holdkortet.
@@ -19924,9 +19867,11 @@ function _tegn() {
          en kort undertitel — ingen brødtekst. Bag hver flise den samme handling som knappen før: GUIDE (sideAabn, så «←» fører tilbage hertil) ·
          POSTKASSEN (postkassens side i samme vindue, som linket før — gennem handlingen postkasseAabn, så flisen er en knap som de andre) ·
          BETINGELSER & PRIVATLIV. «Spørg guiden» bor i Håndbog (kun ejeren) og står ikke her. */
-      _kort.hjaelp = _opsKort("hjaelp", "\ud83d\udcd6", (EN ? "HELP" : "HJ\u00c6LP"), (EN ? "handbook \u00b7 mailbox \u00b7 terms" : "h\u00e5ndbog \u00b7 postkasse \u00b7 betingelser"), "var(--is)",
+      _kort.hjaelp = _opsKort("hjaelp", "\ud83d\udcd8", (EN ? "HANDBOOK & HELP" : "H\u00c5NDBOG & HJ\u00c6LP"), (EN ? "guide \u00b7 style \u00b7 mailbox \u00b7 terms" : "guide \u00b7 stil \u00b7 postkasse \u00b7 betingelser"), "var(--is)",   /* ⭐ 7.1.5 · Håndbog flyttede fra HJEM herind (ejerens ja 31/12): én flise, så Indstillinger stadig er én side */
         '<div class="dev-grid" data-hjaelp="fliser">' +
         _flise("sideAabn","guide","ℹ️",(EN?"GUIDE":"GUIDE"),(EN?"how the app works":"sådan virker appen"),"dev-kant-is") +
+        _flise("sideAabn","stil","🎯",(EN?"STYLE":"STIL"),(EN?"your weapons and game style":"dine våben og spillestil"),"dev-kant-guld") +
+        (PLATFORM.app ? '<a class="dev-flise dev-kant dev-kant-grus" href="' + FILM_URL + '" target="_blank" rel="noopener" style="text-decoration:none"><span class="dev-ikon">🎬</span><b>' + (EN?"FILMS":"FILM") + '</b><small>' + (EN?"get started":"kom godt i gang") + '</small></a>' : "") +
         _flise("postkasseAabn","","\ud83d\udca1",(EN?"MAILBOX":"POSTKASSEN"),(EN?"an idea or something that bugs you":"en id\u00e9 eller noget, der driller"),"dev-kant-guld") +
         _flise("betingelser","","\ud83d\udcc4",(EN?"TERMS & PRIVACY":"BETINGELSER & PRIVATLIV"),(EN?"what we keep and who sees what":"hvad vi gemmer, og hvem der ser hvad"),"dev-kant-grus") +
         '</div>');
@@ -19950,7 +19895,7 @@ function _tegn() {
       if (S.syncBesked) h += '<p class="lille" style="margin:6px 2px;color:' +
         (S.syncBesked.fejl?'var(--tabt)':'var(--vundet)') + '">' + esc(S.syncBesked.t) + '</p>';
           } else if (S.tab === "hb-hjem") {
-      h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("hjem") + '<b style="font-size:16px">📘 ' + (EN?"Handbook":"Håndbog") + '</b></div>';
+      h += '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 10px">' + _hjempil("opsaet") + '<b style="font-size:16px">📘 ' + (EN?"Handbook":"Håndbog") + '</b></div>';
       h += '<div class="dev-grid">' +
         _flise("tab","guide","ℹ️",(EN?"GUIDE":"GUIDE"),(EN?"how the app works":"sådan virker appen"),"dev-kant-is") +
         _flise("tab","stil","🎯",(EN?"STYLE":"STIL"),(EN?"your weapons and game style":"dine våben og spillestil"),"dev-kant-guld") +

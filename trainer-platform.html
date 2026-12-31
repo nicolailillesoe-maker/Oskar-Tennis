@@ -767,7 +767,7 @@ var _tR = { m: {}, g: {} }, _tU = { m: {}, g: {} };
 function harEgen(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
 function trupTryk(h, g){ if (g === null && S.klubTrupSrv && !harEgen(_tU.m, h) && !(S.klubTrupSrv.medlemmer || []).some(function(m){ return m && m.h === h; })) { delete _tR.m[h]; return; }   /* ⭐ v7.1.5 · klubben har ham ikke: intet at fjerne dér */
   if (trupH(h)) _tR.m[h] = { g: g, t: Date.now() }; }   /* g: gruppen · null: fjernet */
-function trupTrykG(n){ if (n) _tR.g[n] = { t: Date.now() }; }   /* omdøbt, nedlagt eller årgangen rettet */
+function trupTrykG(n, fra){ if (!n) return; var f = fra && _tR.g[fra], s = fra && ((S.klubTrupSrv || {}).grupper || []).filter(function(x){ return x && x.navn === fra; })[0]; _tR.g[n] = { t: Date.now(), nr: fra === null ? -1 : f && f.nr !== undefined ? f.nr : s ? s.raekkefoelge | 0 : undefined, ny: fra === null || !!fra && (fra !== n || !!f && !!f.ny) }; }   /* omdøbt, nedlagt eller årgangen rettet */
 function trupTrykRyd(){ _tR = { m: {}, g: {} }; _tU = { m: {}, g: {} }; }
 function trupFrisk(x){ return !!x && Math.abs(Date.now() - x.t) < 600000; }
 function trupAfsted(k){   /* kroppen sendes: mærkerne flyttes til «uvist», til svaret er her */
@@ -837,7 +837,7 @@ function klubTrupDiff(){   /* forskellen mellem denne enhed og klubbens sidst ke
   var srvG = {}; (srv.grupper || []).forEach(function(g){ if (g && g.navn) srvG[g.navn] = g; });
   var gOp = grupper.filter(function(g){ var e = srvG[g.navn]; if (!e || harEgen(_tU.g, g.navn)) return true; return harEgen(_tR.g, g.navn); });   /* ⭐ v7.1.4 · ⭐ v7.1.5 */
   var gTop = (srv.grupper || []).reduce(function(a, g){ return Math.max(a, g && g.navn ? (g.raekkefoelge | 0) : -1); }, -1), gNr = {}, gBag = null;   /* ⭐ v7.1.5 · pladsen er klubbens, ikke telefonens */
-  grupper.slice().reverse().forEach(function(g){ if (harEgen(srvG, g.navn)) gBag = gNr[g.navn] = srvG[g.navn].raekkefoelge | 0; else if (gBag !== null) gBag = gNr[g.navn] = Math.max(0, gBag - 1); });   /* en omdøbt gruppe står lige før den næste, klubben kender */
+  grupper.slice().reverse().forEach(function(g){ var tr = _tR.g[g.navn] || {}; if (tr.nr === -1) return; if (harEgen(srvG, g.navn) && !tr.ny) gBag = gNr[g.navn] = srvG[g.navn].raekkefoelge | 0; else if (gBag !== null) gBag = gNr[g.navn] = Math.max(0, gBag - 1); else if (tr.nr !== undefined) gBag = gNr[g.navn] = tr.nr; });   /* en omdøbt gruppe står lige før den næste, klubben kender */
   gOp = gOp.map(function(g){ return { navn: g.navn, aargang: g.aargang, raekkefoelge: harEgen(gNr, g.navn) ? gNr[g.navn] : ++gTop }; });   /* en ny gruppe står sidst */
   var gVaek = function(n){ return !grupper.some(function(g){ return g.navn === n; }); };
   var gFjern = Object.keys(srvG).filter(function(n){ return gVaek(n) && (harEgen(_tR.g, n) || harEgen(_tU.g, n)); }).concat(Object.keys(_tU.g).filter(function(n){ return !harEgen(srvG, n) && gVaek(n); }));   /* ⭐ v7.1.4 */
@@ -1569,7 +1569,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.1.5 \u00b7 30. december 2026";
+const VERSION = "v7.1.6 \u00b7 31. december 2026";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2460,6 +2460,12 @@ Object.assign(EN, {   /* ⭐ v7.1.0 · træneren deler et link */
   "Linket gælder én spiller i 14 dage.": "The link is for one player and lasts 14 days.",
   "Henter spilleren appen nu? Så scannes koden igen bagefter.": "Is the player getting the app now? Then scan the code again afterwards.",
   "Nyt link til næste spiller": "New link for the next player",
+  "Invitér spillere": "Invite players", "🎾 Invitér spillere": "🎾 Invite players", "QR-kode og link": "QR code and link",
+  "Samme link til alle dine spillere.": "The same link for all your players.", "Lav et nyt link": "Make a new link", "Det gamle link lukker. Tryk igen": "The old link will close. Tap again",
+  "Henter linket …": "Getting the link …", "Hent linket": "Get the link", "Nyt link ✓ Det gamle virker ikke længere.": "New link ✓ The old one no longer works.",
+  "Du har lavet mange links i dag. Prøv igen i morgen.": "You've made a lot of links today. Try again tomorrow.", "TIDLIGERE LINKS": "EARLIER LINKS",
+  "inviteret i dag": "invited today", "inviteret {x}": "invited {x}", "inviteret": "invited", "Invitationen er besvaret i mellemtiden.": "The invitation has been answered in the meantime.",
+  "Fjerner du {x}, står spilleren uden klub. Spillerens egne kampe og træninger bliver hos spilleren, og du kan invitere igen på brugernavn.": "If you remove {x}, the player is left without a club. The player's own matches and practice stay with the player, and you can invite them again by username.",
   "Er det til en ny spiller? Tryk igen": "Is it for a new player? Tap again",
   "QR-kode til invitationen": "QR code for the invitation",
   "Hej. Jeg bruger StreakTennis med mine spillere. Hent appen, og tryk på linket igen for at komme med i min klub.": "Hi. I use StreakTennis with my players. Get the app, then tap the link again to join my club.",
@@ -2514,11 +2520,11 @@ Object.assign(EN, {   /* v6.16.4 · vurderingskortet på spilleren — set på d
   "spiller {n}": "player {n}"
 });
 Object.assign(EN, {   /* ⭐ v6.17.0 · WEEKENDEN */
-  "Weekenden": "The weekend", "📆 Weekenden": "📆 The weekend", "truppens sæson": "the squad's season", "henter …": "loading …",
+  "Weekenden": "The weekend", "📆 Weekenden": "📆 The weekend", "truppens turneringer": "the squad's tournaments", "henter …": "loading …",
   "{n} spiller i turnering i weekenden": "{n} player in a tournament this weekend", "{n} spillere i turnering i weekenden": "{n} players in a tournament this weekend",
   "{n} kræver en hånd": "{n} needs a hand", "DENNE WEEKEND": "THIS WEEKEND", "KRÆVER EN HÅND": "NEEDS A HAND", "DINE FORSLAG": "YOUR SUGGESTIONS",
   "KOMMENDE": "COMING UP", "Ingen fra truppen spiller turnering i weekenden.": "Nobody in the squad plays a tournament this weekend.",
-  "Henter truppens sæson …": "Loading the squad's season …", "Truppens sæson er ikke hentet endnu.": "The squad's season hasn't been loaded yet.",
+  "Henter truppens turneringer …": "Loading the squad's tournaments …", "Truppens turneringer er ikke hentet endnu.": "The squad's tournaments haven't been loaded yet.",
   "venter på svar": "waiting for an answer", "har sagt ja": "said yes", "✓ tilmeldt": "✓ entered", "ikke denne gang": "not this time", "mulig": "possible",
   "inde": "in", "spillet": "played", "fri": "free", "holdkamp": "team match", "Træk tilbage": "Withdraw",
   "Har sagt ja — ikke bekræftet tilmeldt · frist {x}": "Said yes — not confirmed entered · deadline {x}",
@@ -2531,12 +2537,12 @@ Object.assign(EN, {   /* ⭐ v6.17.0 · WEEKENDEN */
   "Forslaget ligger hos {x} ✓ — spilleren svarer i appen.": "The suggestion is with {x} ✓ — the player answers in the app.",
   "Forslaget er trukket tilbage.": "The suggestion is withdrawn.", "Prøv igen": "Try again",
   "Vælg en spiller, skriv turneringens navn og en dato.": "Choose a player, write the tournament name and a date.",
-  "Turneringen står allerede i spillerens sæson.": "The tournament is already in the player's season.",
+  "Turneringen står allerede i spillerens turneringsplan.": "The tournament is already in the player's tournament plan.",
   "Linket skal være tilmeldingssiden hos DTF (tournamentsoftware.com).": "The link must be the entry page on DTF (tournamentsoftware.com).",
   "Spilleren er ikke i klubben længere.": "The player is no longer in the club.", "Datoen skal være som 2026-11-07.": "The date must be like 2026-11-07.",
-  "Spilleren har sagt ja — den er spillerens nu.": "The player said yes — it is the player's now.", "Spillerens sæson er fuld.": "The player's season is full.",
+  "Spilleren har sagt ja — den er spillerens nu.": "The player said yes — it is the player's now.", "Spillerens turneringsplan er fuld.": "The player's tournament plan is full.",
   "Ingen forbindelse lige nu — prøv igen.": "No connection right now — try again.", "Forbind telefonen med din klub først.": "Connect the phone with your club first.",
-  "Kun klubbens trænere kan se truppens sæson.": "Only the club's coaches can see the squad's season.", "Det gik ikke lige nu — prøv igen.": "That didn't work right now — try again.",
+  "Kun klubbens trænere kan se truppens turneringer.": "Only the club's coaches can see the squad's tournaments.", "Det gik ikke lige nu — prøv igen.": "That didn't work right now — try again.",
   "UGE {n}": "WEEK {n}"
 });
 Object.assign(EN, {   /* ⭐ v6.37.2 · Hjælp · nyest · pausen · «Skift klub» */
@@ -3644,6 +3650,21 @@ function renderLukket(){
 /* ⭐ v6.36.0 · SKIFTET TIL SPILLERENS APP (7/12-2026). Trænernes side og spillerens app ligger ved siden af hinanden på
    samme adresse: trainer-platform.html og mappen StreakTennis/. Dørens knap og knappen under Din konto går samme vej —
    herigennem. Adressen er relativ. Her gemmes intet, ryddes intet og sendes intet. */
+/* ⭐⭐ v7.1.6 · TILBAGE BLIVER PÅ TRÆNERSIDEN (en træners fund 31/12). Trænersiden og spillerens app er to sider,
+   så browserens tilbage gik lige ud ad døren. Nu gør den det samme som «←» på skærmen: ét skridt tilbage. På HJEM bliver man stående. Vejen til spillerens side er
+   flisen «Skift til spiller». Skridtet lægges først ved det første tryk, og kun for en, der er inde; på døren går tilbage ud som før. */
+var _tilbageLagt = false; try { _tilbageLagt = !!(window.history && history.state && history.state.tp === 1); } catch (_e) {}   /* siden er hentet igen: skridtet ligger der stadig */
+function tilbageInde(){ return !!document.querySelector(".bundnav"); }
+function tilbageLaeg(){ try { if (_tilbageLagt || !tilbageInde() || !window.history || !history.pushState) return; history.pushState({ tp: 1 }, ""); _tilbageLagt = true; } catch (_e) {} }
+document.addEventListener("click", function(){ setTimeout(tilbageLaeg, 0); }, true);
+window.addEventListener("popstate", function(e){
+  if (!_tilbageLagt || (e.state && e.state.tp === 1)) return;
+  _tilbageLagt = false;
+  if (!tilbageInde()) { try { history.back(); } catch (_e) {} return; }
+  tilbageLaeg();
+  var k = null; ['[data-act="luk-kvartal"]', '[data-act="luk-omraade"]', '[data-act="luk-spiller"]', ".pil-tilbage"].some(function(v){ var l = document.querySelector("#app " + v) || document.querySelector(v); if (l && l.offsetParent !== null) { k = l; return true; } return false; });
+  if (k) k.click();
+});
 function tilSpiller(){   /* ⭐ v6.39.0 · i appen er mappen StreakTennis/ roden: spillerens app er ./index.html, og tp-skal-side bliver «spiller» lige før (K2 + K4) */
   if (PLATFORM.app) { try { localStorage.setItem("tp-skal-side", "spiller"); } catch (_e) {} try { window.location.href = "./index.html"; } catch (_e) {} return; }
   try { window.location.href = "StreakTennis/"; } catch (_e) {} }
@@ -4757,7 +4778,7 @@ function prgOversigt(prg, sgT){
   if (S.prgBesked) h += '<p class="lille" style="margin:0 0 10px;color:' + (S.prgBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.prgBesked.t) + '</p>';
   h += '<div class="dev-grid">' +
     prgFlise("prg-visning", "skema", "📅", "Ugeskemaet", n + ' pas · ' + nSp + (nSp === 1 ? ' spiller' : ' spillere') + ' · ' + status, "dev-kant-guld") +
-    (function(){ /* ⭐ v6.17.0 · WEEKENDEN — truppens sæson og dine forslag; status i underteksten (64/70) */
+    (function(){ /* ⭐ v6.17.0 · WEEKENDEN — truppens turneringer og dine forslag; status i underteksten (64/70) */
       if (S.wkRaekker === undefined && !S.wkHenter && !S.wkFejl) setTimeout(function(){ wkHent(); }, 0);
       var _wk = wkStatus(); return prgFlise("tab", "weekenden", "📆", "Weekenden", esc(_wk.t), _wk.kant); })() +
     prgFlise("prg-visning", "import", "📥", "Importér", "klubbens ark — fil, link, billede eller rækker", "dev-kant-guld") +
@@ -5513,7 +5534,7 @@ function bundNav(){
 function faneTitel(tab){   /* v6.2.0 · fanens navn i titelrækken — samme emoji som flisen på HJEM */
   if (tab === "indst" && S.indstVisning) return { nye: "\ud83d\udce5 Nye spillere", forbindelse: "\u2699\ufe0f Forbindelse", sky: "\u2601\ufe0f Skyen",
     konto: "\ud83d\udc64 Din konto", "konto-forfra": "👤 Din konto", "konto-logud": "👤 Din konto", "konto-slet": "👤 Din konto", "konto-skift": "👤 Din konto", "konto-forbindelse": "👤 Din konto", "konto-brugkonto": "👤 Din konto", "konto-brugtelefon": "👤 Din konto", hjaelp: "📖 Hjælp", sprog: "\ud83c\udf10 Sprog", streak: "\ud83d\udd25 Streak", trup: "\ud83d\udc65 Min trup", adgang: "\ud83d\udcf2 Invit\u00e9r og adgang", spejl: "\ud83e\ude9e Spejlet", spoerg: "\u2753 Sp\u00f8rg guiden",
-    "adgang-inviter": "🎾 Invitér med link", "adgang-spiller": (S.linkTil === true ? "🎾 Invitér på brugernavn" : "\ud83c\udfbe Invit\u00e9r spiller"), "adgang-traener": "\ud83e\uddd1\u200d\ud83c\udfeb Invit\u00e9r tr\u00e6ner", "adgang-link": "\ud83d\udcf1 Link til appen", "adgang-klub": "\ud83d\udc65 Klubben", notif: "🔔 Notifikationer", aftale: "🏷️ Klubbens aftale", beskeder: "💬 Beskeder", score: "🎯 Trænerens score" }[S.indstVisning] || "\u2699\ufe0f Indstillinger";   /* v6.8.0 */
+    "adgang-inviter": S.linkFast ? "🎾 Invitér spillere" : "🎾 Invitér med link", "adgang-spiller": (S.linkTil === true ? "🎾 Invitér på brugernavn" : "\ud83c\udfbe Invit\u00e9r spiller"), "adgang-traener": "\ud83e\uddd1\u200d\ud83c\udfeb Invit\u00e9r tr\u00e6ner", "adgang-link": "\ud83d\udcf1 Link til appen", "adgang-klub": "\ud83d\udc65 Klubben", notif: "🔔 Notifikationer", aftale: "🏷️ Klubbens aftale", beskeder: "💬 Beskeder", score: "🎯 Trænerens score" }[S.indstVisning] || "\u2699\ufe0f Indstillinger";   /* v6.8.0 */
   if (tab === "program" && S.prgVisning) return { skema: "\ud83d\udcc5 Ugeskemaet", import: "\ud83d\udce5 Import\u00e9r", timer: "\u23f1 Timer om ugen", udstil: "\ud83c\udf10 Udstil" }[S.prgVisning] || "\ud83d\udcc5 Program";   /* v6.3.0 */
   return { noegler: "\ud83d\udd11 Invit\u00e9r spiller", program: "\ud83d\udcc5 Program", grupper: "\ud83d\udc65 Spillere", vurder: "\u26a1 Vurd\u00e9r tr\u00e6ningen",
            kvartal: "\ud83d\udccb Evaluering", rum: "\ud83d\udcac Tr\u00e6nerrummet", indst: "\u2699\ufe0f Indstillinger", registrer: "\u26a1 Vurd\u00e9r tr\u00e6ningen", overblik: "\u2705 Action Center", weekenden: "📆 Weekenden", live: "🔴 Live nu" }[tab] || "";
@@ -5730,7 +5751,7 @@ function renderTraener(){
   } else {
     /* v6.2.0 · StreakTennis' titelrække, ordret (linje 10425 i v5.3.1): ← og fanens navn i én række */
     var _tilbage = (S.tab === "weekenden") ? 'data-act="tab" data-v="program"' :   /* ⭐ v6.17.0 · Weekenden bor i Program */   /* ⭐ v6.25.4 · døren (S.vejTilbage): ← går til det rum, der tegnede knappen — HJEM eller Gør nu (Nicolai 5/11: «Man skal ALTID komme samme vej tilbage») */
-      (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("adgang-") === 0) ? 'data-act="indst-vis" data-v="adgang"' :   /* v6.16.2 · fra et underrum til fliserne */
+      (S.tab === "indst" && S.indstVisning === "adgang-spiller" && S.linkFast) ? 'data-act="indst-vis" data-v="adgang-inviter"' : (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("adgang-") === 0) ? 'data-act="indst-vis" data-v="adgang"' :   /* v6.16.2 · fra et underrum til fliserne */
       (S.tab === "indst" && S.indstVisning === "konto-skift") ? (S.skiftJa ? 'data-act="indst-vis" data-v="konto-skift"' : 'data-act="skift-aabn"') : (S.tab === "indst" && S.indstVisning && S.indstVisning.indexOf("konto-") === 0) ? 'data-act="indst-vis" data-v="konto"' :   /* ⭐ v6.37.0 · fra et trin til rummets fliser · fra «Tag imod»s trin til «Skift klub» */
       (S.tab === "indst" && S.indstVisning) ? 'data-act="indst-vis" data-v=""' :   /* v6.8.0 */
       (S.tab === "program" && S.prgVisning) ? 'data-act="prg-visning" data-v=""' : (((S.tab === "vurder" || S.tab === "registrer") && S.reg && S.reg.trin > 1 && !S.vurderOmraade && !S.vejTilbage) ? 'data-act="reg-igen"' : 'data-act="tab" data-v="' + (S.vejTilbage || "hjem") + '"');   /* v6.5.0 · fra trin 2/3 går ← til trin 1 — ⭐ v6.25.4: medmindre man kom gennem en dør, så går ← til døren */   /* v6.3.0 · fra en undervisning går ← til fliserne */
@@ -6041,9 +6062,9 @@ async function saesonKaldK(handling, krop) {
 // Hvert udfald sin egen sætning (75) — «ingen forbindelse» KUN om netværket (94)
 function wkFejl(k) {
   return { netvaerk: "Ingen forbindelse lige nu — prøv igen.", "mangler-klubkode": "Forbind telefonen med din klub først.",
-    adgang: "Kun klubbens trænere kan se truppens sæson.", findes: "Turneringen står allerede i spillerens sæson.",
+    adgang: "Kun klubbens trænere kan se truppens turneringer.", findes: "Turneringen står allerede i spillerens turneringsplan.",
     link: "Linket skal være tilmeldingssiden hos DTF (tournamentsoftware.com).", "ukendt-spiller": "Spilleren er ikke i klubben længere.",
-    dato: "Datoen skal være som 2026-11-07.", spillerens: "Spilleren har sagt ja — den er spillerens nu.", loft: "Spillerens sæson er fuld." }[k] || "Det gik ikke lige nu — prøv igen.";
+    dato: "Datoen skal være som 2026-11-07.", spillerens: "Spilleren har sagt ja — den er spillerens nu.", loft: "Spillerens turneringsplan er fuld." }[k] || "Det gik ikke lige nu — prøv igen.";
 }
 function wkIdag(n) { return new Date(Date.now() + (n || 0) * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" }); }
 function wkDK(iso) { var d = String(iso || "").slice(0, 10).split("-"); return d.length === 3 ? (+d[2]) + "/" + (+d[1]) : ""; }
@@ -6071,13 +6092,13 @@ async function wkHent() {
 }
 function wkStatus() {   // flisens undertekst — det, der kræver en hånd, først
   var rk = S.wkRaekker;
-  if (!Array.isArray(rk)) return { t: S.wkHenter ? "henter …" : "truppens sæson", kant: "dev-kant-staal" };
+  if (!Array.isArray(rk)) return { t: S.wkHenter ? "henter …" : "truppens turneringer", kant: "dev-kant-staal" };
   var hand = rk.filter(function(r){ return wkKontrol(r) && (r.slut || r.dato) >= wkIdag(0); }).length;
   if (hand) return { t: hand + " kræver en hånd", kant: "dev-kant-guld" };
   var w = wkVindue();
   var n = {}; rk.forEach(function(r){ if (r.dato <= w.til && (r.slut || r.dato) >= w.fra && (r.status === "valgt" || r.status === "tilmeldt" || r.status === "inde" || r.slags === "holdkamp")) n[r.spiller] = 1; });
   var k = Object.keys(n).length;
-  return k ? { t: k + (k === 1 ? " spiller i turnering i weekenden" : " spillere i turnering i weekenden"), kant: "dev-kant-guld" } : { t: "truppens sæson", kant: "dev-kant-staal" };
+  return k ? { t: k + (k === 1 ? " spiller i turnering i weekenden" : " spillere i turnering i weekenden"), kant: "dev-kant-guld" } : { t: "truppens turneringer", kant: "dev-kant-staal" };
 }
 function wkNavn(r) { try { return navnFor(r.spiller, r.fornavn) || r.fornavn || "Spiller"; } catch (_e) { return r.fornavn || "Spiller"; } }
 async function wkGem() {
@@ -6125,7 +6146,7 @@ function traenerWeekenden() {
   var overskrift = function(n, t) { return '<p class="lille" data-wk-sektion="' + n + '" style="margin:14px 0 6px;letter-spacing:1.2px;font-weight:800">' + t + '</p>'; };
   if (S.wkFejl) h += '<div class="tonet" data-wk-fejl="1" style="--tone:var(--tabt);padding:10px 12px;border-radius:12px;margin:0 0 10px"><p class="lille" style="margin:0">' + wkFejl(S.wkFejl) + '</p><button class="knap valg" style="margin-top:8px;min-height:36px;padding:0 14px" data-act="wk-hent">Prøv igen</button></div>';
   var rk = S.wkRaekker;
-  if (!Array.isArray(rk)) return h + (S.wkFejl ? "" : '<p class="lille" style="color:var(--daempet)">' + (S.wkHenter ? "Henter truppens sæson …" : "Truppens sæson er ikke hentet endnu.") + '</p>');
+  if (!Array.isArray(rk)) return h + (S.wkFejl ? "" : '<p class="lille" style="color:var(--daempet)">' + (S.wkHenter ? "Henter truppens turneringer …" : "Truppens turneringer er ikke hentet endnu.") + '</p>');
   var idag = wkIdag(0), w = wkVindue();
   var kommende = rk.filter(function(r){ return (r.slut || r.dato) >= idag; });
   // DENNE WEEKEND
@@ -6812,6 +6833,7 @@ function budKortet() {
     const aabne = S.budSendte.filter(b => b.status === "afventer");
     h += '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--kant)"><div class="lille" style="color:var(--daempet);margin-bottom:4px">' + T("Sendte invitationer") + '</div>';
     for (const b of S.budSendte.slice(0, 20)) {
+      if (b.status === "afventer" && (b.mine === true || S.minRolle === "admin")) { h += '<div class="lille" data-bud-id="' + esc(b.id) + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0"><span style="min-width:0;overflow-wrap:anywhere">' + esc(b.brugernavn || '?') + ' · <span>venter</span></span>' + budFjernKnap(b) + '</div>'; continue; }   /* ⭐ v7.1.6 */
       h += '<div class="lille" style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(b.brugernavn || '?') + '</span><span style="color:' +
         (b.status === "taget" ? 'var(--vundet)' : b.status === "afvist" ? 'var(--tabt)' : 'var(--daempet)') + '">' +
         (b.status === "taget" ? ((b.haandtag && (S.truppen || []).some(function(x){ return x.noegle === b.haandtag; })) ? 'sagde ja ✓ · i din trup' : 'sagde ja ✓') : b.status === "afvist" ? 'sagde nej' : 'venter') + '</span></div>';
@@ -6999,13 +7021,17 @@ var INV_TEKST = "Hej. Jeg bruger StreakTennis med mine spillere. Hent appen, og 
 var INV_KODE = /^[a-hjkmnp-z2-9]{24}$/;
 function invTom(){ return { kode: null, id: null, set: false, henter: false, besked: null, kopieret: false, kopiFejl: false, fjerner: null, optaget: null, nytBed: false, stop: null, forkert: null, ud: null }; }
 S.linkTil = false; S.invLinks = []; S.invSpurgt = {}; S.invSet = null; S.inv = invTom();
-function invRyd(){ S.linkTil = false; S.invLinks = []; S.invSpurgt = {}; S.invSet = null; S.inv = invTom(); }   /* klubben skiftes eller lukkes */
+/* ⭐⭐ v7.1.6 · ÉT FAST LINK (ejeren 31/12: «Et decideret link behøver nok ikke være unikt pr. spiller, kun for klubben/træneren»). Motoren `klub-bud` v34:
+   `link-fast` giver trænerens eget link, det samme hver gang, og `sendte` siger `link_fast: true`. Koden bor stadig kun i S.inv. «Nyt link» lukker det gamle.
+   En delt trænernøgle har intet fast link: den får enkeltlinkene, som de var. En invitation på brugernavn kan trækkes tilbage (`bud-fjern`). */
+S.linkFast = false; S.budFjerner = null;
+function invRyd(){ S.linkFast = false; S.linkTil = false; S.invLinks = []; S.invSpurgt = {}; S.invSet = null; S.inv = invTom(); }   /* klubben skiftes eller lukkes */
 function invPaa(){ return S.tab === "indst" && S.indstVisning === "adgang-inviter"; }
 function invVagt(){   /* skærmen forlades: beskeder, spørgsmål og fejl ryddes — linket og dets kode bliver, til siden lukkes */
   var v = S.inv; if (!v || invPaa()) return;
   v.besked = null; v.kopieret = false; v.kopiFejl = false; v.optaget = null; v.nytBed = false; v.stop = null; v.forkert = null;
 }
-function invGlem(v){ v.kode = null; v.id = null; v.set = false; v.kopieret = false; v.kopiFejl = false; v.nytBed = false; }
+function invGlem(v){ v.kode = null; v.id = null; v.fast = false; v.set = false; v.kopieret = false; v.kopiFejl = false; v.nytBed = false; }
 function invUrl(){ return APP_URL + "#inv=" + S.inv.kode; }
 function invQr(tekst){   /* samme indlejrede bibliotek som «Link til appen» — 4 px pr. modul, så knapperne og den første række under VENTER står på én side */
   try {
@@ -7026,10 +7052,12 @@ function invHusk(liste, id){
   if (S.linkTil === true) lager.gem("invset", { k: m.k.slice(-400), u: m.u.slice(-400) });   /* skrives aldrig, når linket ikke er åbnet for træneren */
 }
 function invSendt(r){   /* svaret på `sendte`: en gammel motor sender hverken link_til, links eller link — så er alt som før */
-  S.linkTil = r.link_til === true;
+  S.linkTil = r.link_til === true; S.linkFast = S.linkTil && r.link_fast === true;   /* ⭐ v7.1.6 */
   S.invLinks = Array.isArray(r.links) ? r.links.filter(function(l){ return l && typeof l.id === "string" && l.id; }) : [];
   var v = S.inv;
-  if (v.id && S.linkTil) {   /* QR-koden tages kun ned, når et svar med link_til: true ikke længere bærer linket */
+  if (v.kode && v.fast && !S.linkFast) invGlem(v);
+  if (S.linkFast && invPaa() && !v.kode && !v.henter && !v.stop && !v.besked) setTimeout(function(){ invFastHent(false); }, 0);
+  if (v.id && S.linkTil && !v.fast) {   /* QR-koden tages kun ned, når et svar med link_til: true ikke længere bærer linket */
     if (S.invLinks.some(function(l){ return l.id === v.id; })) v.set = true; else if (v.set) invGlem(v);
   }
   if (v.optaget && !S.invLinks.some(function(l){ return l.id === v.optaget; })) v.optaget = null;
@@ -7043,11 +7071,12 @@ function invNye(){   /* «Ny på dit link»: motoren har mærket ja'et med link:
     return b && b.status === "taget" && b.link === true && b.mine === true && typeof b.id === "string" && m.k.indexOf(b.id) < 0 && m.u.indexOf(b.id) < 0; });
 }
 function invVenter(){ var admin = S.minRolle === "admin"; return (S.invLinks || []).filter(function(l){ return l.mine === true || admin; }); }   /* en træner: egne · en administrator: alle klubbens */
-function invStatus(){ var k = invVenter().length; return k ? k + ' venter på spillerens ja' : 'ny spiller · QR-kode eller besked'; }   /* flisen tæller det, VENTER viser */
+function budVenter(){ var admin = S.minRolle === "admin"; return (Array.isArray(S.budSendte) ? S.budSendte : []).filter(function(b){ return b && b.status === "afventer" && (b.mine === true || admin); }); }   /* ⭐ v7.1.6 · dem, træneren kan trække tilbage: egne · en administrator: alle klubbens */
+function invStatus(){ var k = invVenter().length + (S.linkFast ? budVenter().length : 0); if (S.linkFast) return k ? k + ' venter på et ja' : 'QR-kode og link'; return k ? k + ' venter på spillerens ja' : 'ny spiller · QR-kode eller besked'; }   /* flisen tæller det, VENTER viser */
 function invFliser(aktive){   /* rummet, når linket er åbnet for træneren: navnene siger forskellen */
   return '<div class="dev-grid">' +
-    prgFlise("indst-vis", "adgang-inviter", "🎾", "Invitér med link", invStatus(), "dev-kant-guld") +
-    prgFlise("indst-vis", "adgang-spiller", "\ud83c\udfbe", "Invitér på brugernavn", adgangStatus(S.budSendte, 'spilleren har appen'), "dev-kant-is") +
+    prgFlise("indst-vis", "adgang-inviter", "🎾", S.linkFast ? "Invitér spillere" : "Invitér med link", invStatus(), "dev-kant-guld") +
+    (S.linkFast ? '' : prgFlise("indst-vis", "adgang-spiller", "\ud83c\udfbe", "Invitér på brugernavn", adgangStatus(S.budSendte, 'spilleren har appen'), "dev-kant-is")) +   /* ⭐ v7.1.6 · ét sted: brugernavnet står på samme side */
     (S.minRolle === "admin" ? prgFlise("indst-vis", "adgang-traener", "\ud83e\uddd1\u200d\ud83c\udfeb", "Invitér træner", adgangStatus(S.tbSendte, 'på brugernavn'), "dev-kant-guld") : '') +
     prgFlise("indst-vis", "adgang-link", "\ud83d\udcf1", "Link til appen", 'til opslagstavlen · henter appen', "dev-kant-staal") +
     prgFlise("indst-vis", "adgang-klub", "\ud83d\udc65", "Klubben", aktive === null ? '\u2026' : aktive + ' har adgang', "dev-kant-staal") +
@@ -7074,14 +7103,16 @@ function invKortet(){
     var u = invUrl();
     if (navigator.share) h += '<button class="knap" style="' + stor + '" data-act="inv-del">📤 Del link</button>';
     h += '<div id="inv-qr" role="img" aria-label="QR-kode til invitationen" style="margin:10px auto 0;background:#fff;padding:6px;border-radius:12px;width:max-content;max-width:100%">' + invQr(u) + '</div>' +
-      '<p class="lille" style="margin:7px 0 0;text-align:center">Linket gælder én spiller i 14 dage.</p>' +
+      '<p class="lille" style="margin:7px 0 0;text-align:center">' + (v.fast ? 'Samme link til alle dine spillere.' : 'Linket gælder én spiller i 14 dage.') + '</p>' +
       '<p class="lille" style="margin:2px 0 0;text-align:center">Henter spilleren appen nu? Så scannes koden igen bagefter.</p>';
     if (v.kopiFejl) h += '<input class="felt" data-inv-link="1" readonly value="' + esc(u) + '" style="margin-top:10px;font-size:13px">' +
       '<p class="lille" style="margin:6px 0 0;color:var(--is)">Kunne ikke kopiere — markér teksten og kopiér selv.</p>';
     h += '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="knap valg" style="flex:' + (stop ? '1' : 'none') + ';padding:10px 14px" data-act="inv-kopier">' + (v.kopieret ? '✓ Kopieret' : 'Kopiér') + '</button>' +
       (stop ? '' : '<button class="knap valg" style="flex:1;min-width:0;padding:10px 8px" data-act="inv-ny"' + (v.henter ? ' disabled' : '') + '>' +
-        (v.henter ? '\u2026' : v.nytBed ? 'Er det til en ny spiller? Tryk igen' : 'Nyt link til næste spiller') + '</button>') + '</div>';
+        (v.henter ? '\u2026' : v.fast ? (v.nytBed ? 'Det gamle link lukker. Tryk igen' : 'Lav et nyt link') : v.nytBed ? 'Er det til en ny spiller? Tryk igen' : 'Nyt link til næste spiller') + '</button>') + '</div>';
+  } else if (!stop && S.linkFast) {
+    h += v.besked ? '<button class="knap" style="' + stor + '" data-act="inv-ny"' + (v.henter ? ' disabled' : '') + '>Hent linket</button>' : '<p class="lille" data-inv="henter" style="margin:0;text-align:center">Henter linket …</p>';
   } else if (!stop) {
     h += '<button class="knap" style="' + stor + '" data-act="inv-ny"' + (v.henter ? ' disabled' : '') + '>' + (v.henter ? '\u2026' : 'Lav et link') + '</button>' +
       '<p class="lille" style="margin:8px 0 0;text-align:center">Linket gælder én spiller i 14 dage.</p>';
@@ -7090,10 +7121,17 @@ function invKortet(){
     '<button class="knap valg" style="width:100%;margin-top:10px" data-act="indst-vis" data-v="adgang-spiller">Invitér på brugernavn</button>';
   if (v.besked) h += '<p class="lille" data-inv="besked" style="margin:8px 0 0;font-weight:700;color:' + (v.besked.ok ? 'var(--vundet)' : 'var(--is)') + '">' + esc(v.besked.t) + '</p>';
   h += '</div>';
+  if (S.linkFast && !stop) h += '<button class="knap valg" style="width:100%;margin:0 0 12px" data-act="indst-vis" data-v="adgang-spiller">Invitér på brugernavn</button>';
   var raekke = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--kant)';
-  var venter = invVenter();
+  var venter = invVenter(), paaNavn = S.linkFast ? budVenter() : [];
+  if (paaNavn.length) {   /* ⭐ v7.1.6 · invitationerne på brugernavn, der ikke er svaret på */
+    h += '<div class="kort" data-inv="paa-navn"><div class="eyebrow">VENTER</div>';
+    paaNavn.slice(0, 30).forEach(function(b){ var dag = invDag(b.t);
+      h += '<div data-bud-id="' + esc(b.id) + '" style="' + raekke + '"><div style="min-width:0"><div style="font-size:13px;font-weight:700;overflow-wrap:anywhere" data-raa="1">' + esc('@' + (b.brugernavn || '?')) + '</div><div class="lille">' + (dag ? 'inviteret ' + dag : 'inviteret') + '</div></div>' + budFjernKnap(b) + '</div>'; });
+    h += '</div>';
+  }
   if (venter.length) {
-    h += '<div class="kort" data-inv="venter"><div class="eyebrow">VENTER</div>';
+    h += '<div class="kort" data-inv="venter"><div class="eyebrow">' + (S.linkFast ? 'TIDLIGERE LINKS' : 'VENTER') + '</div>';
     venter.slice(0, 20).forEach(function(l){
       var dag = invDag(l.t);
       h += '<div data-inv-link-id="' + esc(l.id) + '" style="' + raekke + '"><div style="min-width:0">' +
@@ -7118,7 +7156,7 @@ function invKortet(){
       } else if (f.henter) {
         h += '<p class="lille" style="margin:8px 0 0">\u2026</p>';
       } else if (f.kid) {
-        h += '<p class="lille" data-inv="forkert" style="margin:8px 0 0;color:var(--tekst2);overflow-wrap:anywhere">' + esc('Fjerner du ' + fn + ', står spilleren uden klub. Spillerens egne kampe og træninger bliver hos spilleren, og du kan invitere igen.') + '</p>' +
+        h += '<p class="lille" data-inv="forkert" style="margin:8px 0 0;color:var(--tekst2);overflow-wrap:anywhere">' + esc('Fjerner du ' + fn + ', står spilleren uden klub. Spillerens egne kampe og træninger bliver hos spilleren, og du kan invitere igen' + (S.linkFast ? ' på brugernavn.' : '.')) + '</p>' +
         '<div style="display:flex;gap:8px;margin-top:8px"><button class="knap valg" style="flex:1;min-width:0;padding:9px 8px;overflow-wrap:anywhere"' + laast + ' data-act="inv-ud" data-v="' + bid + '">' + esc('Fjern ' + fn + ' fra klubben') + '</button>' +
         '<button class="knap valg" style="flex:none;padding:9px 14px"' + laast + ' data-act="inv-fortryd" data-v="' + bid + '">Fortryd</button></div>';
       } else {   /* ingen, flere eller en liste, der ikke kunne hentes: her fjernes ingen */
@@ -7136,8 +7174,31 @@ function invKortet(){
   }
   return h;
 }
+async function invFastHent(nyt){   /* ⭐ v7.1.6 · trænerens faste link. `nyt`: det gamle lukkes, og et nyt kommer i stedet */
+  var v = S.inv; if (v.henter || S.linkFast !== true || (v.kode && !nyt)) return;
+  v.henter = true; v.besked = null; v.kopieret = false; v.kopiFejl = false; v.nytBed = false; render();
+  var r = await budKald("link-fast", nyt ? { nyt: true } : {});
+  v.henter = false; if (S.inv !== v) return;   /* klubben er skiftet eller lukket imens */
+  if (r && !r.fejl && typeof r.kode === "string" && INV_KODE.test(r.kode) && typeof r.id === "string" && r.id) {
+    v.kode = r.kode; v.id = r.id; v.fast = true; v.set = false; v.stop = null; if (nyt) v.besked = { ok: true, t: "Nyt link ✓ Det gamle virker ikke længere." };
+  } else if (r && r.fejl === "lukket") v.stop = "lukket";
+  else v.besked = { t: r && r.fejl === "loft-doegn" ? "Du har lavet mange links i dag. Prøv igen i morgen." : budFejltekst(r && r.fejl && r.fejl !== "uden-konto" ? r : { fejl: "proev-igen" }) };
+  render();
+}
+function budFjernKnap(b){ return '<button class="knap valg" style="flex:none;padding:7px 12px;font-size:12px"' + (S.budFjerner ? ' disabled' : '') + ' data-act="bud-fjern" data-v="' + esc(b.id) + '">' + (S.budFjerner === b.id ? '\u2026' : 'Træk tilbage') + '</button>'; }
+async function budFjern(id){   /* en ubesvaret invitation på brugernavn trækkes tilbage: spilleren ser den ikke mere */
+  if (S.budFjerner || !id) return; var her = invPaa(), v = S.inv;
+  S.budFjerner = id; S.budBesked = null; if (her) v.besked = null; render();
+  var r = await budKald("bud-fjern", { id: id }); S.budFjerner = null;
+  var sig = function(ok, t){ if (her && S.inv === v) v.besked = { ok: ok, t: t }; else S.budBesked = { fejl: !ok, t: t }; };
+  if (r && r.fjernet === true) { S.budSendte = (S.budSendte || []).filter(function(b){ return b.id !== id; }); sig(true, "Invitationen er trukket tilbage ✓"); }
+  else if (r && r.fejl === "ukendt") sig(false, "Invitationen er besvaret i mellemtiden.");
+  else sig(false, budFejltekst(r && r.fejl === "handling" ? { fejl: "proev-igen" } : r));
+  render(); try { budSendteHent(); } catch (_e) {}
+}
 async function invNy(){   /* «Lav et link» og «Nyt link til næste spiller»: kroppen er tom — motoren kender træneren på nøglen */
   var v = S.inv; if (v.henter || S.linkTil !== true) return;
+  if (S.linkFast) { if (v.kode && !v.nytBed) { v.nytBed = true; v.besked = null; render(); return; } invFastHent(!!v.kode); return; }   /* ⭐ v7.1.6 */
   if (v.kode && !v.nytBed) { v.nytBed = true; v.besked = null; render(); return; }   /* det viste link er ikke brugt endnu: to tryk */
   v.nytBed = false; v.henter = true; v.besked = null; v.kopieret = false; v.kopiFejl = false; render();
   var r = await budKald("link-ny", {});
@@ -9176,7 +9237,7 @@ document.addEventListener("click", function(e){
     if (S.indstVisning === "score") { scoreHent(); return; }   /* ⭐ v6.34.0 · læst hver gang rummet åbnes */
     if (S.indstVisning === "spejl") { S.spejl.aaben = null; S.spejl.fejl = null; S.spejl.besked = null; render(); if (!S.spejl.liste) spejlHentListe(); return; }   /* v6.14.0 */
     if (S.indstVisning === "nye" && !S.tilmHentet && !S.tilmHenter) { render(); hentTilmeldinger(); return; }
-    if (S.indstVisning === "adgang" || (S.indstVisning && S.indstVisning.indexOf("adgang-") === 0)) { S.famBesked = null; S.tbBesked = null; render(); adgangHent(); if (S.indstVisning === "adgang-spiller" && S.minRolle === "admin") aftaleHent(); return; }   /* v6.16.0 · v6.16.2 underrummene */   /* ⭐ v7.0.0 · pladserne hentes, hver gang der skal inviteres */
+    if (S.indstVisning === "adgang" || (S.indstVisning && S.indstVisning.indexOf("adgang-") === 0)) { S.famBesked = null; S.tbBesked = null; render(); if (S.indstVisning === "adgang-inviter" && S.linkFast) invFastHent(false); adgangHent(); if (S.indstVisning === "adgang-spiller" && S.minRolle === "admin") aftaleHent(); return; }   /* v6.16.0 · v6.16.2 underrummene */   /* ⭐ v7.0.0 · pladserne hentes, hver gang der skal inviteres */
     render(); }
   if (act==="prg-visning"){
     S.prgVisning = v || null; prgNulstilForm(); S.prgSlet = null;
@@ -9691,6 +9752,7 @@ document.addEventListener("click", function(e){
   else if (act==="app-link-del"){ if (navigator.share) navigator.share({ title: "StreakTennis", url: APP_URL }).catch(function(){}); }
   /* ⭐ v7.1.0 · INVITÉR MED LINK */
   else if (act==="inv-ny"){ invNy(); }
+  else if (act==="bud-fjern"){ budFjern(v); }   /* ⭐ v7.1.6 */
   else if (act==="inv-del"){ invDel(); }
   else if (act==="inv-kopier"){ invKopier(); }
   else if (act==="inv-fjern"){ invFjern(v); }
@@ -9837,7 +9899,7 @@ document.addEventListener("click", function(e){
     S.grupper = S.grupper || []; S.grupper.push({ navn: gn, aargang: (S.grpNyAargang || gaetAargang(gn) || "").trim() });
     lager.gem("grupper", S.grupper); S.grpNy = ""; S.grpNyAargang = "";
     // en gammel etiket med samme navn hører nu til gruppen
-    trupTrykG(gn); (S.truppen||[]).forEach(function(p){ if (String(p.gruppe||"").toLowerCase() === gn.toLowerCase()) { if (p.gruppe !== gn) trupTryk(p.noegle, gn); p.gruppe = gn; } });
+    trupTrykG(gn, null); (S.truppen||[]).forEach(function(p){ if (String(p.gruppe||"").toLowerCase() === gn.toLowerCase()) { if (p.gruppe !== gn) trupTryk(p.noegle, gn); p.gruppe = gn; } });
     lager.gem("truppen", S.truppen||[]); byggTrup();
     S.syncBesked={fejl:false,hvor:"grupper",t:"Gruppen "+gn+" er oprettet \u2713"}; render(); }
   else if (act==="grp-ret"){ var gi = +v; var gg = (S.grupper||[])[gi]; if (!gg) return;
@@ -9847,7 +9909,7 @@ document.addEventListener("click", function(e){
     var nyNavn = (S.grpRetNavn || "").trim(), nyAar = (S.grpRetAargang || "").trim();
     if (!nyNavn) { S.syncBesked={fejl:true,hvor:"grupper",t:"Skriv gruppens navn."}; render(); return; }
     if (nyNavn !== g2.navn && (nyNavn === UDEN_GRUPPE || (S.grupper||[]).some(function(g,j){ return j !== gi2 && g.navn.toLowerCase() === nyNavn.toLowerCase(); }))) { S.syncBesked={fejl:true,hvor:"grupper",t:"Gruppen "+nyNavn+" findes allerede."}; render(); return; }
-    var gammel = g2.navn; if (nyNavn !== gammel || nyAar !== String(g2.aargang || "")) { trupTrykG(gammel); trupTrykG(nyNavn); }   /* ⭐ v7.1.5 · kun en ændring er et tryk */
+    var gammel = g2.navn; if (nyNavn !== gammel || nyAar !== String(g2.aargang || "")) { trupTrykG(nyNavn, gammel); if (nyNavn !== gammel) trupTrykG(gammel); }   /* ⭐ v7.1.5 · kun en ændring er et tryk */
     g2.navn = nyNavn; g2.aargang = nyAar; lager.gem("grupper", S.grupper);
     if (nyNavn !== gammel) {
       (S.truppen||[]).forEach(function(p){ if (p.gruppe === gammel) { p.gruppe = nyNavn; trupTryk(p.noegle, nyNavn); } });

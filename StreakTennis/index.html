@@ -656,7 +656,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.1.5 · 31. december 2026";
+const VERSION = "v7.1.6 · 31. december 2026";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -1599,7 +1599,7 @@ function _streakDage(fysLog, ttLog, idagISO) {
 function _beskedTekst(EN) { if (!S.spillerNoegle || !iDetDelteLag()) return EN ? "friends & rooms" : "venner & rum"; const u = +S.ulaestIAlt || 0; return u + (EN ? (u === 1 ? " new message" : " new messages") : (u === 1 ? " besked venter" : " beskeder venter")); }
 /* ⭐ 7.1.5 · rækkerne i Beskeder og Streaks */
 const BR_FARVE = ["#4FB07A", "#E8B54A", "#9FD8E8", "#7B9BFF", "#F08A7B", "#C9A3F0"];
-function _brCirkel(navn) { const n = String(navn || "?").trim(); let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return '<span class="br-i" style="background:' + BR_FARVE[h % BR_FARVE.length] + '">' + esc(n.charAt(0).toUpperCase() || "?") + '</span>'; }
+function _brCirkel(navn) { const n = String(navn || "?").trim(); let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return '<span class="br-i" style="background:' + BR_FARVE[h % BR_FARVE.length] + '">' + esc((Array.from(n)[0] || "?").toUpperCase()) + '</span>'; }
 /* dig og dine venner: dig først, så alfabetisk — aldrig efter tallet. Det er aldrig en rangliste */
 function _streakVenner(EN) {
   if (teamKunStreaks() || !(S.venner || []).length) return "";
@@ -2415,6 +2415,8 @@ const lager = {
 function vandtIflgResultat(res) {
   if (typeof res !== "string" || !res.trim()) return undefined;
   var v = 0, t = 0;
+  /* ⭐ 7.1.6 · «7-6(4)» og «7-6 (7-4)» er et sæt; «3-6 (10-8)» er et sæt og en matchtiebreak */
+  res = res.replace(/(7\s*-\s*6|6\s*-\s*7)\s*\([^()]*\)/g, "$1").replace(/\(\s*\d+\s*\)/g, "").replace(/,?\s*\(\s*(\d+\s*-\s*\d+)\s*\)/g, ", $1");
   res.split(",").forEach(function(s) {
     var m = String(s).replace(/MTB/i, "").trim().match(/^(\d+)\s*-\s*(\d+)$/);
     if (!m) return;
@@ -2629,10 +2631,10 @@ function kampNavnKan(k) { return !!k && !k.navnLaas && Array.isArray(k.point) &&
 /* navnet, som det står i en tekst (hele navnet eller en del af det, også med ejefalds-s): kun med de samme store og små bogstaver, eller helt med store */
 /* ⭐ 7.1.4 · et ord fra navnet skiftes kun, når det er navnet: hele navnet altid; en del af det kun, når delen ikke er et almindeligt ord — og er der store
    forbogstaver i navnet, kun delene med stort («Anders fra Nordby»: aldrig «fra»). Er der tvivl, bliver ordet stående. */
-const NAVN_ORD = /^(de|den|der|du|da|di|van|von|af|la|le|el|al|the|og|i|er|en|et|to|fra|til|med|på|for|mod|om|ved|hos|efter|før|under|over|min|mit|din|dit|han|hun|det|som|træner|hold|klub|team|kamp|makker|double|single|ven|spiller|bane|banen|serv|server|slag|net|and|from|with|at|on|in|of|my|your|he|she|coach|club|match|friend|player|court|serve|hård|blød|høj|lav|stærk|svag|god|ny|gammel|stor|lille|kort|lang|lyn|hurtig|sej)$/i;
+const NAVN_ORD = /^(de|den|der|du|da|di|van|von|af|la|le|el|al|the|og|i|er|en|et|to|fra|til|med|på|for|mod|om|ved|hos|efter|før|under|over|min|mit|din|dit|han|hun|det|som|træner|hold|klub|team|kamp|makker|double|single|ven|spiller|bane|banen|serv|server|slag|net|and|from|with|at|on|in|of|my|your|he|she|coach|club|match|friend|player|court|serve|hård|blød|høj|lav|stærk|svag|god|ny|gammel|stor|lille|kort|lang|lyn|hurtig|sej|første|anden|andet|tredje|sidste|næste|runde|finale|semifinale|kvartfinale|pulje|gruppe|række|turnering|sæt|parti|point|bold|sejr|tab|lange|korte|høje|lave|hårde|bløde|store|små|nye|gode|gamle|first|second|third|last|next|round|final|semifinal|group|set|game|ball|win|loss|long|short|high|low|hard|soft|big|small|new|good|old)$/i;
 function navnByt(tekst, gl, ny) {
   const t = String(tekst || ""), alle = _modstanderDele(gl); if (!t || !alle.length) return t;
-  const stort = alle.some(function (x) { return x[0] !== x[0].toLowerCase(); }), d = alle.length < 2 ? alle : alle.filter(function (x) { return !NAVN_ORD.test(x) && (!stort || x[0] !== x[0].toLowerCase()); });
+  const stort = alle.some(function (x) { return x[0] !== x[0].toLowerCase(); }), d = alle.filter(function (x) { return !NAVN_ORD.test(x) && (!stort || x[0] !== x[0].toLowerCase()); });
   const v = String(ny || "").trim(), f = !v || v === "Modstander" || v === "Ukendt modstander" ? (S.sprog === "en" ? "the opponent" : "modstanderen") : (_modstanderDele(v)[0] || v);
   const re = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"); }, hel = String(gl || "").trim();
   const led = [hel, hel.toUpperCase()].map(re).concat(d.length ? ["(?:@)(?:[ .\\-]+(?:@))*".split("@").join(d.concat(d.map(function (x) { return x.toUpperCase(); })).filter(function (x, i, l) { return l.indexOf(x) === i; }).sort(function (x, y) { return y.length - x.length; }).join("|"))] : []);
@@ -2684,7 +2686,7 @@ function kampNoterSaml(y, x, o) {
 }
 /* kan alt på x bo på y? Ellers bliver begge udgaver */
 /* ⭐ 7.1.4 · to udgaver af SAMME kamp får det nyeste navn, FØR analyser og fingeraftryk holdes op mod hinanden (ellers stod kampen der to gange) */
-function navnNyBegge(y, x) { const a = navnNyRens(y.navnNy), b = navnNyRens(x.navnNy), n = !a ? b : !b ? a : (b.t > a.t || (b.t === a.t && b.n > a.n)) ? b : a; if (n) [y, x].forEach(function (k) { if (kampNavnKan(k)) { k.navnNy = n; navnNyBrug(k); } }); }
+function navnNyBegge(y, x) { const a = navnNyRens(y.navnNy), b = navnNyRens(x.navnNy), n = !a ? b : !b ? a : (b.t > a.t || (b.t === a.t && b.n > a.n)) ? b : a; if (n) { const av = foren(y.aVaek, x.aVaek); [y, x].forEach(function (k) { if (kampNavnKan(k)) { const v = !!k.analyse && av.indexOf(kortAftryk(k.analyse)) >= 0; k.navnNy = n; navnNyBrug(k); if (v) k.aVaek = foren([kortAftryk(k.analyse)], k.aVaek, 12); } }); } }   /* ⭐ 7.1.6 · en slettet eller afløst analyse bliver væk, også når navnet i den skiftes bagefter */
 function kampKanRumme(y, x, o) {
   navnNyBegge(y, x);
   if (x.navnLaas && !y.navnLaas) return true;   /* arkivets navnløse udgave bærer intet, telefonen ikke har haft */
@@ -3661,7 +3663,7 @@ function venterListe(EN) {
     if (r.kilde === "klub" && r.status === "mulig" && (r.slut || r.dato) >= idag)
       med(r.titel, _vKort("forslag", "🏆", esc(r.titel) + ' · ' + _vDatoer(r), (EN ? "Suggested by your coach" : "Forslag fra din træner") + (r.frist ? (EN ? " · enter by " : " · tilmelding til ") + _saesonDK(r.frist) : ""), _vKnap("venterTurnering", r.id + "|ja", _jaTak(EN), true) + _vKnap("venterTurnering", r.id + "|nej", _nejTak(EN))));
     else if (_saesonKontrol(r) === "snart" && (r.slut || r.dato) >= idag)
-      med(r.titel, _vKort("frist", "🏆", esc(r.titel) + ' · ' + _vDatoer(r), (EN ? "Entries close " : "Tilmeldingen lukker d. ") + _saesonDK(r.frist) + ".", _vKnap("saesonAabn", "", EN ? "See it in Season" : "Se i Sæsonen", true)));
+      med(r.titel, _vKort("frist", "🏆", esc(r.titel) + ' · ' + _vDatoer(r), (EN ? "Entries close " : "Tilmeldingen lukker d. ") + _saesonDK(r.frist) + ".", _vKnap("saesonAabn", "", EN ? "See the tournament plan" : "Se turneringsplanen", true)));
   });
   const nu = dkNuMin();
   ugeplanVenter().forEach(function (x) {
@@ -3681,8 +3683,13 @@ function venterKnap(EN) {
 }
 /* svaret på det seneste tryk: kun beskeder, der er kommet, mens skærmen har været åben */
 function _venterSvar() { return [S.venterBesked, S.klubBudBesked, S.budBesked, S.saesonBesked, S.ugLogBesked]; }
+let _venterTryk = 0, _venterLaas = 0;
+function _venterTag(kn) { if (S.tab !== "venter") { S._venterSig = undefined; return true; } if (!kn.closest("[data-venter]")) return true; if (Date.now() < _venterLaas) return false; _venterTryk = Date.now(); return true; }
 function venterSkaerm(EN) {
   let l = []; try { l = venterListe(EN); } catch (_e) {}
+  /* ⭐ 7.1.6 · kommer der et kort til (eller går et væk), uden at spilleren selv har svaret, tager knapperne intet tryk i 0,7 sekund: fingeren kan være på vej mod det, der stod der før */
+  const sig = l.map(function (x) { return (String(x.kort).match(/data-a="[^"]*" data-v="[^"]*"/) || [""])[0]; }).join("|");
+  if (S._venterSig !== undefined && S._venterSig !== sig && Date.now() - _venterTryk > 4000) _venterLaas = Date.now() + 700; S._venterSig = sig;
   const foer = S._venterFoer || [], svar = _venterSvar();   /* det svar, der kom sidst, er det, der står */
   svar.forEach(function (x, i) { if (x !== foer[i]) S._venterVis = x && x.t ? x : S._venterVis === foer[i] ? null : S._venterVis; }); S._venterFoer = svar;
   const b = S._venterVis;
@@ -3701,6 +3708,11 @@ function liveNuFlise(EN, flise) {
 /* hvert minut, mens HJEM eller Live nu står fremme, og telefonen er vågen — og straks, når den vågner */
 setInterval(function () { try { if ((S.tab === "hjem" || S.tab === "livenu") && document.visibilityState === "visible") A.liveNuHent(); } catch (_e) {} }, 60000);
 try { document.addEventListener("visibilitychange", function () { try { if (document.visibilityState === "visible" && (S.tab === "hjem" || S.tab === "livenu")) A.liveNuHent(); } catch (_e) {} }); } catch (_e) {}
+
+/* ⭐ 7.1.6 · MENUEN PÅ PLADS (ejerens billede 31/12 kl. 12.32: menuen stod midt på siden). iPhone kan huske en kortere skærm, når tastaturet eller et andet
+   program har været fremme, og lægger så det faste i bunden for højt. Én pixels rul får den til at måle igen; intet flytter sig for øjet. */
+function bundMaal() { try { const f = document.activeElement; if (document.visibilityState !== "visible" || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) return; const y = window.scrollY; window.scrollTo(0, y > 0 ? y - 1 : 1); requestAnimationFrame(function () { window.scrollTo(0, y); }); } catch (_e) {} }
+try { document.addEventListener("visibilitychange", function () { setTimeout(bundMaal, 350); }); window.addEventListener("pageshow", function () { setTimeout(bundMaal, 350); }); window.addEventListener("orientationchange", function () { setTimeout(bundMaal, 350); }); document.addEventListener("focusout", function () { setTimeout(bundMaal, 350); }); } catch (_e) {}
 
 function teamKunStreaks() {
   try { return VISNING === "team" || S.rolle === "familie" || lager.hent("sai-rolle") === "familie"; }
@@ -4069,7 +4081,7 @@ function _tlSammeKlub(a, b) { const n = function (x) { return String(x || "").re
 function _tlDoedTekst(EN) {
   const klub = (SPILLER && !teamKunStreaks() && S.klubKode && S.minKlub && S.minKlub !== "Uden klub") ? String(S.minKlub) : "";
   if (klub && !_tlKodeDoed()) return EN ? "This link has been used or has expired. You’re in " + klub + "." : "Linket er brugt eller udløbet. Du er med i " + klub + ".";
-  return EN ? "This link has been used or has expired. Ask your coach for a new one." : "Linket er brugt eller udløbet. Bed din træner om et nyt.";
+  return EN ? "This link has been used or has expired. Ask your coach to invite you again." : "Linket er brugt eller udløbet. Bed din træner invitere dig igen.";
 }
 function _tlAlleredeTekst(klub, EN) { return (EN ? "You’re already in " : "Du er allerede med i ") + (klub || (EN ? "the club" : "klubben")) + "."; }
 /* svaret på opslaget er landet */
@@ -4250,8 +4262,8 @@ async function _tlBrug(kode, skift) {
 function _tlFejltekst(r, EN, o) {
   const k = r && r.fejl, klub = (o && o.klub) || "", fra = (o && o.fra) || "";
   if (k === "ukendt") return _tlDoedTekst(EN);
-  if (k === "brugt") return EN ? "This link has already been used. Ask your coach for a new one." : "Linket er allerede brugt. Bed din træner om et nyt.";
-  if (k === "udloebet") return EN ? "This link has expired. Ask your coach for a new one." : "Linket er udløbet. Bed din træner om et nyt.";
+  if (k === "brugt") return EN ? "This link has already been used. Ask your coach to invite you again." : "Linket er allerede brugt. Bed din træner invitere dig igen.";
+  if (k === "udloebet") return EN ? "This link has expired. Ask your coach to invite you again." : "Linket er udløbet. Bed din træner invitere dig igen.";
   if (k === "allerede-i-klubben") return _tlKodeDoed() ? klubKodeDoedTekst(EN) : _tlAlleredeTekst(klub, EN);   /* ⭐ 7.1.1 */
   if (k === "loft") return EN ? "Too many tries today. Try again tomorrow." : "Der er for mange forsøg i dag. Prøv igen i morgen.";
   if (k === "uden-konto") return EN ? "Create your account first. Then you can say yes to the invitation." : "Opret din konto først. Så kan du sige ja til invitationen.";
@@ -4834,7 +4846,7 @@ function _saesonStatusKort(rk, EN) {
   if (snart) return { t: (EN ? "enter by " : "tilmeld inden ") + _saesonDK(snart.frist) + " · " + snart.titel, kant: "dev-kant-guld" };
   const n = _saesonNaeste(rk, EN);
   if (n) return { t: n.kort, kant: n.slags === "frist" ? "dev-kant-guld" : "dev-kant-grus" };
-  return { t: EN ? "plan your season" : "læg din sæson ind", kant: "dev-kant-grus" };
+  return { t: EN ? "add your tournaments" : "læg dine turneringer ind", kant: "dev-kant-grus" };
 }
 async function traeningKald(handling, krop) {
   const sn = traeningNoegle();
@@ -4865,15 +4877,15 @@ function _saesonPrioFliser(r, EN) {
 // Hvert udfald sin egen sætning (75) — «ingen forbindelse» KUN om netværket (94).
 function saesonFejltekst(r, EN) {
   const k = r && r.fejl;
-  if (k === "netvaerk") return EN ? "No connection — your season couldn't be saved." : "Ingen forbindelse — sæsonen kunne ikke gemmes.";
+  if (k === "netvaerk") return EN ? "No connection — your tournament plan couldn't be saved." : "Ingen forbindelse — turneringsplanen kunne ikke gemmes.";
   if (k === "prio-optaget") return EN ? "That priority was just taken in the same week — try again." : "Den prioritet blev lige taget i samme uge — prøv igen.";   /* ⭐ 5.26.0 · prioriteten */
   if (k === "kun-turnering") return EN ? "Only a tournament can have a priority." : "Kun en turnering kan have en prioritet.";
   if (k === "en-pr-uge") return EN ? "One tournament a week (DTF rule) — set the other one back to possible first." : "Én turnering pr. uge (DTF's regel) — sæt den anden tilbage til mulig først.";
   if (k === "dato") return EN ? "The date must be like 2026-11-07." : "Datoen skal være som 2026-11-07.";
-  if (k === "loft") return EN ? "Your season is full — remove something old first." : "Sæsonen er fuld — slet noget gammelt først.";
+  if (k === "loft") return EN ? "Your tournament plan is full — remove something old first." : "Turneringsplanen er fuld — slet noget gammelt først.";
   if (k === "titel") return EN ? "The tournament needs a name." : "Turneringen skal have et navn.";
   if (k === "link") return EN ? "The link must be the entry page on DTF (tournamentsoftware.com)." : "Linket skal være tilmeldingssiden hos DTF (tournamentsoftware.com).";   /* v5.14.0 · K3 */
-  return EN ? "Your season couldn't be saved right now." : "Sæsonen kunne ikke gemmes lige nu.";
+  return EN ? "Your tournament plan couldn't be saved right now." : "Turneringsplanen kunne ikke gemmes lige nu.";
 }
 /* ⭐⭐ v5.18.0 · «FRA TRÆNEREN» — trænerens beskeder (traening `mine-beskeder`, spillernøglen · i team-visningen teamets).
    En besked er { id, art: aflyst|flyttet|besked, tekst, fra_navn, klub, sendt, dato, ny_start, ny_slut, ny_bane, pas, egen, fornavn }.
@@ -9332,7 +9344,7 @@ const A = {
     if (r && r.raekke) {
       S.saeson = (S.saeson || []).filter(function(x){ return x.id !== r.raekke.id; }).concat([r.raekke]).sort(function(a, b){ return a.dato < b.dato ? -1 : 1; });
       S.saesonNyAaben = false; S.saesonTitel = ""; S.saesonDato = ""; S.saesonSlut = ""; S.saesonRaekke = ""; S.saesonFrist = ""; S.saesonLink = "";
-      S.saesonBesked = { fejl: false, t: EN ? "Added to your season ✓" : "Lagt i din sæson ✓" };
+      S.saesonBesked = { fejl: false, t: EN ? "Added to your tournament plan ✓" : "Lagt i din turneringsplan ✓" };
     } else S.saesonBesked = { fejl: true, t: saesonFejltekst(r, EN) };
     render();
   },
@@ -9366,7 +9378,7 @@ const A = {
       S.saesonBesked = { fejl: false, t: hvad === "ja"
         ? (EN ? "Chosen ✓ — now enter on DTF, then tap «I’m entered»." : "Valgt ✓ — tilmeld dig nu hos DTF, og tryk så «Jeg er tilmeldt».")
         : hvad === "nej" ? (EN ? "Not this time — it stays below, and you can undo it." : "Ikke denne gang — den står nedenfor, og du kan fortryde.")
-        : hvad === "ikkeTilmeldt" ? (EN ? "It stays as chosen — SÆSONEN says when the deadline gets close." : "Den står stadig som valgt — SÆSONEN siger til, når fristen nærmer sig.")
+        : hvad === "ikkeTilmeldt" ? (EN ? "It stays as chosen — your tournament plan says when the deadline gets close." : "Den står stadig som valgt — turneringsplanen siger til, når fristen nærmer sig.")
         : (EN ? "Back to possible." : "Tilbage til mulig.") };
     } else S.saesonBesked = { fejl: true, t: saesonFejltekst(r, EN) };
     if (hvad === "ikkeTilmeldt") _saesonTegn(id); else render();   /* ⭐ 7.0.2 · ⭐ 7.0.3 · svares der på et forslag, skifter rækken afsnit: skærmen bliver stående */
@@ -9405,7 +9417,7 @@ const A = {
     S.saesonSender = true; render();
     const r = await saesonKald("slet", { id: id });
     S.saesonSender = false; S.saesonSletB = null;
-    if (r && r.ok) { S.saeson = (S.saeson || []).filter(function(x){ return x.id !== id; }); S.saesonBesked = { fejl: false, t: EN ? "Removed from your season." : "Fjernet fra din sæson." }; }
+    if (r && r.ok) { S.saeson = (S.saeson || []).filter(function(x){ return x.id !== id; }); S.saesonBesked = { fejl: false, t: EN ? "Removed from your tournament plan." : "Fjernet fra din turneringsplan." }; }
     else S.saesonBesked = { fejl: true, t: saesonFejltekst(r, EN) };
     render();
   },
@@ -10374,7 +10386,7 @@ const A = {
     if (S.klubKode && S.spillerNoegle) A.synkroniser();
   },
   /* ⭐⭐ 7.1.5 · BESKEDER OG STREAKS HVER FOR SIG (ejeren 31/12 kl. 10.04 og 10.19): venner, rum og samtaler bor i «Beskeder», dit tal i «Streaks». De to døre henter det samme */
-  beskederAabn: () => { A.stigeAabn("", "beskeder"); if (S.tab === "beskeder" && S.spillerNoegle && iDetDelteLag()) A.ulaestHent(); },
+  beskederAabn: () => { S._brV = null; A.stigeAabn("", "beskeder"); if (S.tab === "beskeder" && S.spillerNoegle && iDetDelteLag()) A.ulaestHent(); },
   stigeAabn: (_v, til) => {
     S.tab = til === "beskeder" && !teamKunStreaks() ? "beskeder" : "stige"; render();
     if (S.stigeTilvalgt && !S.stigeHenter) A.stigeHent();
@@ -12158,6 +12170,7 @@ const A = {
     if (!r.fejl || r.fejl === "ukendt") S.rumBudListe = (S.rumBudListe || []).filter(function(x){ return x.id !== Number(v); });
     if (r.fejl) { S.venterBesked = { fejl: true, t: r.fejl === "ukendt" ? (EN ? "That invitation has been withdrawn." : "Invitationen er trukket tilbage.") : r.fejl === "fuldt" ? (EN ? "The room is full." : "Rummet er fuldt.") : (EN ? "Couldn’t answer right now. Try again." : "Svaret kom ikke afsted. Prøv igen.") }; S.grBesked = S.venterBesked; render(); return; }
     S.venterBesked = { fejl: false, t: ja ? (EN ? "You are in “" + (b.navn || "the room") + "” ✓" : "Du er med i «" + (b.navn || "rummet") + "» ✓") : (EN ? "The invitation is gone." : "Invitationen er væk.") };
+    S.grBesked = null;   /* ⭐ 7.1.6 · «kom ikke afsted» er væk, når svaret er kommet frem */
     if (ja) { S.venneAktiv = true; lager.gem("sai-venne-aktiv", "1"); S.grListe = null; render(); A.grHent(); return; }
     render();
   },
@@ -12404,7 +12417,7 @@ const A = {
     }
     render();
   },
-  rumVaelg: (v) => { S.rumValgt = S.rumValgt === v ? null : v; S.rumInvi = S.rumInvi === v && !S.rumValgt ? null : S.rumInvi; render(); },   /* ⭐ 7.1.5 */
+  rumVaelg: (v) => { S.rumValgt = S.rumValgt === v ? null : v; S.rumInvi = S.rumInvi === v && !S.rumValgt ? null : S.rumInvi; if (!S.rumValgt) { S.grForladSpoerg = null; S.rumTraekId = null; } render(); },   /* ⭐ 7.1.5 */
   // ⭐ STATISTIK ER FLISER (v4.7.4): ét panel ad gangen, som i zonen.
   statPanel: (v) => { S.statPanel = (S.statPanel === v ? null : v); S.kampMere = null; S.krEgneSet = null; S.krEgneI = null; S.krSpI = null; S.krSpV = null; S.krSpBesked = null; render(); if (S.statPanel === "seneste") _oversaetHvisFremmed(0); },   /* v5.13.0 */
   // ⭐ v4.88.0 · døren fra Indstillinger til sikkerhedskopien. Sætter
@@ -12433,7 +12446,7 @@ const A = {
         : (EN ? "Could not open the room." : "Kunne ikke åbne rummet.") };
     } else {
       S.grNyAaben = false; S.grNavn = "";
-      S.grBesked = { fejl: false, t: (EN ? "The room " : "Rummet ") + (r.navn || "") + (EN ? " is open \u2713 Now invite your friends." : " er åbnet \u2713 Invitér så vennerne.") };
+      S.grBesked = { fejl: false, t: (EN ? "The room " : "Rummet ") + (r.navn || "") + (EN ? " is open \u2713 Tap ⋯ to invite your friends." : " er åbnet \u2713 Tryk på ⋯ for at invitere vennerne.") };
       A.grHent();
     }
     render();
@@ -12484,7 +12497,7 @@ const A = {
   },
   venterOk: (n) => { venterSet(n); render(); },
   venterKlub: () => { const fra = S.tab; A.tab("opsaet"); S.opsAaben = "klub"; S._doer = { fra: fra, til: "ops-klub" }; render(); },
-  venterTurnering: async (v) => { await A.saesonSvar(v); if (S.tab === "venter" && S.saesonBesked && !S.saesonBesked.fejl && /\|ja$/.test(String(v))) { S.saesonBesked = { fejl: false, t: S.sprog === "en" ? "Chosen ✓ — it is in Season, where you enter." : "Valgt ✓ — den står i Sæsonen, hvor du tilmelder dig." }; render(); } },
+  venterTurnering: async (v) => { await A.saesonSvar(v); if (S.tab === "venter" && S.saesonBesked && !S.saesonBesked.fejl && /\|ja$/.test(String(v))) { S.saesonBesked = { fejl: false, t: S.sprog === "en" ? "Chosen ✓ — it is in your tournament plan, where you enter." : "Valgt ✓ — den står i din turneringsplan, hvor du tilmelder dig." }; render(); } },
   ugIkke: (v) => {   /* «Ikke i dag»: intet skrives i loggen, og passet spørger ikke igen */
     const d = String(v || "").split("|"), p = (S.ugeplan || []).find(function (x) { return x.id === d[0]; });
     if (p && /^\d{4}-\d{2}-\d{2}$/.test(d[1] || "")) venterSet("pas|" + ugeplanPostId(p, d[1]));
@@ -17545,7 +17558,7 @@ function _tegn() {
           '<p class="lille sai-op" style="animation-delay:.12s;margin:0 auto;max-width:21em;line-height:1.6">' + (S.sprog === "en"
             ? "Follow each other's streaks, chat, and watch matches live from the stands. With a club, your coach follows the training too."
             : "Følg hinandens streaks, chat, og se kampe live fra tribunen. Er der en klub på, følger træneren også med i træningen.") +
-          (S.indVen ? ('<br><br>' + (S.sprog === "en" ? "Your friend request is ready in the friend zone — one tap sends it." : "Jeres venneanmodning ligger klar i vennezonen — ét tryk sender den.")) : '') + '</p>';
+          (S.indVen ? ('<br><br>' + (S.sprog === "en" ? "Your friend request is ready in Messages — one tap sends it." : "Jeres venneanmodning ligger klar i Beskeder — ét tryk sender den.")) : '') + '</p>';
         _knap = '<button class="knap stor sai-op" style="animation-delay:.18s;background:var(--grus)" data-a="indNaeste">' + (S.sprog === "en" ? "Next" : "Videre") + ' →</button>';
       } else {
         _kro = '<div class="sai-op" style="font-size:54px;line-height:1;margin-bottom:10px">' + (_inde ? "🎾" : "⏳") + '</div>' +
@@ -17566,7 +17579,7 @@ function _tegn() {
       // ikke slaa til automatisk — trinnet baerer brugeren til trykket.
       if (_tr === 7) {
         const _sidste = '<button class="knap stor sai-op" style="animation-delay:.18s;background:var(--grus)" data-a="indVidere">' +
-          (S.indVen ? (S.sprog === "en" ? "To the friend zone" : "Til vennezonen") : (S.sprog === "en" ? "Into the app" : "Ind i appen")) + ' →</button>';
+          (S.indVen ? (S.sprog === "en" ? "To Messages" : "Til Beskeder") : (S.sprog === "en" ? "Into the app" : "Ind i appen")) + ' →</button>';
         _kro = '<div class="sai-op" style="font-size:54px;line-height:1;margin-bottom:10px">🔔</div>' +
           '<b class="sai-op" style="animation-delay:.06s;font-size:21px;display:block;margin-bottom:8px">' + (S.sprog === "en" ? "Notifications" : "Notifikationer") + '</b>';
         if (PLATFORM.app && !nativPush()) {   /* v5.3.8 · kun et ældre byg uden pluginet */
@@ -17600,7 +17613,7 @@ function _tegn() {
             '<button class="knap stor sai-op" style="animation-delay:.18s;background:var(--grus);width:100%" data-a="indPush">' +
               (S.pushSender ? "\u23f3 \u2026" : (S.sprog === "en" ? "Turn on notifications" : "Sl\u00e5 notifikationer til")) + '</button>' +
             '<button class="knap valg sai-op" style="animation-delay:.24s;flex:none;min-height:44px;max-height:52px;width:auto;padding:0 18px;font-size:12.5px" data-a="indVidere">' +
-              (S.indVen ? (S.sprog === "en" ? "Later \u2014 to the friend zone" : "Senere \u2014 til vennezonen") : (S.sprog === "en" ? "Later" : "Senere")) + '</button></div>';
+              (S.indVen ? (S.sprog === "en" ? "Later \u2014 to Messages" : "Senere \u2014 til Beskeder") : (S.sprog === "en" ? "Later" : "Senere")) + '</button></div>';
         } else {
           _kro += '<p class="lille sai-op" style="animation-delay:.12s;margin:0 auto;max-width:21em;line-height:1.6">' + (S.sprog === "en"
             ? "Notifications can be turned on any time under Settings \u2192 NOTIFICATIONS."
@@ -17900,7 +17913,7 @@ function _tegn() {
         _flise("tab","planer","🎯",(EN?"Rivals":"Modstandere"),(EN?"plans & notes":"planer & noter"),"dev-kant-staal") +
         /* ⭐ v5.14.0 · SÆSONEN på HJEM — Nicolais udtrykkelige ja 13/10 («B»). Status i underteksten (70). */
         (function(){ const _sk = S.saesonFejl ? { t: (EN?"couldn’t be fetched":"kunne ikke hentes"), kant: "dev-kant-grus" } : S.saeson === undefined ? { t: (EN?"loading…":"henter…"), kant: "dev-kant-grus" } : _saesonStatusKort(S.saeson, EN);
-          return _flise("saesonAabn","","📆",(EN?"Season":"Sæsonen"),_sk.t,_sk.kant); })() +
+          return _flise("saesonAabn","","📆",(EN?"Tournament plan":"Turneringsplan"),_sk.t,_sk.kant); })() +
         // ⭐ v4.20.0 · #75 · VENTER DER NOGEN, SIGER FLISEN DET.
         // En familie, der venter forgæves, sletter appen. Flisen er det
         // eneste sted, han lander hver eneste gang — så det er dér, det
@@ -18177,8 +18190,8 @@ function _tegn() {
       if (S.blokId && S.blokFraChat) h += (function(EN){
         return '<div class="kort dev-kant dev-kant-staal" style="padding:10px 12px;margin:2px 0 8px;border-color:var(--tabt)">' +
           '<p class="lille" style="margin:0 0 8px">' + (EN
-            ? "Block <b>" + esc(S.blokNavn) + "</b>? Your friendship disappears, and " + esc(S.blokNavn) + " can no longer find you, write to you or invite you to a room. No message is sent. You can remove the block again under Friends."
-            : "Blokér <b>" + esc(S.blokNavn) + "</b>? Venskabet forsvinder, og " + esc(S.blokNavn) + " kan hverken finde dig, skrive til dig eller invitere dig i et rum. Der sendes ingen besked. Du kan fjerne blokeringen igen under Venner.") + '</p>' +
+            ? "Block <b>" + esc(S.blokNavn) + "</b>? Your friendship disappears, and " + esc(S.blokNavn) + " can no longer find you, write to you or invite you to a room. No message is sent. You can remove the block again in Messages."
+            : "Blokér <b>" + esc(S.blokNavn) + "</b>? Venskabet forsvinder, og " + esc(S.blokNavn) + " kan hverken finde dig, skrive til dig eller invitere dig i et rum. Der sendes ingen besked. Du kan fjerne blokeringen igen i Beskeder.") + '</p>' +
           '<div class="raekke"><button class="knap" style="min-height:44px;background:var(--tabt)" data-a="blokJa">' + (S.blokSender ? "⏳ …" : (EN ? "Block" : "Blokér")) + '</button>' +
           '<button class="knap valg" style="min-height:44px" data-a="blokNej">' + (EN ? "Cancel" : "Fortryd") + '</button></div></div>';
       })(EN);
@@ -18421,7 +18434,6 @@ function _tegn() {
         // Inde i rummet kommer der live boards når de spiller så de
         // derinde kan heppe." Teamet (familie) ser — rører ikke.
         if (_besk) {
-        (S.rumBudListe || []).forEach(function(b){ h += rumBudKort(b, EN); });
         h += '<div class="kort" id="rum-kort">' + _zoneTitel("🚪", (EN ? "ROOMS" : "RUM"), "");
         if (!(S.grListe || []).length) h += '<p class="lille" style="margin:0 0 4px">' + (EN ? "A room is a group of friends in one place." : "Et rum er en flok venner samme sted.") + '</p>';
         (S.grListe || []).forEach(function(rm){
@@ -18549,7 +18561,7 @@ function _tegn() {
               : (EN ? "\ud83c\udf9f StreakTennis is invite-only. Open MATCH to ask to be let in."
                     : "\ud83c\udf9f StreakTennis er med invitation. Åbn KAMP for at bede om at komme ind.")) + '</p></div>';
         }
-        if (S.rolle !== "familie") (S.budListe || []).forEach(function(b){ h += venneBudKort(b, EN); });   /* ⭐ 7.1.4 · samme kort som i «Venter på dig» */
+        if (S.rolle !== "familie") { (S.budListe || []).forEach(function(b){ h += venneBudKort(b, EN); }); (S.rumBudListe || []).forEach(function(b){ h += rumBudKort(b, EN); }); }   /* ⭐ 7.1.4 · samme kort som i «Venter på dig» */
         // ⭐ v4.18.0 · SENDT OG VENTER. Nicolai 25/8: "Man skal ogsaa kunne
         // se status paa afsendte invitationer." Uden den ved man ikke, om
         // det naaede frem — og sender igen til den samme.
@@ -18601,7 +18613,7 @@ function _tegn() {
             ? "A friend from any club: their streak, and their match while it runs."
             : "En ven fra en hvilken som helst klub \u2014 deres streak, og deres kamp mens den spilles.") + '</p>';
         } else {
-          const _vaegt = function(v){ return S.ulaest && +S.ulaest[v.id] > 0 ? 2 : v.live ? 1 : 0; };   /* ⭐ 7.1.5 · den, der har skrevet, står øverst, så den, der spiller */
+          const _brV = S._brV || (S._brV = {}), _vaegt = function(v){ if (!Object.prototype.hasOwnProperty.call(_brV, v.id)) _brV[v.id] = S.ulaest && +S.ulaest[v.id] > 0 ? 2 : v.live ? 1 : 0; return _brV[v.id]; };   /* ⭐ 7.1.6 · rækkefølgen lægges fast, når Beskeder åbnes: ingen række flytter sig under fingeren */   /* ⭐ 7.1.5 · den, der har skrevet, står øverst, så den, der spiller */
           S.venner.map(function(v, i){ return [v, i]; }).sort(function(a, b){ return _vaegt(b[0]) - _vaegt(a[0]) || a[1] - b[1]; }).map(function(p){ return p[0]; }).forEach(function(v){
             // ⭐⭐ v4.42.0 · NAVNET ER KNAPPEN. Trykker man på vennen,
             // folder handlingerne sig ud nedenunder — præcis som en
@@ -18650,8 +18662,8 @@ function _tegn() {
             if (S.blokId && !S.blokFraChat && S.blokId === (v.id || "")) h += (function(EN){
         return '<div class="kort dev-kant dev-kant-staal" style="padding:10px 12px;margin:2px 0 8px;border-color:var(--tabt)">' +
           '<p class="lille" style="margin:0 0 8px">' + (EN
-            ? "Block <b>" + esc(S.blokNavn) + "</b>? Your friendship disappears, and " + esc(S.blokNavn) + " can no longer find you, write to you or invite you to a room. No message is sent. You can remove the block again under Friends."
-            : "Blokér <b>" + esc(S.blokNavn) + "</b>? Venskabet forsvinder, og " + esc(S.blokNavn) + " kan hverken finde dig, skrive til dig eller invitere dig i et rum. Der sendes ingen besked. Du kan fjerne blokeringen igen under Venner.") + '</p>' +
+            ? "Block <b>" + esc(S.blokNavn) + "</b>? Your friendship disappears, and " + esc(S.blokNavn) + " can no longer find you, write to you or invite you to a room. No message is sent. You can remove the block again in Messages."
+            : "Blokér <b>" + esc(S.blokNavn) + "</b>? Venskabet forsvinder, og " + esc(S.blokNavn) + " kan hverken finde dig, skrive til dig eller invitere dig i et rum. Der sendes ingen besked. Du kan fjerne blokeringen igen i Beskeder.") + '</p>' +
           '<div class="raekke"><button class="knap" style="min-height:44px;background:var(--tabt)" data-a="blokJa">' + (S.blokSender ? "⏳ …" : (EN ? "Block" : "Blokér")) + '</button>' +
           '<button class="knap valg" style="min-height:44px" data-a="blokNej">' + (EN ? "Cancel" : "Fortryd") + '</button></div></div>';
       })(EN);
@@ -20502,7 +20514,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
         + _tflise("uge", "\ud83d\udcc5", (EN?"THE WEEK":"UGEN"),
             _ugeHenter ? (EN?"loading\u2026":"henter\u2026") : (_uM.denneUge + "/" + _uM.MAAL + (EN?" \u00b7 weekly goal":" \u00b7 ugens m\u00e5l")),   /* v5.12.0 · 83: nævneren flytter sig ikke på skærmen */
             (!_ugeHenter && _uM.denneUge >= _uM.MAAL) ? "dev-kant-gron" : "dev-kant-is")
-        + _tflise("saeson", "📆", (EN?"THE SEASON":"SÆSONEN"),   /* v5.12.4 */
+        + _tflise("saeson", "📆", (EN?"TOURNAMENT PLAN":"TURNERINGSPLAN"),   /* v5.12.4 */
             _saesonHenter ? (EN?"loading…":"henter…") : S.saesonFejl ? (EN?"couldn’t be fetched":"kunne ikke hentes")
               : _saesonStatusKort(S.saeson || [], EN).t,
             _saesonHenter || S.saesonFejl ? "dev-kant-grus" : _saesonStatusKort(S.saeson || [], EN).kant)
@@ -20634,7 +20646,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
           h += '<div class="kort" style="--tone:var(--tabt)" data-saeson-fejl="1"><p style="margin:0;font-size:13px">' + esc(saesonFejltekst({ fejl: S.saesonFejl }, EN).replace(/gemmes|saved/, EN ? "fetched" : "hentes")) + '</p>' +
             '<div class="raekke" style="margin-top:8px"><button class="knap valg" style="flex:none;padding:8px 14px" data-a="saesonIgen">' + (EN ? "Try again" : "Prøv igen") + '</button></div></div>';
         } else if (_saesonHenter) {
-          h += '<p class="lille" style="margin:4px 0 10px">' + (EN ? "Fetching your season…" : "Henter din sæson…") + '</p>';
+          h += '<p class="lille" style="margin:4px 0 10px">' + (EN ? "Fetching your tournament plan…" : "Henter din turneringsplan…") + '</p>';
         } else {
           /* helten: det, der kræver en hånd */
           const _kHelt = rk.filter(function(r){ return (r.slut || r.dato) >= idag && _saesonKontrol(r); }).sort(function(a, b){ return a.frist < b.frist ? -1 : 1; })[0];
@@ -20651,7 +20663,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
             h += '<div class="kort" style="--tone:var(--vundet)" data-saeson-helt="naeste"><div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--vundet)">🎾 ' + (EN ? "NEXT UP" : "NÆSTE") + '</div>' +
               '<div style="font-size:15px;font-weight:800;margin-top:3px">' + esc(_saesonN.r.titel) + '</div><p class="lille" style="margin:4px 0 0">' + _saesonDK(_saesonN.r.dato) + (_saesonN.r.slut && _saesonN.r.slut !== _saesonN.r.dato ? "–" + _saesonDK(_saesonN.r.slut) : "") + (_saesonN.r.raekke ? " · " + esc(_saesonN.r.raekke) : "") + '</p></div>';
           } else if (!rk.length) {
-            h += '<div class="kort" style="--tone:var(--grus)" data-saeson-helt="tom"><div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--grus)">📆 ' + (EN ? "YOUR SEASON" : "DIN SÆSON") + '</div>' +
+            h += '<div class="kort" style="--tone:var(--grus)" data-saeson-helt="tom"><div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--grus)">📆 ' + (EN ? "YOUR TOURNAMENT PLAN" : "DIN TURNERINGSPLAN") + '</div>' +
               '<p style="margin:6px 0 0;font-size:13.5px;line-height:1.5">' + (EN ? "Tournaments, team matches and free weeks — week by week, with the deadlines on top. Add the first one below." : "Turneringer, holdkampe og fri uger — uge for uge, med fristerne øverst. Læg den første ind nedenfor.") + '</p></div>';
           }
           /* + Tilføj */
@@ -20709,7 +20721,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
               }
               else if (r.status === "nej") x += '<div class="raekke" data-saeson-svar="nej" style="gap:6px;margin-top:8px">' + knapS(r.id + "|fortryd", EN ? "Undo" : "Fortryd", "valg") + '</div>';
             }
-            if (S.saesonSletB === r.id) x += '<div class="raekke" style="margin-top:8px;gap:6px"><button class="knap" style="background:var(--tabt);flex:none;padding:7px 12px;font-size:12px" data-a="saesonSlet" data-v="' + r.id + '">' + (EN ? "Remove from the season" : "Fjern fra sæsonen") + '</button><button class="knap valg" style="flex:none;padding:7px 12px;font-size:12px" data-a="saesonSletSpoerg" data-v="' + r.id + '">' + (EN ? "Keep" : "Behold") + '</button></div>';
+            if (S.saesonSletB === r.id) x += '<div class="raekke" style="margin-top:8px;gap:6px"><button class="knap" style="background:var(--tabt);flex:none;padding:7px 12px;font-size:12px" data-a="saesonSlet" data-v="' + r.id + '">' + (EN ? "Remove from the plan" : "Fjern fra planen") + '</button><button class="knap valg" style="flex:none;padding:7px 12px;font-size:12px" data-a="saesonSletSpoerg" data-v="' + r.id + '">' + (EN ? "Keep" : "Behold") + '</button></div>';
             const _v = gammel ? null : _vaek[r.id];   /* ⭐ 7.0.2 */
             return x + (_v ? _saesonVaekLinje(r, _v.length, EN) : '') + '</div>' + (_v && (S.saesonVist || {})[r.id] ? '<div data-saeson-vist="' + r.id + '" style="opacity:.6">' + _v.map(function(q){ return linje(q, false); }).join("") + '</div>' : '');
           };
@@ -20752,7 +20764,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
       if (_tp) {   /* ⭐ v5.12.0 · panelet er et RUM, ikke en liste under gitteret */
         var _traenRumHtml = h.slice(_traenRumStart); h = h.slice(0, _traenRumStart);
         _rumAaben = { id: "traen-" + _tp, a: "traenPanel", v: "", tilbage: (EN ? "\u2039 Train" : "\u2039 Tr\u00e6n"),
-          titel: ({ tennis: "\ud83c\udfbe " + (EN?"TENNIS":"TENNIS"), fys: "\ud83d\udcaa " + (EN?"FITNESS":"FYSISK"), uge: "\ud83d\udcc5 " + (EN?"THE WEEK":"UGEN"), saeson: "📆 " + (EN?"THE SEASON":"SÆSONEN"), coach: "\ud83e\uddd1\u200d\ud83c\udfeb " + (EN?"YOUR COACH":"DIN TR\u00c6NER") })[_tp] || "",
+          titel: ({ tennis: "\ud83c\udfbe " + (EN?"TENNIS":"TENNIS"), fys: "\ud83d\udcaa " + (EN?"FITNESS":"FYSISK"), uge: "\ud83d\udcc5 " + (EN?"THE WEEK":"UGEN"), saeson: "📆 " + (EN?"TOURNAMENT PLAN":"TURNERINGSPLAN"), coach: "\ud83e\uddd1\u200d\ud83c\udfeb " + (EN?"YOUR COACH":"DIN TR\u00c6NER") })[_tp] || "",
           html: _traenRumHtml };
       }
 
@@ -21660,7 +21672,7 @@ window.__oskarInit = function(){
   rod.addEventListener("pointerup", _svSlip);
   rod.addEventListener("pointercancel", function(){ _svRyd(true); });
 
-  rod.addEventListener("click", function(e){ if (_lpFired) { _lpFired = false; e.preventDefault(); return; } if (_svFired) { e.preventDefault(); return; } var kn = e.target.closest("[data-a]"); if (kn && A[kn.dataset.a]) A[kn.dataset.a](kn.dataset.v); });
+  rod.addEventListener("click", function(e){ if (_lpFired) { _lpFired = false; e.preventDefault(); return; } if (_svFired) { e.preventDefault(); return; } var kn = e.target.closest("[data-a]"); if (kn && !_venterTag(kn)) return; if (kn && A[kn.dataset.a]) A[kn.dataset.a](kn.dataset.v); });
   rod.addEventListener("input", function(e){
     var f = e.target.dataset.felt; if (!f) return;
     S[f] = e.target.value;

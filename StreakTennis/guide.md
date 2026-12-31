@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.5
+Passer til: StreakTennis v7.1.6
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -12,7 +12,7 @@ Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som
 Nederst på skærmen står fire faner: **HJEM**, **KAMP**, **TRÆN** og **STATS**. HJEM er din dag, KAMP er banen, TRÆN er din log, og STATS er alt, du har spillet.
 
 ### Det står der på HJEM
-Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Er der noget, du skal svare på, står knappen **Venter på dig** lige over den: en venneanmodning, en invitation, et turneringsforslag, en aflyst eller flyttet træning, eller et fast pas, der ikke er logget. Når du har svaret på det hele, er knappen væk. Derunder otte fliser: **Live nu**, **Beskeder**, **Streaks**, **Træn**, **Statistik**, **Modstandere**, **Sæsonen** og **Indstillinger**. Flisen **Beskeder** siger, hvor mange beskeder der venter, og **Streaks**, hvor mange træninger du har i træk. **Håndbog** ligger under **Indstillinger**.
+Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Er der noget, du skal svare på, står knappen **Venter på dig** lige over den: en venneanmodning, en invitation, et turneringsforslag, en tilmelding, der snart lukker, en aflyst eller flyttet træning, eller et fast pas, der ikke er logget. Når du har svaret på det hele, er knappen væk. Derunder otte fliser: **Live nu**, **Beskeder**, **Streaks**, **Træn**, **Statistik**, **Modstandere**, **Turneringsplan** og **Indstillinger**. Flisen **Beskeder** siger, hvor mange beskeder der venter, og **Streaks**, hvor mange træninger du har i træk. **Håndbog** ligger under **Indstillinger**.
 
 ### Sådan skifter du sprog
 Tryk **English** øverst på skærmen. Hele appen skifter til engelsk, og analyserne følger skærmens sprog.
@@ -194,10 +194,10 @@ Vælg to modstandere under **Sammenlign to modstandere** og se side om side, hva
 
 ---
 
-## 7 · TRÆN — træningsloggen, ugen og sæsonen
+## 7 · TRÆN — træningsloggen, ugen og turneringsplanen
 
 ### Det står der i TRÆN
-Fliserne **TENNIS**, **FYSISK**, **UGEN** og **SÆSONEN** — og **DIN TRÆNER**, når du er i en klub.
+Fliserne **TENNIS**, **FYSISK**, **UGEN** og **TURNERINGSPLAN** — og **DIN TRÆNER**, når du er i en klub.
 
 ### Sådan logger du en tennistræning
 Åbn **TENNIS**. Sæt varigheden, giv træningen din egen bedømmelse på trænernes skala 1-10, vælg **Selv-træning** eller **Med træner**, og tryk **Gem træningen**.
@@ -214,8 +214,8 @@ Så står klubbens program for dig under **DIN TRÆNING** i UGEN, og et pas, du 
 ### Er du skadet?
 Tryk **Jeg er skadet** i TRÆN. Styrke tæller i din streak, præcis som tennis, så streaken løber videre, mens du bliver rask.
 
-### Sådan lægger du din sæson
-Åbn **SÆSONEN** (også som flise på HJEM). Tryk **Tilføj**, vælg Turnering, Holdkamp, Fri uge eller Ferie, og tryk **Gem**. Fristerne står øverst. Til en turnering svarer du **Den tager jeg** eller **Ikke denne gang**. Står der flere turneringer i samme uge, trykker du **1**, **2** eller **3** på hver — din første, anden og tredje prioritet, som ved tilmeldingen hos DTF. Tilmeldingen sker hos DTF: tryk **Tilmeld hos DTF**, og tryk **Jeg er tilmeldt**, når du står på deltagerlisten. Så lægges ugens andre turneringer væk; tryk på linjen nederst på kortet for at se dem. Din træner kan foreslå turneringer; de står under **TRÆNEREN ANBEFALER**, og du bestemmer selv.
+### Sådan laver du din turneringsplan
+Åbn **TURNERINGSPLAN** (også som flise på HJEM). Tryk **Tilføj**, vælg Turnering, Holdkamp, Fri uge eller Ferie, og tryk **Gem**. Fristerne står øverst. Til en turnering svarer du **Den tager jeg** eller **Ikke denne gang**. Står der flere turneringer i samme uge, trykker du **1**, **2** eller **3** på hver — din første, anden og tredje prioritet, som ved tilmeldingen hos DTF. Tilmeldingen sker hos DTF: tryk **Tilmeld hos DTF**, og tryk **Jeg er tilmeldt**, når du står på deltagerlisten. Så lægges ugens andre turneringer væk; tryk på linjen nederst på kortet for at se dem. Din træner kan foreslå turneringer; de står under **TRÆNEREN ANBEFALER**, og du bestemmer selv.
 
 ---
 
@@ -231,7 +231,7 @@ Streaken tæller **TRÆNINGER I TRÆK** — tennis eller fysisk, hver træning t
 Når nogen vil være din ven, står **Venter på dig** øverst på HJEM. Tryk på den, og svar **Ja tak** eller **Nej tak**.
 
 ### Hvad ser en ven?
-Dit kaldenavn, din streak og din kamp, mens den spilles. Tryk **Hvad ser en ven?** nederst i Beskeder for hele listen.
+Dit kaldenavn, din streak og din kamp, mens den spilles. Tryk **Hvad ser en ven?** under **TILFØJ EN VEN** for hele listen.
 
 ### Sådan skriver du med en ven
 Åbn **Beskeder**, tryk på vennen, og skriv. Et rødt tal viser, at der er noget nyt.
@@ -272,7 +272,7 @@ Under **TEAMET** står **Forlad teamet**.
 ## 10 · Din klub
 
 ### Sådan kommer du med i din klub
-Klubben inviterer dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Et link gælder én spiller i 14 dage. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
+Klubben inviterer dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Din træner har ét link til alle sine spillere. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
 
 ### Hvad ser klubben?
 Klubbens trænere ser dine egne kampe og din træning og det fulde navn fra din profil. Hele listen står under **Betingelser & privatliv** (kapitel 12).
@@ -336,7 +336,7 @@ Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer 
 Håndbogen ligger under **Indstillinger** → **HÅNDBOG & HJÆLP**: **GUIDE** — sådan virker appen — og **STIL**. I appen fra App Store står også **FILM**: korte film, så du kommer godt i gang. I STIL vælger du det forbillede, dit spil måles mod; benchmark-tallene i STATS følger valget. Længere nede, under **Din ketcherhånd**, vælger du **Højrehåndet** eller **Venstrehåndet** — det samme valg som fliserne på DIN PROFIL — og mønstrene på siden tilpasser sig.
 
 ### Spørg guiden
-Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før Håndbog. Tryk på den, skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
+Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før **HÅNDBOG & HJÆLP**. Tryk på den, skriv et spørgsmål om appen — uden navne — og tryk **Spørg guiden**. Svaret kommer fra denne guide og kun derfra. Står det her, er svaret mærket **FRA GUIDEN**; står det ikke her, er det mærket **IKKE I GUIDEN**. Under svaret står, hvor mange spørgsmål du har brugt i dag, og **Læs hele guiden ↗** åbner hele guiden.
 
 ### Hjælp
 Under **Indstillinger** → **HÅNDBOG & HJÆLP** står også **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.

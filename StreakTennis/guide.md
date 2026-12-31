@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.2
+Passer til: StreakTennis v7.1.4
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -12,7 +12,7 @@ Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som
 Nederst på skærmen står fire faner: **HJEM**, **KAMP**, **TRÆN** og **STATS**. HJEM er din dag, KAMP er banen, TRÆN er din log, og STATS er alt, du har spillet.
 
 ### Det står der på HJEM
-Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Derunder otte fliser: **Live nu**, **Streak Zone**, **Træn**, **Statistik**, **Modstandere**, **Sæsonen**, **Håndbog** og **Indstillinger**.
+Øverst en hilsen med dit navn. Under den den store knap **START KAMP**. Er der noget, du skal svare på, står knappen **Venter på dig** lige over den: en venneanmodning, en invitation, et turneringsforslag, en aflyst eller flyttet træning, eller et fast pas, der ikke er logget. Når du har svaret på det hele, er knappen væk. Derunder otte fliser: **Live nu**, **Streak Zone**, **Træn**, **Statistik**, **Modstandere**, **Sæsonen**, **Håndbog** og **Indstillinger**.
 
 ### Sådan skifter du sprog
 Tryk **English** øverst på skærmen. Hele appen skifter til engelsk, og analyserne følger skærmens sprog.
@@ -87,7 +87,7 @@ Tryk **Analyse** på kampskærmen: serve, retur, vindere, gratis fejl og breakbo
 Tryk **Note** på kampskærmen.
 
 ### Sådan afslutter du
-Tryk **Afslut & gem kampen**. Kampen flytter til STATS. Vil du smide kampen væk, trykker du **Afslut uden at gemme** og bekræfter med **Ja, slet kampen**.
+Tryk **Afslut & gem kampen**. Kampen flytter til STATS. Når kampen er vundet eller tabt, står **Gem kampen** øverst. Slutter I, mens sættene står lige, spørger appen: **Hvem vandt?** Vil du smide kampen væk, trykker du **Afslut uden at gemme** og bekræfter med **Ja, slet kampen**.
 
 ---
 
@@ -162,7 +162,7 @@ Tryk **Tilføj** nederst på kampkortet, og tag et billede eller vælg et fra di
 
 ### Mere på kampkortet
 Tryk **Mere**:
-- **Ret opsætningen** — var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**. Den rettede kamp afløser den gamle på alle dine telefoner.
+- **Ret kampen** — ret modstanderen, eller var kampen sat forkert op, læser appen de samme bolde på en ny måde. Tryk **Gem rettelsen**. Den rettede kamp afløser den gamle på alle dine telefoner.
 - **Slå sammen med…** — to kampe, der i virkeligheden var én, bliver til én.
 - **Send til en spiller** — skriv brugernavnet fra spillerens profil, og tryk **Send kampen**. Kampen lander i spillerens app, næste gang den åbnes.
 - **Slet** — fjerner kampen på alle dine telefoner. Sletter teamet en kamp, er den kun væk på teamets telefon.
@@ -206,7 +206,7 @@ Fliserne **TENNIS**, **FYSISK**, **UGEN** og **SÆSONEN** — og **DIN TRÆNER**
 Åbn **FYSISK**, sæt varighed og indsats på samme skala, og tryk **Gem passet**.
 
 ### Sådan lægger du din uge
-Åbn **UGEN**. Under **MIN UGE** trykker du **Tilføj et fast pas**, vælger dag og tid, og trykker **Gem i min uge**. Så står dagens pas øverst i TRÆN, og ét tryk lægger det i loggen. **UGENS MÅL** viser, hvor mange pas du har nået i denne uge.
+Åbn **UGEN**. Under **MIN UGE** trykker du **Tilføj et fast pas**, vælger dag og tid, og trykker **Gem i min uge**. Så står dagens pas øverst i TRÆN, og ét tryk lægger det i loggen. Var du der ikke, trykker du **Ikke i dag**, og så spørger appen ikke igen. **UGENS MÅL** viser, hvor mange pas du har nået i denne uge.
 
 ### Træner du i en klub?
 Så står klubbens program for dig under **DIN TRÆNING** i UGEN, og et pas, du er mødt til, kan klubben skrive i din log. Beskeder om et pas — aflyst, flyttet eller en besked — står under **FRA TRÆNEREN**, øverst i **DIN TRÆNER**.
@@ -228,7 +228,7 @@ Streaken tæller **TRÆNINGER I TRÆK** — tennis eller fysisk, hver træning t
 Åbn **Streak Zone** → **VENNER** → **TILFØJ EN VEN**. Skriv vennens brugernavn og tryk **Tilføj**. Vennen ser anmodningen og bestemmer selv; der deles ingenting, før der er sagt ja. Dit eget brugernavn vælger du under **Indstillinger** → **DIN PROFIL**.
 
 ### Sådan svarer du på en anmodning
-Tryk **Acceptér** eller **Afvis**.
+Når nogen vil være din ven, står **Venter på dig** øverst på HJEM. Tryk på den, og svar **Ja tak** eller **Nej tak**.
 
 ### Hvad ser en ven?
 Dit kaldenavn, din streak og din kamp, mens den spilles. Tryk **Hvad ser en ven?** i Streak Zone for hele listen.
@@ -240,7 +240,7 @@ Tryk på vennen under **DINE VENNER** og skriv.
 Ud for en ven står **Fjern ven** og **Blokér**. Blokerede står under **Blokerede**, hvor **Fjern blokering** åbner igen.
 
 ### Rum
-Et rum er en flok venner samme sted. Under **RUM** trykker du **Lav et rum**, giver det et navn og trykker **Åbn rummet**. Tryk **Invitér** for at invitere venner; de svarer **Acceptér** eller **Afvis**. Alle i rummet ser hinandens fornavn, streak og kampe. **Gå ind i rummet** åbner rummets chat og stige. **Forlad rummet** tager dig ud.
+Et rum er en flok venner samme sted. Under **RUM** trykker du **Lav et rum**, giver det et navn og trykker **Åbn rummet**. Tryk **Invitér** for at invitere venner; de svarer **Ja tak** eller **Nej tak**. Alle i rummet ser hinandens fornavn, streak og kampe. **Gå ind i rummet** åbner rummets chat og stige. **Forlad rummet** tager dig ud.
 
 ### Sådan får en ven appen
 Tryk **Del StreakTennis** i Streak Zone.
@@ -272,7 +272,7 @@ Under **TEAMET** står **Forlad teamet**.
 ## 10 · Din klub
 
 ### Sådan kommer du med i din klub
-Klubben inviterer dig på dit brugernavn. Invitationen dukker op i appen under **Indstillinger** → **DIN KLUB**: tryk **Tag imod** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Et link gælder én spiller i 14 dage. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
+Klubben inviterer dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Et link gælder én spiller i 14 dage. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
 
 ### Hvad ser klubben?
 Klubbens trænere ser dine egne kampe og din træning og det fulde navn fra din profil. Hele listen står under **Betingelser & privatliv** (kapitel 12).

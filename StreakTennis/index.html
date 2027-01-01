@@ -656,7 +656,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.1.6 · 31. december 2026";
+const VERSION = "v7.1.7 · 1. januar 2027";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -2416,7 +2416,7 @@ function vandtIflgResultat(res) {
   if (typeof res !== "string" || !res.trim()) return undefined;
   var v = 0, t = 0;
   /* ⭐ 7.1.6 · «7-6(4)» og «7-6 (7-4)» er et sæt; «3-6 (10-8)» er et sæt og en matchtiebreak */
-  res = res.replace(/(7\s*-\s*6|6\s*-\s*7)\s*\([^()]*\)/g, "$1").replace(/\(\s*\d+\s*\)/g, "").replace(/,?\s*\(\s*(\d+\s*-\s*\d+)\s*\)/g, ", $1");
+  res = res.replace(/(7\s*-\s*6|6\s*-\s*7|4\s*-\s*3|3\s*-\s*4)\s*\([^()]*\)/g, "$1").replace(/\(\s*\d+\s*\)/g, "").replace(/,?\s*\(\s*(\d+\s*-\s*\d+)\s*\)/g, ", $1");
   res.split(",").forEach(function(s) {
     var m = String(s).replace(/MTB/i, "").trim().match(/^(\d+)\s*-\s*(\d+)$/);
     if (!m) return;
@@ -2638,7 +2638,8 @@ function navnByt(tekst, gl, ny) {
   const v = String(ny || "").trim(), f = !v || v === "Modstander" || v === "Ukendt modstander" ? (S.sprog === "en" ? "the opponent" : "modstanderen") : (_modstanderDele(v)[0] || v);
   const re = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"); }, hel = String(gl || "").trim();
   const led = [hel, hel.toUpperCase()].map(re).concat(d.length ? ["(?:@)(?:[ .\\-]+(?:@))*".split("@").join(d.concat(d.map(function (x) { return x.toUpperCase(); })).filter(function (x, i, l) { return l.indexOf(x) === i; }).sort(function (x, y) { return y.length - x.length; }).join("|"))] : []);
-  return t.replace(new RegExp("(^|[^\\p{L}])(" + led.join("|") + ")([sS]?)(?![\\p{L}])", "gu"), function (m, p, n, s) { const r = n === n.toUpperCase() && n !== n.toLowerCase() && n !== hel && alle.indexOf(n) < 0; return s === "S" && !r ? m : p + (r ? f.toUpperCase() : f) + s; });
+  const sidst = alle.length > 1 ? alle[alle.length - 1] : "", ord = sidst.length > 3 && NAVN_ORD.test(sidst) && sidst[0] !== sidst[0].toLowerCase() ? new RegExp("([\\p{Ll}\\p{N},][ ]+)(" + re(sidst) + ")([s]?)(?![\\p{L}]|[ ]+[\\p{N}\\p{Lu}])", "gu") : null;   /* ⭐ 7.1.7 · «Lange»: kun med stort og ikke først i en sætning */
+  return (ord ? function (x) { return x.replace(ord, function (m, p, n, s) { return p + f + s; }); } : function (x) { return x; })(t.replace(new RegExp("(^|[^\\p{L}])(" + led.join("|") + ")([sS]?)(?![\\p{L}])", "gu"), function (m, p, n, s) { const r = n === n.toUpperCase() && n !== n.toLowerCase() && n !== hel && alle.indexOf(n) < 0; return s === "S" && !r ? m : p + (r ? f.toUpperCase() : f) + s; }));
 }
 function navnNyBrug(k) {
   const nn = k && navnNyRens(k.navnNy); if (!nn || k.modstander === nn.n || !kampNavnKan(k)) return k;
@@ -3684,12 +3685,12 @@ function venterKnap(EN) {
 /* svaret på det seneste tryk: kun beskeder, der er kommet, mens skærmen har været åben */
 function _venterSvar() { return [S.venterBesked, S.klubBudBesked, S.budBesked, S.saesonBesked, S.ugLogBesked]; }
 let _venterTryk = 0, _venterLaas = 0;
-function _venterTag(kn) { if (S.tab !== "venter") { S._venterSig = undefined; return true; } if (!kn.closest("[data-venter]")) return true; if (Date.now() < _venterLaas) return false; _venterTryk = Date.now(); return true; }
+function _venterTag(kn) { if (S.tab !== "venter" && S.tab !== "beskeder") { S._venterSig = undefined; return true; } if (!kn.closest("[data-venter]")) return true; if (Date.now() < _venterLaas) return false; _venterTryk = Date.now(); return true; }
+function _venterVagt(k) { const sig = k.map(function (x) { return (String(x).match(/data-a="[^"]*" data-v="[^"]*"/) || [""])[0]; }).join("|"); if (S._venterSig !== undefined && S._venterSig !== sig && Date.now() - _venterTryk > 4000) _venterLaas = Date.now() + 700; S._venterSig = sig; }
 function venterSkaerm(EN) {
   let l = []; try { l = venterListe(EN); } catch (_e) {}
   /* ⭐ 7.1.6 · kommer der et kort til (eller går et væk), uden at spilleren selv har svaret, tager knapperne intet tryk i 0,7 sekund: fingeren kan være på vej mod det, der stod der før */
-  const sig = l.map(function (x) { return (String(x.kort).match(/data-a="[^"]*" data-v="[^"]*"/) || [""])[0]; }).join("|");
-  if (S._venterSig !== undefined && S._venterSig !== sig && Date.now() - _venterTryk > 4000) _venterLaas = Date.now() + 700; S._venterSig = sig;
+  _venterVagt(l.map(function (x) { return x.kort; }));
   const foer = S._venterFoer || [], svar = _venterSvar();   /* det svar, der kom sidst, er det, der står */
   svar.forEach(function (x, i) { if (x !== foer[i]) S._venterVis = x && x.t ? x : S._venterVis === foer[i] ? null : S._venterVis; }); S._venterFoer = svar;
   const b = S._venterVis;
@@ -3712,7 +3713,7 @@ try { document.addEventListener("visibilitychange", function () { try { if (docu
 /* ⭐ 7.1.6 · MENUEN PÅ PLADS (ejerens billede 31/12 kl. 12.32: menuen stod midt på siden). iPhone kan huske en kortere skærm, når tastaturet eller et andet
    program har været fremme, og lægger så det faste i bunden for højt. Én pixels rul får den til at måle igen; intet flytter sig for øjet. */
 function bundMaal() { try { const f = document.activeElement; if (document.visibilityState !== "visible" || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) return; const y = window.scrollY; window.scrollTo(0, y > 0 ? y - 1 : 1); requestAnimationFrame(function () { window.scrollTo(0, y); }); } catch (_e) {} }
-try { document.addEventListener("visibilitychange", function () { setTimeout(bundMaal, 350); }); window.addEventListener("pageshow", function () { setTimeout(bundMaal, 350); }); window.addEventListener("orientationchange", function () { setTimeout(bundMaal, 350); }); document.addEventListener("focusout", function () { setTimeout(bundMaal, 350); }); } catch (_e) {}
+try { document.addEventListener("visibilitychange", function () { setTimeout(bundMaal, 350); }); window.addEventListener("pageshow", function () { setTimeout(bundMaal, 350); }); window.addEventListener("orientationchange", function () { setTimeout(bundMaal, 350); }); document.addEventListener("focusout", function (e) { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(bundMaal, 350); }); } catch (_e) {}
 
 function teamKunStreaks() {
   try { return VISNING === "team" || S.rolle === "familie" || lager.hent("sai-rolle") === "familie"; }
@@ -13998,7 +13999,7 @@ const A = {
         if (_n.traener_score_synlig === false) S.traenerData.scoreSkjult = true;   /* ⭐ 5.18.0 samlet · spiller-sync v70 */
         S.ejerLive = _n.ejer_live || null;
         lager.gem("sai-traenerdata", JSON.stringify(S.traenerData));
-        S.syncBesked = { fejl: false, t: EN ? "Fetched from the team \u2713" : "Hentet fra holdet \u2713" };
+        S.syncBesked = { fejl: false, t: EN ? "Fetched from the team \u2713" : "Hentet fra teamet \u2713" };
       } else {
         S.syncBesked = { fejl: true, t: EN ? "No connection \u2014 try again." : "Ingen forbindelse \u2014 pr\u00f8v igen." };
       }
@@ -18561,7 +18562,7 @@ function _tegn() {
               : (EN ? "\ud83c\udf9f StreakTennis is invite-only. Open MATCH to ask to be let in."
                     : "\ud83c\udf9f StreakTennis er med invitation. Åbn KAMP for at bede om at komme ind.")) + '</p></div>';
         }
-        if (S.rolle !== "familie") { (S.budListe || []).forEach(function(b){ h += venneBudKort(b, EN); }); (S.rumBudListe || []).forEach(function(b){ h += rumBudKort(b, EN); }); }   /* ⭐ 7.1.4 · samme kort som i «Venter på dig» */
+        if (S.rolle !== "familie") { const _bk = (S.budListe || []).map(function(b){ return venneBudKort(b, EN); }).concat((S.rumBudListe || []).map(function(b){ return rumBudKort(b, EN); })); _venterVagt(_bk); h += _bk.join(""); }   /* ⭐ 7.1.4 · samme kort som i «Venter på dig» */
         // ⭐ v4.18.0 · SENDT OG VENTER. Nicolai 25/8: "Man skal ogsaa kunne
         // se status paa afsendte invitationer." Uden den ved man ikke, om
         // det naaede frem — og sender igen til den samme.
@@ -19897,6 +19898,7 @@ function _tegn() {
       }
       h += [_kort.spillerprofil, _kort.konto, _kort.klub, _kort.familie, _kort.beskeder, nvFliseHtml(_opsKort, EN), stilFliseHtml(_opsKort, EN), _kort.spoerg, _kort.hjaelp].filter(Boolean).join("");   /* ⭐ 5.19.0 · Banen — flisen findes kun med lov · ⭐ 5.20.0 · flisen bærer niveau-vælgeren */
       /* ⭐ 5.22.0 · sidst i gitteret: skiftet til StreakCoach. Flisen er _opsKort's egen (samme klasser og stil som naboerne); trykket går til A.tilStreakCoach og åbner intet rum */
+      if (VISNING !== "team")   /* ⭐ 7.1.7 · ikke, når man ser et team: træner er man som sig selv */
       if (STREAKCOACH_URL) h += '<button class="dev-flise dev-kant dev-kant-grus" data-a="tilStreakCoach" style="min-height:84px">' +
           '<span class="dev-ikon">\ud83e\uddd1\u200d\ud83c\udfeb</span>' +
           '<b style="font-size:11px;letter-spacing:1.4px;color:var(--grus)">' + (EN ? "ARE YOU A COACH?" : "ER DU TRÆNER?") + '</b>' +
@@ -20514,7 +20516,7 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
         + _tflise("uge", "\ud83d\udcc5", (EN?"THE WEEK":"UGEN"),
             _ugeHenter ? (EN?"loading\u2026":"henter\u2026") : (_uM.denneUge + "/" + _uM.MAAL + (EN?" \u00b7 weekly goal":" \u00b7 ugens m\u00e5l")),   /* v5.12.0 · 83: nævneren flytter sig ikke på skærmen */
             (!_ugeHenter && _uM.denneUge >= _uM.MAAL) ? "dev-kant-gron" : "dev-kant-is")
-        + _tflise("saeson", "📆", (EN?"TOURNAMENT PLAN":"TURNERINGSPLAN"),   /* v5.12.4 */
+        + _tflise("saeson", "📆", (EN?"TOURNAMENT PLAN":"TURNERINGS\u00adPLAN"),   /* v5.12.4 */
             _saesonHenter ? (EN?"loading…":"henter…") : S.saesonFejl ? (EN?"couldn’t be fetched":"kunne ikke hentes")
               : _saesonStatusKort(S.saeson || [], EN).t,
             _saesonHenter || S.saesonFejl ? "dev-kant-grus" : _saesonStatusKort(S.saeson || [], EN).kant)

@@ -1569,7 +1569,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.1.6 \u00b7 31. december 2026";
+const VERSION = "v7.1.7 \u00b7 1. januar 2027";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2464,7 +2464,7 @@ Object.assign(EN, {   /* ⭐ v7.1.0 · træneren deler et link */
   "Samme link til alle dine spillere.": "The same link for all your players.", "Lav et nyt link": "Make a new link", "Det gamle link lukker. Tryk igen": "The old link will close. Tap again",
   "Henter linket …": "Getting the link …", "Hent linket": "Get the link", "Nyt link ✓ Det gamle virker ikke længere.": "New link ✓ The old one no longer works.",
   "Du har lavet mange links i dag. Prøv igen i morgen.": "You've made a lot of links today. Try again tomorrow.", "TIDLIGERE LINKS": "EARLIER LINKS",
-  "inviteret i dag": "invited today", "inviteret {x}": "invited {x}", "inviteret": "invited", "Invitationen er besvaret i mellemtiden.": "The invitation has been answered in the meantime.",
+  "inviteret i dag": "invited today", "inviteret {x}": "invited {x}", "inviteret": "invited", "Invitationen venter ikke længere.": "The invitation is no longer waiting.",
   "Fjerner du {x}, står spilleren uden klub. Spillerens egne kampe og træninger bliver hos spilleren, og du kan invitere igen på brugernavn.": "If you remove {x}, the player is left without a club. The player's own matches and practice stay with the player, and you can invite them again by username.",
   "Er det til en ny spiller? Tryk igen": "Is it for a new player? Tap again",
   "QR-kode til invitationen": "QR code for the invitation",
@@ -3653,17 +3653,18 @@ function renderLukket(){
 /* ⭐⭐ v7.1.6 · TILBAGE BLIVER PÅ TRÆNERSIDEN (en træners fund 31/12). Trænersiden og spillerens app er to sider,
    så browserens tilbage gik lige ud ad døren. Nu gør den det samme som «←» på skærmen: ét skridt tilbage. På HJEM bliver man stående. Vejen til spillerens side er
    flisen «Skift til spiller». Skridtet lægges først ved det første tryk, og kun for en, der er inde; på døren går tilbage ud som før. */
-var _tilbageLagt = false; try { _tilbageLagt = !!(window.history && history.state && history.state.tp === 1); } catch (_e) {}   /* siden er hentet igen: skridtet ligger der stadig */
+/* ⭐ v7.1.7 · ét skridt pr. tryk (højst otte): Chrome springer et skridt over, der er lagt uden et tryk, så to tilbage i træk gik stadig ud ad døren. `_tilbageN` er tallet på
+   de skridt, der ligger; det står i historikken selv, så det også passer, når siden hentes igen. Et tryk, tilbage selv giver, lægger intet nyt skridt. */
+var _tilbageN = 0, _tilbageSelv = false; try { _tilbageN = (window.history && history.state && +history.state.tp) || 0; } catch (_e) {}
 function tilbageInde(){ return !!document.querySelector(".bundnav"); }
-function tilbageLaeg(){ try { if (_tilbageLagt || !tilbageInde() || !window.history || !history.pushState) return; history.pushState({ tp: 1 }, ""); _tilbageLagt = true; } catch (_e) {} }
-document.addEventListener("click", function(){ setTimeout(tilbageLaeg, 0); }, true);
+function tilbageLaeg(){ try { if (_tilbageN >= 8 || !tilbageInde() || !window.history || !history.pushState) return; history.pushState({ tp: _tilbageN + 1 }, ""); _tilbageN++; } catch (_e) {} }
+document.addEventListener("click", function(){ if (!_tilbageSelv) setTimeout(tilbageLaeg, 0); }, true);
 window.addEventListener("popstate", function(e){
-  if (!_tilbageLagt || (e.state && e.state.tp === 1)) return;
-  _tilbageLagt = false;
-  if (!tilbageInde()) { try { history.back(); } catch (_e) {} return; }
-  tilbageLaeg();
-  var k = null; ['[data-act="luk-kvartal"]', '[data-act="luk-omraade"]', '[data-act="luk-spiller"]', ".pil-tilbage"].some(function(v){ var l = document.querySelector("#app " + v) || document.querySelector(v); if (l && l.offsetParent !== null) { k = l; return true; } return false; });
-  if (k) k.click();
+  var n = (e.state && +e.state.tp) || 0, frem = n >= _tilbageN; _tilbageN = n; if (frem) return;   /* «frem» i browseren flytter intet på skærmen */
+  if (!tilbageInde()) { if (!n) { try { history.back(); } catch (_e) {} } return; }
+  if (!n) tilbageLaeg();
+  var k = null; ['[data-act="besk-luk"]', '[data-act="luk-kvartal"]', '[data-act="luk-omraade"]', '[data-act="luk-spiller"]', ".pil-tilbage"].some(function(v){ var l = document.querySelector("#app " + v) || document.querySelector(v); if (l && l.offsetParent !== null) { k = l; return true; } return false; });
+  if (k) { _tilbageSelv = true; try { k.click(); } finally { _tilbageSelv = false; } }
 });
 function tilSpiller(){   /* ⭐ v6.39.0 · i appen er mappen StreakTennis/ roden: spillerens app er ./index.html, og tp-skal-side bliver «spiller» lige før (K2 + K4) */
   if (PLATFORM.app) { try { localStorage.setItem("tp-skal-side", "spiller"); } catch (_e) {} try { window.location.href = "./index.html"; } catch (_e) {} return; }
@@ -7182,8 +7183,16 @@ async function invFastHent(nyt){   /* ⭐ v7.1.6 · trænerens faste link. `nyt`
   if (r && !r.fejl && typeof r.kode === "string" && INV_KODE.test(r.kode) && typeof r.id === "string" && r.id) {
     v.kode = r.kode; v.id = r.id; v.fast = true; v.set = false; v.stop = null; if (nyt) v.besked = { ok: true, t: "Nyt link ✓ Det gamle virker ikke længere." };
   } else if (r && r.fejl === "lukket") v.stop = "lukket";
-  else v.besked = { t: r && r.fejl === "loft-doegn" ? "Du har lavet mange links i dag. Prøv igen i morgen." : budFejltekst(r && r.fejl && r.fejl !== "uden-konto" ? r : { fejl: "proev-igen" }) };
+  else { if (nyt && (!r || !r.fejl || r.fejl === "netvaerk" || r.fejl === "proev-igen")) invGlem(v);   /* svaret er uvist: det gamle link kan være lukket, så det vises ikke mere */
+    v.besked = { t: r && r.fejl === "loft-doegn" ? "Du har lavet mange links i dag. Prøv igen i morgen." : budFejltekst(r && r.fejl && r.fejl !== "uden-konto" ? r : { fejl: "proev-igen" }) }; }
   render();
+}
+async function invFastTjek(){   /* ⭐ v7.1.7 · koden står der allerede, men kan være skiftet på en anden skærm: der spørges stille, og kun en ny kode ændrer noget */
+  var v = S.inv, foer = v.kode; if (!foer || !v.fast || v.henter || S.linkFast !== true) return;
+  var r = await budKald("link-fast", {}); if (S.inv !== v || v.kode !== foer || v.henter || !r) return;
+  if (r.fejl === "lukket") { invGlem(v); v.stop = "lukket"; render(); return; }
+  if (r.fejl || typeof r.kode !== "string" || !INV_KODE.test(r.kode) || !r.id || r.kode === foer) return;
+  invGlem(v); v.kode = r.kode; v.id = r.id; v.fast = true; render();
 }
 function budFjernKnap(b){ return '<button class="knap valg" style="flex:none;padding:7px 12px;font-size:12px"' + (S.budFjerner ? ' disabled' : '') + ' data-act="bud-fjern" data-v="' + esc(b.id) + '">' + (S.budFjerner === b.id ? '\u2026' : 'Træk tilbage') + '</button>'; }
 async function budFjern(id){   /* en ubesvaret invitation på brugernavn trækkes tilbage: spilleren ser den ikke mere */
@@ -7192,13 +7201,13 @@ async function budFjern(id){   /* en ubesvaret invitation på brugernavn trække
   var r = await budKald("bud-fjern", { id: id }); S.budFjerner = null;
   var sig = function(ok, t){ if (her && S.inv === v) v.besked = { ok: ok, t: t }; else S.budBesked = { fejl: !ok, t: t }; };
   if (r && r.fjernet === true) { S.budSendte = (S.budSendte || []).filter(function(b){ return b.id !== id; }); sig(true, "Invitationen er trukket tilbage ✓"); }
-  else if (r && r.fejl === "ukendt") sig(false, "Invitationen er besvaret i mellemtiden.");
+  else if (r && r.fejl === "ukendt") sig(false, "Invitationen venter ikke længere.");
   else sig(false, budFejltekst(r && r.fejl === "handling" ? { fejl: "proev-igen" } : r));
   render(); try { budSendteHent(); } catch (_e) {}
 }
 async function invNy(){   /* «Lav et link» og «Nyt link til næste spiller»: kroppen er tom — motoren kender træneren på nøglen */
   var v = S.inv; if (v.henter || S.linkTil !== true) return;
-  if (S.linkFast) { if (v.kode && !v.nytBed) { v.nytBed = true; v.besked = null; render(); return; } invFastHent(!!v.kode); return; }   /* ⭐ v7.1.6 */
+  if (S.linkFast) { if (v.nytBed && Date.now() - v.nytBed < 700) return; if (v.kode && !v.nytBed) { v.nytBed = Date.now(); v.besked = null; render(); return; } invFastHent(!!v.kode); return; }   /* ⭐ v7.1.6 */
   if (v.kode && !v.nytBed) { v.nytBed = true; v.besked = null; render(); return; }   /* det viste link er ikke brugt endnu: to tryk */
   v.nytBed = false; v.henter = true; v.besked = null; v.kopieret = false; v.kopiFejl = false; render();
   var r = await budKald("link-ny", {});
@@ -9237,7 +9246,7 @@ document.addEventListener("click", function(e){
     if (S.indstVisning === "score") { scoreHent(); return; }   /* ⭐ v6.34.0 · læst hver gang rummet åbnes */
     if (S.indstVisning === "spejl") { S.spejl.aaben = null; S.spejl.fejl = null; S.spejl.besked = null; render(); if (!S.spejl.liste) spejlHentListe(); return; }   /* v6.14.0 */
     if (S.indstVisning === "nye" && !S.tilmHentet && !S.tilmHenter) { render(); hentTilmeldinger(); return; }
-    if (S.indstVisning === "adgang" || (S.indstVisning && S.indstVisning.indexOf("adgang-") === 0)) { S.famBesked = null; S.tbBesked = null; render(); if (S.indstVisning === "adgang-inviter" && S.linkFast) invFastHent(false); adgangHent(); if (S.indstVisning === "adgang-spiller" && S.minRolle === "admin") aftaleHent(); return; }   /* v6.16.0 · v6.16.2 underrummene */   /* ⭐ v7.0.0 · pladserne hentes, hver gang der skal inviteres */
+    if (S.indstVisning === "adgang" || (S.indstVisning && S.indstVisning.indexOf("adgang-") === 0)) { S.famBesked = null; S.tbBesked = null; render(); if (S.indstVisning === "adgang-inviter" && S.linkFast) { if (S.inv.kode && S.inv.fast) invFastTjek(); else invFastHent(false); } adgangHent(); if (S.indstVisning === "adgang-spiller" && S.minRolle === "admin") aftaleHent(); return; }   /* v6.16.0 · v6.16.2 underrummene */   /* ⭐ v7.0.0 · pladserne hentes, hver gang der skal inviteres */
     render(); }
   if (act==="prg-visning"){
     S.prgVisning = v || null; prgNulstilForm(); S.prgSlet = null;

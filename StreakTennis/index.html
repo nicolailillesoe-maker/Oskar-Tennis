@@ -325,6 +325,15 @@ textarea{width:100%;height:140px;background:var(--dyb);color:var(--is);border:1p
 .mk-stilling{display:block;font-size:28px;font-weight:800;color:var(--is);font-variant-numeric:tabular-nums;margin-top:6px}
 .mk-daempet{font-size:12.5px;color:var(--daempet);text-align:center;margin:12px 0 0;text-wrap:balance}
 .mk-knapper{margin:10px auto 0;max-width:330px}
+.pr-top{max-width:none;padding:16px 16px 18px;text-align:left}
+.pr-hoved{position:relative;display:flex;align-items:center;gap:15px}.pr-hoved>div{flex:1;min-width:0}.pr-hoved .mk-navn{margin:0}.pr-hoved .mk-klub{margin-top:5px}
+.pr-bn{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:9px;min-height:28px;margin-top:3px;max-width:100%;color:var(--guld);font-weight:700;letter-spacing:.6px;font-size:15px;cursor:pointer;overflow-wrap:anywhere}.pr-bn small{color:var(--daempet);font-size:12.5px;letter-spacing:0;font-weight:600}
+.pr-knapper{position:relative;display:flex;align-items:stretch;gap:10px;margin-top:16px}.pr-knapper .knap{flex:1;min-width:0;min-height:48px;margin:0;padding:8px 6px;background:var(--grus);font-size:15px}.pr-wallet{flex:none;width:153px;height:48px}
+.kort.pr-liste{margin-top:12px;padding:4px 14px}.pr-liste>:first-child{border-top:0}
+.pr-rk{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;min-height:50px;padding:5px 4px;border-top:1px solid rgba(255,255,255,.07);font-size:15.5px;cursor:pointer}
+.pr-rk>b{flex:none;max-width:62%;font-weight:600;color:var(--kridt)}.pr-rk>span{flex:1;min-width:0;text-align:right;color:var(--tekst2,#B9C6D8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr-rk>span.nu{color:var(--is);font-weight:700}
+.pr-rk>i{flex:none;font-style:normal;color:var(--daempet);font-size:20px;line-height:1;transition:transform .15s}.pr-rk.til>i{transform:rotate(90deg)}.pr-rk:focus-visible,.pr-bn:focus-visible{outline:2px solid var(--is);outline-offset:-2px;border-radius:10px}
+.pr-to{cursor:default}.pr-to>.pr-valg{flex:none;margin-left:auto;display:flex;overflow:hidden;border:1px solid var(--kant);border-radius:12px}.pr-valg button{all:unset;box-sizing:border-box;min-height:44px;min-width:58px;padding:0 14px;text-align:center;font-size:14px;font-weight:700;color:var(--tekst2,#B9C6D8);cursor:pointer}.pr-valg button[aria-pressed="true"]{background:rgba(155,216,232,.18);color:var(--is)}
 a.knap.mk-a{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .as-maerke{display:block;width:max-content;margin:0 auto;padding:12px}   /* ⭐ 7.1.1 · Apples mærke: 48 px højt, luften er en fjerdedel */
 .as-maerke svg{display:block;height:48px;width:auto}
@@ -656,7 +665,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.1.8 · 2. januar 2027";
+const VERSION = "v7.2.0 · 2. januar 2027";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -5053,20 +5062,21 @@ async function anmodKald(handling, krop) {
     return r.ok ? d : { fejl: d.kode || "netvaerk" };
   } catch (_e) { return { fejl: "netvaerk" }; } finally { clearTimeout(ur); }
 }
-function _anmodMin(o, m) { o.min = m && m.klub ? m : null; if (o.min && o.min.status !== "nej") lager.gem("sai-anmod", "1"); else if (_anmodBedt()) lager.slet("sai-anmod"); }
-let _anmodHenter = false, _anmodUr = null;
+function _anmodMin(o, m) { o.min = m && m.klub ? m : null; if (o.min && o.min.status === "afventer") lager.gem("sai-anmod", "1"); else if (_anmodBedt() && !(o.min && o.min.status === "ja")) lager.slet("sai-anmod"); }   /* ⭐ 7.1.9 · et ja sætter aldrig mærket */
+let _anmodHenter = false, _anmodUr = null, _anmodSidst = 0;
 /* rum = DIN KLUB er åben. Ellers spørges der kun, når der er bedt fra denne telefon. Er svaret et ja, tager appen selv imod — men kun, hvis spilleren ikke er
    kommet i en klub imens; så står det som en almindelig invitation. */
 async function anmodHent(rum) {
   if (_anmodHenter || !_anmodKan() || (_anmodIKlub() && !_anmodBedt()) || (!rum && !_anmodBedt())) return;
-  _anmodHenter = true; const o = _anmodS(), foer = JSON.stringify([o.min, o.klubber, o.fejl, o.hentet]);
+  _anmodHenter = true; _anmodSidst = Date.now(); const bedt = _anmodBedt(), o = _anmodS(), foer = JSON.stringify([o.min, o.klubber, o.fejl, o.hentet]);
   try {
     const m = await anmodKald("min"); if (S.anmod !== o || o.noegle !== S.spillerNoegle || o.sender) return;
     if (m && "anmod" in m) { _anmodMin(o, m.anmod); o.fejl = false; } else o.fejl = true;
+    if (_anmodIKlub()) { _anmodMin(o, null); return; }   /* ⭐ 7.1.9 · kommet i en klub imens: et senere ja står som en almindelig invitation */
+    if (o.min && o.min.status !== "nej") { o.valgt = null; o.besked = null; }
     if (o.min && o.min.status === "ja") {
-      if (_anmodIKlub()) { _anmodMin(o, null); return; }
-      if (o.min.bud && !S.klubBudSvarer) { await A.klubBudSvar(o.min.bud, true); if (_anmodIKlub()) _anmodMin(o, null); }
-      return;
+      if (bedt && o.min.bud) { if (!S.klubBudSvarer) { await A.klubBudSvar(o.min.bud, true); if (_anmodIKlub()) _anmodMin(o, null); } return; }
+      _anmodMin(o, null); A.klubBudHent(true);   /* ⭐ 7.1.9 · en anden telefon, eller der er fortrudt: Ja tak og Nej tak */
     }
     if (rum && !o.fejl && (!o.min || o.min.status === "nej")) { const k = await anmodKald("klubber"); if (S.anmod !== o) return; if (k && Array.isArray(k.klubber)) o.klubber = k.klubber.map(String); else o.fejl = true; }
     o.hentet = true;
@@ -5088,12 +5098,43 @@ function _anmodFejl(k, EN) {
 }
 /* spilleren er med i en klub: navnet og det, trænerne ser */
 function klubMedHtml(EN) { return '<div style="text-align:center;padding:6px 4px 14px"><div style="font-size:36px;line-height:1.1">🏛</div><b style="display:block;font-size:17px;margin-top:8px;text-wrap:balance">' + (S.minKlub ? esc(S.minKlub) : (EN ? "You are in a club" : "Du er med i en klub")) + '</b><p class="lille" style="margin:5px 0 0;text-wrap:balance">' + (EN ? "The coaches can see your matches and your training." : "Trænerne kan se dine kampe og din træning.") + '</p></div>'; }
+/* ⭐⭐ 7.2.0 · SCAN DIN TRÆNERS KODE (ejerens ord 2/1: «mulighed for at benytte kamera og scanne spillernes kort eller den modsatte vej rundt»). Kameraet bor i skan.js, som først
+   hentes ved trykket. Koden er trænerens eget link og går ind ad samme vej som et tryk på linket (_tlModtag). Intet billede gemmes eller sendes. */
+let _skanHenter = null;
+function skanHent() {
+  if (window.SaiSkan && window.jsQR) return Promise.resolve();
+  if (!_skanHenter) _skanHenter = new Promise(function (ja, nej) { const s = document.createElement("script"); s.src = "skan.js?v=7.2.0"; s.onload = function () { window.SaiSkan && window.jsQR ? ja() : nej(new Error("skan")); }; s.onerror = function () { s.remove(); nej(new Error("skan")); }; document.head.appendChild(s); }).catch(function (e) { _skanHenter = null; throw e; });
+  return _skanHenter;
+}
+function skanKan() { try { return MIT_KORT_TIL && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_e) { return false; } }
+function skanStart() {
+  S.skan = { fejl: null }; render();
+  skanHent().then(function () { if (!S.skan || !document.querySelector("[data-skan-plads]")) return;
+    window.SaiSkan.start({ fast: true, fundet: skanFundet, fejl: function (k) { if (S.skan) { S.skan.fejl = k; render(); } } }); },
+    function () { if (S.skan) { S.skan.fejl = "hent"; render(); } });
+}
+function skanLuk() { S.skan = null; try { if (window.SaiSkan) window.SaiSkan.stop(); } catch (_e) {} }
+function skanFundet(t) {
+  const i = String(t).indexOf("#"), f = i < 0 ? null : _tlFraHash(String(t).slice(i));
+  if (!f || !f.kode || !/^https:\/\/tennis\.sportsainalytics\.com\//.test(String(t))) { window.SaiSkan.besked(S.sprog === "en" ? "That is not your coach’s code" : "Det er ikke din træners kode", false); return; }
+  skanLuk(); _tlModtag("inv=" + f.kode, false); _tlStart(true); render();
+}
+function skanHtml(EN) {
+  const k = S.skan.fejl, t = function (d, e) { return EN ? e : d; };
+  const luk = '<button class="knap valg" data-a="skanLuk" style="display:block;width:auto;min-height:44px;margin:14px auto 2px;padding:0 26px">' + t("Luk", "Close") + '</button>';
+  if (k) return '<div style="text-align:center;padding:10px 4px 0"><b style="display:block;font-size:17px">' + (k === "nej" ? t("Kameraet er slået fra", "The camera is switched off") : k === "hent" ? t("Ingen forbindelse", "No connection") : t("Kameraet kan ikke åbnes", "The camera cannot open")) + '</b>' + (k === "nej" ? '<p class="lille" style="margin:5px 0 0;text-wrap:balance">' + t("Giv lov til kameraet i telefonens indstillinger.", "Allow the camera in your phone’s settings.") + '</p>' : '') +
+    '<button class="knap" data-a="skanStart" style="width:100%;min-height:50px;margin-top:16px;background:var(--grus)">' + t("Prøv igen", "Try again") + '</button></div>' + luk;
+  return '<div data-skan-plads="1" style="height:min(46vh,360px);border-radius:22px;background:#05080f"></div><b style="display:block;margin:14px 0 0;text-align:center;font-size:17px">' + t("Peg på din træners kode", "Point at your coach’s code") + '</b>' + luk;
+}
+try { document.addEventListener("visibilitychange", function () { try { if (!document.hidden && S.skan && !S.skan.fejl && window.SaiSkan && !window.SaiSkan.koerer()) skanStart(); } catch (_e) {} }); } catch (_e) {}
 function anmodHtml(EN) {
-  const qr = '<p class="lille" data-anmod="qr" style="margin:14px 0 0;text-align:center;text-wrap:balance">' + (EN ? "Got your coach’s QR code? Scan it, and you’re in." : "Har du trænerens QR-kode? Scan den, så er du med.") + '</p>';
+  if (S.skan) return skanHtml(EN);
+  const qr = skanKan() ? '<button class="knap" data-a="skanStart" data-anmod="qr" style="width:100%;min-height:50px;margin-top:16px;background:var(--grus)">' + (EN ? "Scan your coach’s code" : "Scan din træners kode") + '</button>' : '<p class="lille" data-anmod="qr" style="margin:14px 0 0;text-align:center;text-wrap:balance">' + (EN ? "Got your coach’s QR code? Scan it, and you’re in." : "Har du trænerens QR-kode? Scan den, så er du med.") + '</p>';
   const top = function (ikon, t, u) { return '<div style="text-align:center;padding:6px 4px 0"><div style="font-size:36px;line-height:1.1">' + ikon + '</div><b style="display:block;font-size:17px;margin-top:8px;text-wrap:balance">' + t + '</b>' + (u ? '<p class="lille" style="margin:5px 0 0;text-wrap:balance">' + u + '</p>' : '') + '</div>'; };
   const o = _anmodKan() ? _anmodS() : null, tom = top("🏛", EN ? "You are not in a club yet" : "Du er ikke i en klub endnu", EN ? "If your coach invites you, it shows up here." : "Inviterer din træner dig, står det her.") + qr;
   if (!o) return tom;
   const bes = o.besked ? '<p class="lille" style="margin:10px 0 0;text-align:center;color:var(--tabt)">' + esc(o.besked) + '</p>' : '', ro = o.sender ? ' disabled' : '';
+  if (!o.min && o.fejl && _anmodBedt()) return top("⏳", EN ? "Your message is sent" : "Din besked er sendt", EN ? "The answer comes here." : "Svaret kommer her.");   /* ⭐ 7.1.9 · uden net */
   if (o.min && o.min.status === "ja") return top("🎾", esc(o.min.klub) + (EN ? " said yes" : " har sagt ja"), EN ? "One moment …" : "Et øjeblik …");
   if (o.min && o.min.status === "afventer") return top("⏳", esc(o.min.klub) + (EN ? " has your message" : " har fået din besked"), EN ? "The answer comes here." : "Svaret kommer her.") + bes +
     '<button class="knap valg" data-a="anmodFortryd"' + ro + ' style="display:block;width:auto;min-height:44px;margin:16px auto 2px;padding:0 26px">' + (EN ? "Undo" : "Fortryd") + '</button>';
@@ -5103,6 +5144,7 @@ function anmodHtml(EN) {
   const nej = o.min && o.min.status === "nej" ? '<p class="lille" style="margin:0 0 12px;text-align:center;text-wrap:balance">' + (EN ? "It did not work out this time. Talk to the coach at " : "Det blev ikke til noget denne gang. Tal med træneren i ") + esc(o.min.klub) + '.</p>' : '';
   if (o.klubber && o.klubber.length) return nej + '<b style="display:block;font-size:17px;text-align:center;margin:4px 0 12px">' + (EN ? "Find your club" : "Find din klub") + '</b>' +
     o.klubber.map(function (k) { return '<button class="kort dev-kant dev-kant-grus vb" data-a="anmodVaelg" data-v="' + esc(k) + '"><span style="font-size:24px">🏛</span><span style="flex:1;min-width:0"><b>' + esc(k) + '</b></span><span class="dev-pil">→</span></button>'; }).join("") + bes + qr;
+  if (!o.hentet && !o.fejl && !_anmodHenter && Date.now() - _anmodSidst > 3000) setTimeout(function () { anmodHent(true); }, 0);   /* ⭐ 7.1.9 · uanset vejen ind i rummet */
   if (!o.hentet && !o.fejl) return top("🏛", EN ? "Finding the clubs …" : "Finder klubberne …", "") + qr;
   return nej + tom;
 }
@@ -7181,7 +7223,7 @@ function analyseFejltekst(kode, status, EN, medKnap) {   /* ⭐ 7.0.5 · medKnap
   if (kode === "kraever-invitation" || status === 403) return EN
     ? "StreakTennis needs an invitation: your club invites you by username \u2014 or ask whoever invited you."
     : "StreakTennis kr\u00e6ver en invitation: din klub inviterer dig p\u00e5 dit brugernavn \u2014 eller sp\u00f8rg den, der inviterede dig.";
-  if (kode === "adgang" || status === 401) return EN ? "The club's code was not accepted. Check it under \u2699 Your club." : "Klubbens kode blev ikke godkendt. Tjek den under \u2699 Din klub.";
+  if (kode === "adgang" || status === 401) return EN ? "Your club does not know this phone any more. See \u2699 Your club." : "Din klub kender ikke telefonen mere. Se \u2699 Din klub.";
   if (kode === "loft" || status === 429) return EN ? "Too many analyses in a short time. Try again in a little while." : "For mange analyser p\u00e5 kort tid. Pr\u00f8v igen om lidt.";
   if (kode === "validering" || status === 422) return EN ? "Something in the match could not be read. Write to us in the MAILBOX." : "Noget i kampen kunne ikke læses. Skriv til os i POSTKASSEN.";   /* ⭐ 7.0.5 · et ord til en spiller */
   if (status === 502 || kode === "opstroem" || kode === "tom") return EN ? "The analysis could not be fetched right now. Try again." : "Analysen kunne ikke hentes lige nu. Pr\u00f8v igen.";
@@ -7949,8 +7991,6 @@ function nvHaandFliser(EN, hvor) {
   };
   return '<div class="nv-fliser nv-to" data-nv="haand" data-nv-hvor="' + hvor + '" data-nv-valgt="' + (g || "") + '">' + kn("hoejre", "haand-h", "🫱", EN ? "Right hand" : "Højre hånd") + kn("venstre", "haand-v", "🫲", EN ? "Left hand" : "Venstre hånd") + '</div>';
 }
-/* ⭐ 5.21.2 · i rummet DIN PROFIL, nederst — for alle (ejeren 29/11: «i hvert fald der»; 5.20.1–5.21.1 kun med tilladelsen). Et tryk er vaelgHaand */
-function nvProfilHaandHtml(EN) { return nvHaandFliser(EN, "profil"); }
 /* spørgsmålet: ét lille rum oven på kampen, når niveauet er Pro og hånden aldrig er valgt — ved kampstart, og når niveauet skiftes til Pro midt i
    kampen. Et tryk gemmer valget (vaelgHaand), rummet er væk, og kampen står, hvor den stod. Med en gemt hånd tegnes det aldrig. */
 function nvHaandRumHtml(EN) {
@@ -8715,13 +8755,16 @@ async function walletHent() {
     const r = await fetch(WALLET_URL, { method: "POST", signal: st.signal, headers: { "content-type": "application/json", "x-spiller-noegle": noegle }, body: JSON.stringify({ handling: "billet", sprog: en ? "en" : "da" }) });
     d = r.ok ? await r.json() : null;
   } catch (_e) {} finally { clearTimeout(ur); S.walletHenter = false; }
+  const nej0 = S.walletNej; S.walletNej = d && d.kode === "ok" ? null : noegle;   /* ⭐ 7.2.0 · pladsen til mærket holdes kun, til der er svaret */
+  if (S.walletNej && S.walletNej !== nej0 && S.tab === "opsaet" && _walletRum()) render();
   if (!d || d.kode !== "ok" || !/^\?t=[A-Za-z0-9_-]{40,2000}$/.test(String(d.sti || "")) || noegle !== S.spillerNoegle) return;
-  const sek = Math.max(0, Math.min(3600, Number(d.sekunder) || 0) - 30);
+  const sek = Math.min(3600, Number(d.sekunder) || 0) - 30; if (!(sek >= 30)) return;   /* ⭐ 7.1.9 · et link, der snart udløber, vises ikke og hentes ikke i ring */
   S.wallet = { url: WALLET_URL + d.sti, til: Date.now() + sek * 1000, noegle: noegle, en: en };
   clearTimeout(_walletUr); _walletUr = setTimeout(_walletFrisk, sek * 1000 + 200);
-  if (S.tab === "mitkort") render();
+  if (_walletRum()) render();
 }
-function _walletFrisk() { if (S.tab === "mitkort" && document.visibilityState === "visible" && !_walletKlar()) { render(); walletHent(); } }
+function _walletRum() { return S.tab === "mitkort" || (S.tab === "opsaet" && S.opsAaben === "spillerprofil"); }   /* ⭐ 7.2.0 · kortet står også på DIN PROFIL */
+function _walletFrisk() { if (_walletRum() && document.visibilityState === "visible" && !_walletKlar()) { render(); walletHent(); } }
 try { document.addEventListener("visibilitychange", function () { try { _walletFrisk(); } catch (_e) {} }); } catch (_e) {}
 function _walletKnap(EN) {
   if (!_walletKan() || !_walletKlar()) return "";
@@ -8930,13 +8973,37 @@ function _harKlub() {
 }
 
 function _profilHtml(EN) {
-  let h = "";
-  // ⭐⭐⭐ v4.147.0 · NAVNENE BOR HER (Nicolai 12/9). Tre navne, tre regler:
-  //   kaldenavnet (det venner ser) kan rettes · brugernavnet (adressen) er
-  //   laast · det fulde navn gaar KUN til klubbens traener og vises KUN med klub.
-  h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-    '<span style="flex:1;min-width:0">\u270f\ufe0f ' + (EN ? "Nickname" : "Kaldenavn") + ': <b style="color:var(--kridt)">' + esc(SPILLER || "\u2014") + '</b></span>' +
-    '<button class="knap valg' + (S.kaldeAaben ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="kaldeAabn">' + (S.kaldeAaben ? (EN?"Close":"Luk") : (EN?"Edit":"Ret")) + '</button></div>';
+  /* ⭐⭐ 7.2.0 · TEGNET OM (ejeren 2/1: «Den er også noget rodet.» · billedet: «Smukt»). Øverst kortet med avatar, navn, brugernavn og klub, QR-koden og Apple Wallet.
+     Under det rene linjer, man trykker på; feltet åbner under sin egen linje. Ordene og handlingerne i felterne er de samme som før. */
+  const fam = S.rolle === "familie", T_ = function (d, e) { return EN ? e : d; };
+  const rk = function (id, navn, vaerdi, a, aaben, mangler, v) { return '<button class="pr-rk' + (aaben ? " til" : "") + '" data-pr="' + id + '" data-a="' + a + '"' + (v ? ' data-v="' + v + '"' : ' aria-expanded="' + (aaben ? "true" : "false") + '"') + '><b>' + navn + '</b><span' + (mangler ? ' class="nu"' : '') + '>' + vaerdi + '</span><i>›</i></button>'; };
+  const to = function (id, navn, l) { return '<div class="pr-rk pr-to" data-pr="' + id + '"><b>' + navn + '</b><span class="pr-valg">' + l + '</span></div>'; };
+  let h = '<div class="mk-kort pr-top" id="pr-top"><div class="pr-hoved"><span class="mk-ring">' + _avatarHtml(S.mitAvatar, 72) + '</span><div><b class="mk-navn" style="font-size:' + (String(SPILLER || "").length <= 12 ? 27 : 21) + 'px">' + esc(SPILLER || "—") + '</b>' +
+    (S.mitNavn ? '<button class="pr-bn" data-a="kopier" data-v="mitNavn">' + esc(S.mitNavn) + '<small>' + (S.kopieret === "mitNavn" ? T_("Kopieret ✓", "Copied ✓") : T_("Kopiér", "Copy")) + '</small></button>' : '') +
+    (_harKlub() && S.minKlub ? '<span class="mk-klub">' + esc(S.minKlub) + '</span>' : '') + '</div></div>';
+  if (_kortKan()) h += '<div class="pr-knapper"><button class="knap" id="pr-qr" data-a="profilKort">' + T_("Vis min QR-kode", "Show my QR code") + '</button>' + (_walletKlar() && _walletKan() ? _walletKnap(EN).replace("margin:14px auto 0", "margin:0;flex:none") : _walletKan() && S.walletNej !== S.spillerNoegle ? '<span class="pr-wallet" aria-hidden="true"></span>' : '') + '</div>';
+  h += '</div>';
+  if (!S.mitNavn || S.navnAaben) { if (!fam && S.mitVenneId) { h += '<div class="kort dev-kant dev-kant-guld" style="margin-top:9px;padding:13px">' +
+            '<b style="display:block;margin-bottom:4px">\ud83c\udd94 ' + (S.mitNavn ? (EN?"Change your username":"Skift dit brugernavn") : (EN?"Choose your username":"Vælg dit brugernavn")) + '</b>' +
+            '<p class="lille" style="margin:0 0 8px">' + (EN
+              ? "It is what friends use to find you. Pick something you are happy for others to see \u2014 not your surname."
+              : "Det er dét, venner finder dig p\u00e5. V\u00e6lg noget, du er glad for andre ser \u2014 ikke dit efternavn.") + '</p>' +
+            '<input placeholder="' + (EN?"e.g. emma_tk":"fx emma_tk") + '" value="' + esc(S.navnUdkast2) + '" data-felt="navnUdkast2" maxlength="20" style="letter-spacing:1px;font-weight:700">' +
+            (S.navnTjekker
+              ? '<p class="lille" style="margin:6px 0 0;opacity:.7">\u23f3 ' + (EN?"checking\u2026":"tjekker\u2026") + '</p>'
+              : (S.navnLedig
+                ? '<p class="lille" style="margin:6px 0 0;color:' + (S.navnLedig.ledig ? 'var(--vundet)' : 'var(--tabt)') + '">' +
+                  (S.navnLedig.ledig
+                    ? '\u2713 ' + esc(S.navnLedig.navn) + (EN ? " is free" : " er ledigt")
+                    : '\u2715 ' + esc(S.navnLedig.grund || (EN ? "taken \u2014 try another" : "taget \u2014 prøv et andet"))) + '</p>'
+                : '')) +
+            '<div class="raekke" style="margin-top:7px">' +
+            '<button class="knap" style="min-height:44px' + (S.navnLedig && !S.navnLedig.ledig ? ';opacity:.5' : '') + '" data-a="navnGem">' + (S.navnGemmer ? "\u23f3 \u2026" : (EN?"Save":"Gem")) + '</button>' +
+            (S.navnAaben ? '<button class="knap valg" style="min-height:44px" data-a="navnAabn">' + (EN?"Cancel":"Fortryd") + '</button>' : '') +
+            '</div>' +
+            (S.navnBesked ? '<p class="lille" style="margin:7px 0 0;color:' + (S.navnBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.navnBesked.t) + '</p>' : '') +
+            '</div>'; } }
+  h += '<div class="kort pr-liste" id="pr-liste">' + rk("kalde", T_("Kaldenavn", "Nickname"), esc(SPILLER || "—"), "kaldeAabn", S.kaldeAaben);
   if (S.kaldeAaben) {
     h += '<div class="kort dev-kant" style="margin-top:9px;padding:12px">' +
       '<p class="lille" style="margin:0 0 8px">' + (EN
@@ -8947,10 +9014,8 @@ function _profilHtml(EN) {
       '</div>';
   }
   if (S.kaldeBesked) h += '<p class="lille" style="margin:5px 2px 0;color:' + (S.kaldeBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.kaldeBesked.t) + '</p>';
-  if (S.rolle !== "familie" && _harKlub()) {
-    h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-      '<span style="flex:1;min-width:0">\ud83c\udfbe ' + (EN ? "Full name (for your coach)" : "Fulde navn (til din tr\u00e6ner)") + (S.mitFuldtNavn ? ': <b style="color:var(--kridt)">' + esc(S.mitFuldtNavn) + '</b>' : ' <span style="opacity:.55">\u2014 ' + (EN ? "not written yet" : "ikke skrevet endnu") + '</span>') + '</span>' +
-      '<button class="knap valg' + (S.fuldtAaben ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="fuldtAabn">' + (S.fuldtAaben ? (EN?"Close":"Luk") : (EN?"Edit":"Ret")) + '</button></div>';
+  if (!fam && _harKlub()) {
+    h += rk("fuldt", T_("Fulde navn til din træner", "Full name for your coach"), S.mitFuldtNavn ? esc(S.mitFuldtNavn) : T_("Skriv det", "Write it"), "fuldtAabn", S.fuldtAaben, !S.mitFuldtNavn);
     if (S.fuldtAaben) {
       h += '<div class="kort dev-kant" style="margin-top:9px;padding:12px">' +
         '<p class="lille" style="margin:0 0 8px">' + (EN
@@ -8966,11 +9031,8 @@ function _profilHtml(EN) {
     // princip 70 (11/9): kvitteringen bor UDEN FOR panelet — ellers forsvinder den, når panelet lukker
     if (S.fuldtBesked) h += '<p class="lille" style="margin:5px 2px 0;color:' + (S.fuldtBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.fuldtBesked.t) + '</p>';
   }
-  /* ⭐ v4.155.0 · ÅRGANG (Nicolai 12/9: «vigtigt man ved hvem man tilføjer») — vises ved dit navn i søgningen, sammen med klubben */
-  if (S.rolle !== "familie") {
-    h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-      '<span style="flex:1;min-width:0">\ud83c\udf82 ' + (EN ? "Birth year" : "\u00c5rgang") + (S.mitAargang ? ': <b style="color:var(--kridt)">' + esc(S.mitAargang) + '</b>' : ' <span style="opacity:.55">\u2014 ' + (EN ? "not set yet" : "ikke sat endnu") + '</span>') + '</span>' +
-      '<button class="knap valg' + (S.aargangAaben ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="aargangAabn">' + (S.aargangAaben ? (EN?"Close":"Luk") : (EN?"Edit":"Ret")) + '</button></div>';
+  if (!fam) {
+    h += rk("aargang", T_("Årgang", "Birth year"), S.mitAargang ? esc(S.mitAargang) : T_("Vælg", "Choose"), "aargangAabn", S.aargangAaben, !S.mitAargang);
     if (S.aargangAaben) {
       h += '<div class="kort dev-kant" style="margin-top:9px;padding:12px">' +
         '<p class="lille" style="margin:0 0 8px">' + (EN ? "Your birth year \u2014 shown with your club when friends search for you." : "Dit f\u00f8dsels\u00e5r \u2014 st\u00e5r sammen med din klub, n\u00e5r venner s\u00f8ger dig.") + '</p>' +
@@ -8979,43 +9041,26 @@ function _profilHtml(EN) {
         '</div>';
     }
     if (S.aargangBesked) h += '<p class="lille" style="margin:5px 2px 0;color:' + (S.aargangBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.aargangBesked.t) + '</p>';
-    /* ⭐ v4.158.0 · forbilledet og ketcherhånden er et VALG (indstilling) — teksten om dem bor i Håndbogen → STIL */
-    (function(){
-      const _B = (typeof BENCHMARKS !== "undefined" && BENCHMARKS[S.benchmark]) ? BENCHMARKS[S.benchmark] : null;
-      h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-        '<span style="flex:1;min-width:0">\ud83c\udfaf ' + (EN ? "Role model" : "Forbillede") + ': <b style="color:var(--kridt)">' + (_B ? _B.emoji + ' ' + esc(_B.navn) : (EN ? "Sinner" : "Sinner")) + '</b> \u00b7 ' + (S.haand === "hoejre" ? '\ud83e\udef1 ' + (EN ? "right-handed" : "h\u00f8jreh\u00e5ndet") : '\ud83e\udef2 ' + (EN ? "left-handed" : "venstreh\u00e5ndet")) + '</span>' +
-        '<button class="knap valg" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="sideAabn" data-v="stil">' + (EN ? "Change" : "Skift") + '</button></div>';   /* v5.16.5 · «←» i STIL fører tilbage hertil */
-    })();
   }
-
-        // ⭐ v4.10.0 · DIT VENNE-ID — det, du deler nu. Koderne bestaar
-        // som vej nr. 2 (rummene bruger dem), men ID'et er permanent.
-        // ⭐ v4.12.0 · MANGLER DU ET BRUGERNAVN, ER DET DET FOERSTE, DU SER.
-        // Uden det kan ingen finde dig — saa kortet staar, til det er valgt.
-        // ⭐ v4.14.0 · BRUGERNAVNET BOR I INDSTILLINGER (Nicolai: "det
-        // skal lukkes vaek naar det foerst er valgt"). Her staar KUN dit
-        // navn med en kopiér-knap — det er jo det, du skal give en ven.
-        // Mangler navnet, staar der én linje med vejen derhen.
-        // ⭐ v4.16.0 · TILBAGE HVOR DET HØRER TIL (Nicolai: "lad den blive
-        // hvor den var for dem hvor det ikke er oprettet. Når de har lavet
-        // det gemmes det væk"). Et brugernavn, man endnu IKKE har, er ikke
-        // en indstilling — det er et hul, og det hører hjemme dér, hvor
-        // hullet gør ondt: her, hvor man skal bruge det.
-        if (S.mitNavn && !S.navnAaben) {
-          // ⭐ v4.147.0 · BRUGERNAVNET ER LAAST (Nicolai 12/9: «Det skal IKKE
-          //   være muligt at ændre på profilnavnet. Det er unikt … det som
-          //   andre brugere skal søge efter»). Linjen er ikke en knap mere.
-          h += '<div class="lille" style="margin:9px 2px 0;display:flex;align-items:center;gap:7px">' +
-            '<span style="flex:1;min-width:0;padding:4px 0">' +
-            _avatarHtml(S.mitAvatar, 30) + ' ' + (EN?"Username: ":"Brugernavn: ") + '<b style="color:var(--guld);letter-spacing:1px">' + esc(S.mitNavn) + '</b> <span style="opacity:.5">\ud83d\udd12</span></span>' +
-            '<button class="knap valg" style="flex:none;min-height:44px;padding:0 12px;font-size:12px" data-a="kopier" data-v="mitNavn">' + (S.kopieret === "mitNavn" ? (EN?"Copied \u2713":"Kopieret \u2713") : (EN?"Copy":"Kopi\u00e9r")) + '</button></div>' +
-            '<p class="lille" style="margin:3px 2px 0;opacity:.6">' + (EN ? "Your fixed address \u2014 the one friends find you on." : "Din faste adresse \u2014 den, venner finder dig p\u00e5.") + '</p>';
-          // ⭐ v4.136.0 · AVATAREN: figur + farve. Ingen fotos — og det siges.
-          h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-            '<span style="flex:1;min-width:0">\ud83c\udfa8 ' + (EN ? "Your avatar" : "Din avatar") + '</span>' +
-            '<button class="knap valg' + (S.avatarAaben ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="avatarAabn">' + (S.avatarAaben ? (EN?"Close":"Luk") : (EN?"Choose":"Vælg")) + '</button></div>';
-          /* v4.152.0 · kvitteringen står UDEN FOR panelet (princip 70) */
-          if (S.avatarBesked) h += '<p class="lille" style="margin:4px 2px 0;color:' + (S.avatarBesked.fejl ? "var(--tabt)" : "var(--vundet)") + '">' + esc(S.avatarBesked.t) + '</p>';
+  if (S.mitNavn && !S.navnAaben) {
+    h += rk("bio", T_("Om dig", "About you"), S.mitBio ? esc(S.mitBio) : T_("Skriv lidt", "Write a little"), "bioAabn", S.bioAaben, !S.mitBio);
+    if (S.bioAaben) {
+            const _bu = String(S.bioUdkast || "");
+            h += '<div class="kort dev-kant" style="margin-top:9px;padding:12px">' +
+              '<p class="lille" style="margin:0 0 8px">' + (EN
+                ? "A few words about your tennis \u2014 the ones your friends see."
+                : "Et par ord om din tennis \u2014 dem, dine venner ser.") + '</p>' +
+              '<input data-felt="bioUdkast" maxlength="120" placeholder="' + (EN ? "e.g. U12 \u00b7 loves the backhand down the line" : "fx U12 \u00b7 elsker bagh\u00e5nd langs linjen") + '" value="' + esc(_bu) + '" style="font-weight:600">' +
+              '<p id="bio-taeller" class="lille" style="margin:5px 0 0;text-align:right;opacity:.6">' + _bu.length + ' / 120</p>' +
+              '<div class="raekke" style="margin-top:7px">' +
+                '<button class="knap" style="min-height:44px" data-a="bioGem">' + (S.bioSender ? "\u23f3 \u2026" : (EN?"Save":"Gem")) + '</button>' +
+                (S.mitBio ? '<button class="knap valg" style="min-height:44px;color:var(--daempet)" data-a="bioGem" data-v="tom">' + (EN?"Remove":"Fjern") + '</button>' : '') +
+              '</div>' +
+              (S.bioBesked ? '<p class="lille" style="margin:7px 0 0;color:' + (S.bioBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.bioBesked.t) + '</p>' : '') +
+              '</div>';
+          }
+    h += rk("avatar", T_("Avatar", "Avatar"), S.mitAvatar ? T_("Skift", "Change") : T_("Vælg", "Choose"), "avatarAabn", S.avatarAaben, !S.mitAvatar);
+    if (S.avatarBesked) h += '<p class="lille" style="margin:4px 2px 0;color:' + (S.avatarBesked.fejl ? "var(--tabt)" : "var(--vundet)") + '">' + esc(S.avatarBesked.t) + '</p>';
           if (S.avatarAaben) {
             const _u = S.figUdkast || _figurDel(S.mitAvatar) || Object.assign({}, FIG_ARKETYPER[0].p);
             const _uk = _figurKode(_u);
@@ -9038,74 +9083,20 @@ function _profilHtml(EN) {
               (S.mitAvatar ? '<button class="knap valg" style="min-height:44px" data-a="avatarSaet" data-v="">' + (EN ? "Remove avatar" : "Fjern avatar") + '</button>' : '') + '</div>' +
               '</div>';
           }
-          // ⭐ v4.143.0 · BIOEN (Nicolai 12/9: «Jeg VIL have man skal kunne lave en
-          //   lille spiller bio»). Hoejst 120 tegn, kun for venner. Serveren afgoer
-          //   (422 med sit eget ord for hvorfor), skaermen siger det ordret.
-          h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-            '<span style="flex:1;min-width:0">\ud83d\udcdd ' + (EN ? "About you" : "Om dig") + (S.mitBio ? ': <i style="color:var(--kridt)">' + esc(S.mitBio) + '</i>' : ' <span style="opacity:.55">\u2014 ' + (EN ? "nothing yet" : "ikke skrevet endnu") + '</span>') + '</span>' +
-            '<button class="knap valg' + (S.bioAaben ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="bioAabn">' + (S.bioAaben ? (EN?"Close":"Luk") : (EN?"Edit":"Ret")) + '</button></div>';
-          if (S.bioAaben) {
-            const _bu = String(S.bioUdkast || "");
-            h += '<div class="kort dev-kant" style="margin-top:9px;padding:12px">' +
-              '<p class="lille" style="margin:0 0 8px">' + (EN
-                ? "A few words about your tennis \u2014 the ones your friends see."
-                : "Et par ord om din tennis \u2014 dem, dine venner ser.") + '</p>' +
-              '<input data-felt="bioUdkast" maxlength="120" placeholder="' + (EN ? "e.g. U12 \u00b7 loves the backhand down the line" : "fx U12 \u00b7 elsker bagh\u00e5nd langs linjen") + '" value="' + esc(_bu) + '" style="font-weight:600">' +
-              '<p id="bio-taeller" class="lille" style="margin:5px 0 0;text-align:right;opacity:.6">' + _bu.length + ' / 120</p>' +
-              '<div class="raekke" style="margin-top:7px">' +
-                '<button class="knap" style="min-height:44px" data-a="bioGem">' + (S.bioSender ? "\u23f3 \u2026" : (EN?"Save":"Gem")) + '</button>' +
-                (S.mitBio ? '<button class="knap valg" style="min-height:44px;color:var(--daempet)" data-a="bioGem" data-v="tom">' + (EN?"Remove":"Fjern") + '</button>' : '') +
-              '</div>' +
-              (S.bioBesked ? '<p class="lille" style="margin:7px 0 0;color:' + (S.bioBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.bioBesked.t) + '</p>' : '') +
-              '</div>';
-          }
-          // ⭐ v4.132.0 · QR-koden: vis den, lad vennen scanne med kameraet.
-          h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-            '<span style="flex:1;min-width:0">\ud83d\udcf1 ' + (EN ? "Show as a QR code" : "Vis som QR-kode") + '</span>' +
-            '<button class="knap valg' + (S.qrVis ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="qrVis">' + (S.qrVis ? (EN?"Hide":"Skjul") : (EN?"Show":"Vis")) + '</button></div>';
-          if (S.qrVis) {
-            const _svg = _qrSvg(_qrLink());
-            h += '<div class="kort dev-kant dev-kant-guld" style="margin-top:9px;padding:13px;text-align:center">' +
-              (_svg ? '<div id="qr-kode" style="background:#fff;border-radius:12px;padding:10px;display:inline-block;width:min(220px,70vw)">' + _svg + '</div>'
-                    : '<p class="lille" style="margin:0;color:var(--tabt)">' + (EN ? "The QR code could not be drawn." : "QR-koden kunne ikke tegnes.") + '</p>') +
-              '<p class="lille" style="margin:9px 0 0">' + (EN
-                ? "Let your friend scan it with the camera \u2014 the link opens StreakTennis with your name ready. No app yet? The same link lets them create themselves."
-                : "Lad din ven scanne den med kameraet \u2014 linket \u00e5bner StreakTennis med dit navn klar. Ingen app endnu? Samme link lader dem oprette sig.") + '</p></div>';
-          }
-          // ⭐ v4.57.0 · FRAVALGET. Søgningen er global og TIL som
-          // standard (husreglen) — men vejen ud står lige her, ved det
-          // navn, der kan findes. Fra = ude af mappen; eksakt opslag på
-          // navn/ID virker stadig (fravalget lukker mappen, ikke døren).
-          if (S.soegbar !== null) {
-            h += '<div class="lille" style="margin:6px 2px 0;display:flex;align-items:center;gap:7px">' +
-              '<span style="flex:1;min-width:0">\ud83d\udd0d ' + (EN?"Can be found by search":"Kan findes i s\u00f8gning") + '</span>' +
-              '<button class="knap valg' + (S.soegbar ? " til" : "") + '" style="flex:none;min-height:40px;padding:0 14px;font-size:12px" data-a="soegbarSkift">' +
-              (S.soegbarSender ? "\u23f3" : (S.soegbar ? (EN?"ON":"TIL") : (EN?"OFF":"FRA"))) + '</button></div>';
-          }
-        } else if (S.rolle !== "familie" && S.mitVenneId) {
-          h += '<div class="kort dev-kant dev-kant-guld" style="margin-top:9px;padding:13px">' +
-            '<b style="display:block;margin-bottom:4px">\ud83c\udd94 ' + (S.mitNavn ? (EN?"Change your username":"Skift dit brugernavn") : (EN?"Choose your username":"Vælg dit brugernavn")) + '</b>' +
-            '<p class="lille" style="margin:0 0 8px">' + (EN
-              ? "It is what friends use to find you. Pick something you are happy for others to see \u2014 not your surname."
-              : "Det er dét, venner finder dig p\u00e5. V\u00e6lg noget, du er glad for andre ser \u2014 ikke dit efternavn.") + '</p>' +
-            '<input placeholder="' + (EN?"e.g. emma_tk":"fx emma_tk") + '" value="' + esc(S.navnUdkast2) + '" data-felt="navnUdkast2" maxlength="20" style="letter-spacing:1px;font-weight:700">' +
-            (S.navnTjekker
-              ? '<p class="lille" style="margin:6px 0 0;opacity:.7">\u23f3 ' + (EN?"checking\u2026":"tjekker\u2026") + '</p>'
-              : (S.navnLedig
-                ? '<p class="lille" style="margin:6px 0 0;color:' + (S.navnLedig.ledig ? 'var(--vundet)' : 'var(--tabt)') + '">' +
-                  (S.navnLedig.ledig
-                    ? '\u2713 ' + esc(S.navnLedig.navn) + (EN ? " is free" : " er ledigt")
-                    : '\u2715 ' + esc(S.navnLedig.grund || (EN ? "taken \u2014 try another" : "taget \u2014 prøv et andet"))) + '</p>'
-                : '')) +
-            '<div class="raekke" style="margin-top:7px">' +
-            '<button class="knap" style="min-height:44px' + (S.navnLedig && !S.navnLedig.ledig ? ';opacity:.5' : '') + '" data-a="navnGem">' + (S.navnGemmer ? "\u23f3 \u2026" : (EN?"Save":"Gem")) + '</button>' +
-            (S.navnAaben ? '<button class="knap valg" style="min-height:44px" data-a="navnAabn">' + (EN?"Cancel":"Fortryd") + '</button>' : '') +
-            '</div>' +
-            (S.navnBesked ? '<p class="lille" style="margin:7px 0 0;color:' + (S.navnBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.navnBesked.t) + '</p>' : '') +
-            '</div>';
-        }
-        /* v4.164.0 · ID-linjen er væk (Nicolai 13/9: «noget internt i basen») — brugernavnet er adressen */
-  return h;
+  }
+  if (!fam) {
+    const _B = (typeof BENCHMARKS !== "undefined" && BENCHMARKS[S.benchmark]) ? BENCHMARKS[S.benchmark] : null;
+    h += rk("forbillede", T_("Forbillede", "Role model"), _B ? esc(_B.navn) : "Sinner", "sideAabn", false, false, "stil");   /* v5.16.5 · «←» i STIL fører tilbage hertil */
+  }
+  /* ⭐ 5.20.1 · hånden er en fast indstilling: valgt er den kun, når nøglen sai-haand står i lageret */
+  const g = nvHaandGemt(), hk = function (v, id, t) { return '<button data-a="vaelgHaand" data-v="' + v + '" data-bn="' + id + '" aria-pressed="' + (g === v ? "true" : "false") + '">' + t + '</button>'; };
+  h += to("haand", T_("Hånd", "Hand"), hk("hoejre", "haand-h", T_("Højre", "Right")) + hk("venstre", "haand-v", T_("Venstre", "Left"))).replace('data-pr="haand"', 'data-pr="haand" data-nv="haand" data-nv-hvor="profil" data-nv-valgt="' + (g || "") + '"');
+  /* ⭐ v4.57.0 · FRAVALGET: fra = ude af mappen; eksakt opslag på navn virker stadig */
+  if (S.mitNavn && !S.navnAaben && S.soegbar !== null) {
+    const sk = function (til, t) { const nu = !!S.soegbar === til; return '<button data-a="soegbarSkift" aria-pressed="' + (nu ? "true" : "false") + '"' + (nu || S.soegbarSender ? ' disabled' : '') + '>' + (!nu && S.soegbarSender ? "⏳" : t) + '</button>'; };
+    h += to("soegbar", T_("Venner kan finde dig", "Friends can find you"), sk(false, T_("Nej", "No")) + sk(true, T_("Ja", "Yes")));
+  }
+  return h + '</div>';
 }
 
 /* ⭐ 5.25.1 · DATAHEGNET — KAMPE, DER IKKE BLEV AFSLUTTET (20/12: «vi må aldrig kunne miste data»). Kommer «kampen, der var i gang» fra boksen ikke ind
@@ -9741,6 +9732,10 @@ const A = {
   // opstart. (Slette-reglen gælder Nicolais filer, ikke en engangskode
   // i én telefons eget lager.)
   /* ⭐ 5.23.0 · MIT KORT: knappen i Streak Zones titelrække åbner kortet · «Kampen»/«Venner» lever kun i skærmens tilstand · «Fortsæt i browseren» viser døren præcis som før */
+  /* ⭐ 7.2.0 · «Vis min QR-kode» på DIN PROFIL: Mit kort, og «←» fører tilbage til profilen */
+  profilKort: () => { A.mitKortAabn(); if (S.tab === "mitkort") { S._doer = { fra: "opsaet", til: "mitkort" }; render(); } },
+  skanStart: () => { skanStart(); },
+  skanLuk: () => { skanLuk(); render(); },
   mitKortAabn: () => { if (!_kortKan()) return; S.tab = "mitkort"; S.kortVis = "kamp"; S.delAppBesked = null; render(); walletHent(); try { window.scrollTo(0, 0); } catch (_e) {} },
   kortVis: (v) => { S.kortVis = v === "ven" ? "ven" : "kamp"; S.delAppBesked = null; render(); },
   kortVidere: () => { S.kortN5 = false; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
@@ -10542,14 +10537,16 @@ const A = {
     const r = await anmodKald("anmod", { klub: klub }); o.sender = false; if (S.anmod !== o) return;
     if (r && r.anmod) { o.valgt = null; _anmodMin(o, r.anmod); }
     else if (r && r.fejl === "venter") { o.valgt = null; lager.gem("sai-anmod", "1"); }
-    else { o.besked = _anmodFejl(r && r.fejl, S.sprog === "en"); if (r && r.fejl === "bud-findes") { o.valgt = null; A.klubBudHent(true); } }
+    else { o.besked = _anmodFejl(r && r.fejl, S.sprog === "en"); if (r && r.fejl === "bud-findes") { o.valgt = null; A.klubBudHent(true); }
+      if (r && r.fejl === "allerede-i-klubben") { o.valgt = null; if (_tlKodeDoed()) { S.klubKode = ""; lager.gem("sai-klubkode", ""); } A.klubHjem(); } }   /* ⭐ 7.1.9 · klubben har spilleren: telefonen får sin nøgle igen */
     render(); anmodHent(true);
   },
   anmodFortryd: async () => {
     if (!_anmodKan()) return; const o = _anmodS(); if (o.sender) return; o.sender = true; o.besked = null; render();
     const r = await anmodKald("fortryd"); o.sender = false; if (S.anmod !== o) return;
-    if (r && r.fortrudt === true) _anmodMin(o, null); else if (!r || r.fejl) o.besked = _anmodFejl("", S.sprog === "en");
-    render(); anmodHent(true);   /* false = træneren nåede at svare: svaret hentes */
+    if (!r || r.fejl) o.besked = _anmodFejl("", S.sprog === "en");
+    else { _anmodMin(o, null); if (r.fortrudt !== true) { A.klubBudHent(true); A.klubHjem(); } }   /* ⭐ 7.1.9 · mærket er væk, så intet tages imod af sig selv */
+    render(); if (r && !r.fejl) anmodHent(true);
   },
   klubBudHent: async (stille) => {
     if (S.klubBudHenter || !S.spillerNoegle || S.rolle === "familie" || !iDetDelteLag()) return;
@@ -10687,6 +10684,7 @@ const A = {
     if (S.opsAaben === "ejer" && S.portStatus && S.portStatus.ejer) A.ejerHent();
     /* ⭐ v5.0.3 · TEAMET: invitationer hentes, hver gang kortet åbnes — pilotaftenen 15/9: en invitation sendt efter app-start blev aldrig set */
     if (S.opsAaben === "familie") { try { A.teamBudHent(true); } catch (_e) {} }
+    if (S.opsAaben === "spillerprofil") walletHent();   /* ⭐ 7.2.0 */
     /* ⭐ v5.3.7 · Din konto spørger, om en betaling blev afvist (ét ord: «alder») */
     if (S.opsAaben === "konto") S.kontoRum = null;   /* ⭐ v5.10.3 · et tryk på kortet viser fliserne */
     if (S.opsAaben === "konto") { try { A.betalStatus(); } catch (_e) {} try { appleStart(); } catch (_e) {} }   /* ⭐ v5.10.0 · appleStart */
@@ -16384,6 +16382,7 @@ function doerRo() {
   try { document.getElementById("app").getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName) a.currentTime = nu - _doerSidst.t; }); } catch (_e) {}   /* en browser uden getAnimations tegner som før */
 }
 function render() {
+  if (S.skan && !(S.tab === "opsaet" && S.opsAaben === "klub")) skanLuk();   /* ⭐ 7.2.0 · rummet er forladt */
   if (S.tab === "rutiner") S.tab = "hb-hjem";   /* ⭐ 5.20.3 · fanen er taget ud (ejeren 28/11): den, der husker den, lander i Håndbog */
   if (!spoergHar()) { if (S.spoerg || S.spoergTekst || S.spoergLukket) spoergRyd(); if (S.opsAaben === "spoerg") S.opsAaben = null; }   /* ⭐ 5.21.0 · uden flisen: rummet findes ikke, og intet bliver liggende */
   if (S.tab === "spoerg") { S.tab = "opsaet"; S.opsAaben = spoergTil() ? "spoerg" : null; }   /* ⭐ 7.0.0 · rummet bor under ⚙ Indstillinger: den, der husker fanen, lander dér */
@@ -17445,19 +17444,19 @@ function _tegn() {
             '<b style="font-size:17px">' + (S.sprog === "en" ? "Terms & privacy" : "Betingelser & privatliv") + '</b></div>' +
           '<div class="kort" style="padding:16px;text-align:left">' +
           (S.sprog === "en"
-            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent when the answer is fetched — the names the app knows are removed first. The question and the answer are kept on the match: on the phone and in the locked backup. A team that sees everything can read them, and each question can be deleted on its own. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer. We count how many times you have asked the guide each day. On the phone, the app keeps how many analyses each match has received. If you speak a question, the phone turns your speech into text with Apple’s speech recognition. The sound may be sent to Apple, and we only get the text. If you or your team tap “Read aloud”, the text of the answer may be sent to Google’s speech service in the EU, which turns it into sound. The app first removes the names it recognises. A single name may slip through. We keep neither the text nor the sound, only how many characters have been read aloud each day. Otherwise the phone’s own voice reads the answer, if the phone has one.") +
+            ? _b("What lives on the phone", "Your notes stay on the phone. Analyses are computed from numbers. If you write a question yourself under “Ask about the match”, it is sent when the answer is fetched — the names the app knows are removed first. The question and the answer are kept on the match: on the phone and in the locked backup. A team that sees everything can read them, and each question can be deleted on its own. Your tap on how a match felt is kept only on the phone and is sent only when you ask about the match. If you ask the guide how the app works, your question is sent to the same service that writes the match analysis. We keep neither the question nor the answer. We count how many times you have asked the guide each day. On the phone, the app keeps how many analyses each match has received. If you speak a question, the phone turns your speech into text with Apple’s speech recognition. The sound may be sent to Apple, and we only get the text. If you or your team tap “Read aloud”, the text of the answer may be sent to Google’s speech service in the EU, which turns it into sound. The app first removes the names it recognises. A single name may slip through. We keep neither the text nor the sound, only how many characters have been read aloud each day. Otherwise the phone’s own voice reads the answer, if the phone has one. If you scan a card, the code is read on the phone. The picture is not kept and not sent.") +
               _b("The backup", "Your matches (every ball, the result, the plan, the analysis and the answers to the set questions) and your development letter are kept readable with us — without opponents’ names and without your notes — so they come back with your account alone. Names, notes and your own questions with their answers are kept only in a box locked with your password; we cannot open it. The coach's locked copies are also kept for up to 90 days, so they can be brought back after an error. We cannot open them. If the coach deletes their account, they are deleted at once.") +
-              _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log. If a coach invites you to their club with a link, the coach sends it in the app he or she chooses, and we only store which club and coach it came from, and when you said yes.") +
-              _b("What friends see", "Your nickname, your username, your avatar, the few words you may write about yourself (never shown to anyone but friends), your streak and — while a match is live — the score. Never your messages. If you share a match (live or from the archive), the score, tournament and opponent travel with it; friends see the opponent shortened.") +
+              _b("What the club sees", "If you are in a club, your club\u2019s coach sees the full name you write under Your profile \u2014 and your matches, training and assessments. Without a club, nobody sees the full name. Friends never do. If you ask to join a club, the club\u2019s coaches get the player\u2019s full name and username. If they say yes, they can see the matches and the training. If you're on a squad in the club's training programme, your club can write a training session into your log when you've attended \u2014 date and length. If your coach writes the evaluation in a language other than yours, it is translated by the same service that writes the match analysis \u2014 with your name removed before it is sent, and put back afterwards. Your club's coaches can see your tournament plan and suggest tournaments \u2014 you decide yourself. If you share a match live, your club's coaches can follow it. If you send a match analysis to the coach, your club's coaches can read it until you take it back. If you send your development letter to the coach, your club's coaches can read the letter you sent until you take it back. The letter is built on your matches — and if your club's coaches have chosen focus points for you, also on their names and on how many tennis sessions are in your log. If a coach invites you to their club with a link, the coach sends it in the app he or she chooses, and we only store which club and coach it came from, and when you said yes.") +
+              _b("What friends see", "Your nickname, your username, your avatar, the few words you may write about yourself (never shown to anyone but friends), your streak and — while a match is live — the score. Never your messages. If you share a match (live or from the archive), the score, tournament and opponent travel with it; friends see the opponent shortened. If you add your card to Apple Wallet, our server makes it with your first name, your club and your friend link. We do not keep the card. It stays in your Wallet until you delete it.") +
               _b("The email", "Only used to get back in if the password is forgotten. Never shown to anyone, never used for ads. If the player is under 18, the email must belong to a parent or guardian.") +
               _b("Search", "Approved players can find you by searching your username — the result shows username, club and birth year. Turn it off under Settings; exact lookups on your name or ID still work, and any find is only ever a request you accept or decline.") +
               _b("Messages", "A message disappears a day after your friend has read it — never before. At most 200 per conversation, and after 30 days at the latest. Delete removes it for both of you. Notifications show a name and a place — never content. When you take a picture or choose one from your photos, the app only gets that picture, and place and time are removed before it is sent. In a conversation it opens once and is deleted when everyone has seen it — within a day at the latest. A picture on a match is seen only by you, and it stays until you delete the picture, the match or your account.") +
               _b("Price", "If your club pays for its players, you have Full access through the club — and free streaming can be added on top for 49 kr/month. If your club has places with Full access, the first who say yes get a place through a fixed date. The date is shown under Your account. Basic is free and includes 3 AI analyses and 3 live-streamed matches in total; after that one match can be bought for 20 kr (live + AI analysis). Full access is 49 kr/month with 40 AI analyses a month, incl. 3 live-streamed matches per month — an extra live match is 15 kr. Each match can be analysed twice. Full + free streaming is 99 kr/month with live and no limit. Watching is always free. " + (PLATFORM.betaling === "apple" ? "You buy through the App Store: Apple charges the first month when you buy, then every month. You cancel under your Apple subscriptions." : "On the web you pay with " + mpNavn() + ": the first month is charged when you buy, then every month, and you cancel in " + mpNavn() + ". In the app from the App Store you buy through Apple and cancel in the App Store. If you pay with " + mpNavn() + ", the buyer must be 18 or over.") + " If you get a place from your club, we keep which club it is from, when you said yes, and when the place began and ended, for as long as the account exists. The club's administrator only sees how many places are used.") +
               _b("Leaving", "Log out clears your matches, notes and names from the phone. The key to your locked backup stays together with your settings, so the backup can be opened when you log in again or reset your password from the phone. Under Your account you can delete the account yourself — everything is deleted at once" + (PLATFORM.betaling === "apple" ? ". A subscription bought in the App Store does not stop by itself — cancel it under your Apple subscriptions. It cannot be undone." : !S.klubPlusKendt ? ". A subscription in " + mpNavn() + " stops with the account. A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : _vejenUdApple ? ". A subscription bought in the App Store does not stop by itself — cancel it in the App Store: your phone's Settings → your name → Subscriptions. It cannot be undone." : ", including a subscription in " + mpNavn() + ". It cannot be undone.") + " If you are a coach, you can delete your coach account under Your account in StreakCoach — on the web and in the StreakTennis app from the App Store, where StreakCoach is also found.")
-            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med, når svaret hentes — de navne, appen kender, fjernes først. Spørgsmålet og svaret gemmes på kampen: på telefonen og i den låste sikkerhedskopi. Et team, der ser alt, kan læse dem, og hvert spørgsmål kan slettes for sig. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret. Vi tæller, hvor mange gange du har spurgt guiden hver dag. På telefonen gemmer appen, hvor mange analyser hver kamp har fået. Taler du et spørgsmål ind, laver telefonen din tale om til tekst med Apples talegenkendelse. Lyden kan blive sendt til Apple, og vi får kun teksten. Trykker du eller dit team på «Læs højt», kan svarets tekst blive sendt til Googles taletjeneste i EU, som laver den til lyd. Appen fjerner først de navne, den genkender. Et enkelt navn kan slippe med. Vi gemmer hverken teksten eller lyden, kun hvor mange tegn der er læst op hver dag. Ellers læser telefonens egen stemme svaret, hvis telefonen har en.") +
+            : _b("Hvad der bor på telefonen", "Jeres noter bliver på telefonen. Analyser regnes på tal. Skriver I selv et spørgsmål under «Spørg ind til kampen», sendes det med, når svaret hentes — de navne, appen kender, fjernes først. Spørgsmålet og svaret gemmes på kampen: på telefonen og i den låste sikkerhedskopi. Et team, der ser alt, kan læse dem, og hvert spørgsmål kan slettes for sig. Trykket på, hvordan en kamp føltes, gemmes kun på telefonen og sendes kun med, når I spørger ind til kampen. Spørger du guiden om, hvordan appen virker, sendes dit spørgsmål til den samme tjeneste, der skriver kampanalysen. Vi gemmer hverken spørgsmålet eller svaret. Vi tæller, hvor mange gange du har spurgt guiden hver dag. På telefonen gemmer appen, hvor mange analyser hver kamp har fået. Taler du et spørgsmål ind, laver telefonen din tale om til tekst med Apples talegenkendelse. Lyden kan blive sendt til Apple, og vi får kun teksten. Trykker du eller dit team på «Læs højt», kan svarets tekst blive sendt til Googles taletjeneste i EU, som laver den til lyd. Appen fjerner først de navne, den genkender. Et enkelt navn kan slippe med. Vi gemmer hverken teksten eller lyden, kun hvor mange tegn der er læst op hver dag. Ellers læser telefonens egen stemme svaret, hvis telefonen har en. Scanner du et kort, læses koden på telefonen. Billedet gemmes ikke og sendes ikke.") +
               _b("Sikkerhedskopien", "Jeres kampe (hver bold, resultatet, planen, analysen og svarene på de faste spørgsmål) og udviklingsbrevet gemmes læsbart hos os — uden modstandernes navne og uden jeres noter — så de kommer tilbage med kontoen alene. Navne, noter og jeres egne spørgsmål med svar gemmes kun i en boks, der er låst med jeres kodeord; den kan vi ikke åbne. Trænerens låste udgaver gemmes også i op til 90 dage, så de kan hentes frem igen efter en fejl. Vi kan ikke åbne dem. Sletter træneren sin konto, slettes de med det samme.") +
-              _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log. Inviterer en træner dig til sin klub med et link, sender træneren det selv i den app, han eller hun vælger, og vi gemmer kun, hvilken klub og træner det kom fra, og hvornår du sagde ja.") +
-              _b("Hvad venner ser", "Kaldenavn, brugernavn, avatar, de få ord I selv skriver om jer (vises kun for venner — aldrig i søgning), streaken og — mens en kamp er live — stillingen. Aldrig jeres beskeder. Deler I en kamp (live eller fra arkivet), rejser stillingen, turneringen og modstanderens navn med — venner ser modstanderen forkortet.") +
+              _b("Hvad klubben ser", "Er du med i en klub, ser klubbens tr\u00e6ner det fulde navn, I selv skriver under Din profil \u2014 og kampene, tr\u00e6ningen og vurderingerne. Uden klub ser ingen det fulde navn. Venner ser det aldrig. Beder I om at komme med i en klub, får klubbens trænere spillerens fulde navn og brugernavn. Siger de ja, kan de se kampene og træningen. Er du på et hold i klubbens træningsprogram, kan din klub skrive et træningspas i din log, når du er mødt \u2014 dato og længde. Skriver din træner evalueringen på et andet sprog end dit, oversættes den af den samme tjeneste, der skriver kampanalysen \u2014 med dit navn fjernet, før den sendes, og sat på igen bagefter. Klubbens trænere kan se din turneringsplan og foreslå turneringer \u2014 du bestemmer selv. Deler du en kamp live, kan klubbens trænere følge den. Sender du en kamps analyse til træneren, kan klubbens trænere læse den, til du trækker den tilbage. Sender du dit udviklingsbrev til træneren, kan klubbens trænere læse det brev, du sendte, til du trækker det tilbage. Brevet bygger på dine kampe — og har klubbens trænere valgt fokuspunkter til dig, også på navnene på dem og på, hvor mange tennispas der står i din log. Inviterer en træner dig til sin klub med et link, sender træneren det selv i den app, han eller hun vælger, og vi gemmer kun, hvilken klub og træner det kom fra, og hvornår du sagde ja.") +
+              _b("Hvad venner ser", "Kaldenavn, brugernavn, avatar, de få ord I selv skriver om jer (vises kun for venner — aldrig i søgning), streaken og — mens en kamp er live — stillingen. Aldrig jeres beskeder. Deler I en kamp (live eller fra arkivet), rejser stillingen, turneringen og modstanderens navn med — venner ser modstanderen forkortet. Lægger I jeres kort i Apple Wallet, laver vores server det med fornavnet, klubben og jeres venne-link. Vi gemmer ikke kortet. Det ligger i jeres Wallet, til I selv sletter det.") +
               _b("Mailen", "Bruges kun til at komme ind igen, hvis kodeordet glemmes. Vises aldrig for nogen og bruges aldrig til reklamer. Er spilleren under 18, skal mailen tilhøre en forælder eller værge.") +
               _b("Søgning", "Godkendte spillere kan finde dig ved at søge på dit brugernavn — der vises brugernavn, klub og årgang. Slå det fra under Indstillinger; eksakt opslag på navn/ID virker stadig, og et fund er altid kun en anmodning, du selv siger ja eller nej til.") +
               _b("Beskeder", "En besked forsvinder et døgn efter, din ven har læst den — aldrig før. Højst 200 pr. samtale, og senest efter 30 dage. Slet fjerner for jer begge. Notifikationer viser navn og sted — aldrig indhold. Tager du et billede eller vælger et fra dine fotos, får appen kun det billede, og sted og tidspunkt fjernes, før det sendes. I en samtale åbnes det én gang og slettes, når alle har set det — senest efter et døgn. Et billede på en kamp ser kun du, og det ligger der, til du sletter billedet, kampen eller din konto.") +
@@ -18964,10 +18963,10 @@ function _tegn() {
          rum (#rum-skaerm) med «‹ Indstillinger» øverst — kortets krop er urørt. Farven pr. kort: */
       const _opsKant = { spillerprofil: "dev-kant-is", konto: "dev-kant-gron", klub: "dev-kant-guld", familie: "dev-kant-is", beskeder: "dev-kant-grus",
         hjaelp: "dev-kant-grus", spoerg: "dev-kant-is", analyser: "dev-kant-guld", profil: "dev-kant-guld", klubber: "dev-kant-guld", ejer: "dev-kant-gron", anmeld: "dev-kant-roed" };
-      const _opsKort = function(id, ikon, titel, status, statusFarve, krop){
+      const _opsKort = function(id, ikon, titel, status, statusFarve, krop, uden){
         const aaben = S.opsAaben === id;
         if (aaben) _rumAaben = { id: "ops-" + id, a: "opsFold", v: "", tilbage: (EN ? "\u2039 Settings" : "\u2039 Indstillinger"),
-          titel: ikon + " " + titel, html: '<div class="kort" style="padding:14px">' + krop + '</div>' };
+          titel: ikon + " " + titel, html: uden ? krop : '<div class="kort" style="padding:14px">' + krop + '</div>' };   /* ⭐ 7.2.0 · uden = rummet har sine egne kort */
         /* flisen er en .dev-flise som i TRÆN/STATS/Din konto — IKKE et .kort: .kort's tone-regel (5.11.4) ligger efter .dev-kant-* i CSS'en
            og åd farven (målt på skærmbilledet 11/10: klassen stod der, farven gjorde ikke) */
         return '<button class="dev-flise dev-kant ' + (_opsKant[id] || "dev-kant-grus") + '" data-a="opsFold" data-v="' + id + '" style="min-height:84px">' +
@@ -19913,10 +19912,7 @@ function _tegn() {
       if (S.rolle !== "familie") {   /* ⭐ v4.147.0 · alle spillere — navnene bor her */
         _kort.spillerprofil = _opsKort("spillerprofil", "\ud83e\udeaa", (EN ? "YOUR PROFILE" : "DIN PROFIL"),
           esc(SPILLER || "\u2014") + " \u00b7 " + esc(S.mitNavn || (EN ? "no username yet" : "intet brugernavn endnu")) + (S.mitBio ? " \u00b7 \ud83d\udcdd" : ""), "var(--kridt)",
-          '<p class="lille" style="margin:0 0 4px">' + (EN
-            ? "Your names, your avatar and a few words about you. Your nickname is what friends see; your username is your fixed address."
-            : "Dine navne, din avatar og et par ord om dig. Kaldenavnet er det, venner ser; brugernavnet er din faste adresse.") + '</p>' +
-          _profilHtml(EN) + nvProfilHaandHtml(EN));   /* ⭐ 5.20.1 · hånden er en fast indstilling: to fliser under navnene · ⭐ 5.21.2 · for alle */
+          _profilHtml(EN), true);   /* ⭐ 5.20.1 · hånden er en fast indstilling: to fliser under navnene · ⭐ 5.21.2 · for alle */
       }
       // ⭐ v4.101.0 · POSTKASSEN FÅR EN DØR. Siden har ligget i repoet siden
       //   22/8 uden ét link fra appen. Samme scope som appen → åbner indeni.

@@ -1571,7 +1571,7 @@ function snitVurd(s){ const v=Object.values(s.vurdering||{}).map(x=>x.score); re
 // man kunne ikke se paa skaermen, hvad der koerte. Princip 26 siger, at
 // versionsnummeret er en TILSTAND, ikke en taeller: ét blik skal kunne
 // svare "er alt oppe?". Den foelger nu spiller-apperne.
-const VERSION = "v7.2.0 \u00b7 2. januar 2027";
+const VERSION = "v7.2.1 \u00b7 2. januar 2027";
 /* ⭐⭐⭐ v6.39.0 · SKALLEN — trænersiden inde i App Store-appen (SPEC-SKAL-1512, kontrakten K1). Målingen er den samme som i StreakTennis:
    appen serverer sine filer fra sin egen adresse (capacitor:), eller Capacitors eget flag siger det. Alt andet læser PLATFORM.
      app  · trænersiden kører i appen (mappen StreakTennis/ er roden: ./index.html er spillerens app)
@@ -2570,7 +2570,7 @@ Object.assign(EN, {   /* ⭐ v6.37.1 · begge tider på de to valg · ventesætn
   "⚠️ Vælg, hvad der skal gælde: kontoens eller denne telefons.": "⚠️ Choose which counts: your account's or this phone's."
 });
 Object.assign(EN, {   /* ⭐ v6.37.0 · Din konto som fliser — rummet, trinnene og advarslen */
-  "Skift til spiller": "Switch to player", "åbn StreakTennis": "open StreakTennis", "Skift klub": "Change club", "til din konto": "for your account",
+  "Skift til spiller": "Switch to player", "DU ER TRÆNER NU": "YOU ARE A COACH NOW", "Skift til spillerens side?": "Switch to the player side?", "Bliv som træner": "Stay as coach", "åbn StreakTennis": "open StreakTennis", "Skift klub": "Change club", "til din konto": "for your account",
   "{n} spillere i appen": "{n} players in the app", "{n} spiller i appen": "{n} player in the app", "alt bliver på denne telefon": "everything stays on this phone", "Log ud": "Log out",
   "Start forfra": "Start over", "kun denne telefon": "this phone only", "START FORFRA": "START OVER", "Gemmer på din konto …": "Saving to your account …",
   "Trup, vurderinger og login fjernes fra denne telefon. Din konto og klubbens data bliver.": "Squad, ratings and login are removed from this phone. Your account and the club's data stay.", "Det nyeste er ikke gemt på din konto endnu.": "The latest is not saved to your account yet.", "Ja, start forfra": "Yes, start over", "behold alt": "keep everything",
@@ -3666,9 +3666,21 @@ window.addEventListener("popstate", function(e){
   var n = (e.state && +e.state.tp) || 0, frem = n >= _tilbageN; _tilbageN = n; if (frem) return;   /* «frem» i browseren flytter intet på skærmen */
   if (!tilbageInde()) { if (!n) { try { history.back(); } catch (_e) {} } return; }
   if (!n) tilbageLaeg();
-  var k = null; ['[data-act="besk-luk"]', '[data-act="luk-kvartal"]', '[data-act="luk-omraade"]', '[data-act="luk-spiller"]', ".pil-tilbage"].some(function(v){ var l = document.querySelector("#app " + v) || document.querySelector(v); if (l && l.offsetParent !== null) { k = l; return true; } return false; });
+  var k = null; ["#sai-skift-bliv", '[data-act="besk-luk"]', '[data-act="luk-kvartal"]', '[data-act="luk-omraade"]', '[data-act="luk-spiller"]', ".pil-tilbage"].some(function(v){ var l = document.querySelector("#app " + v) || document.querySelector(v); if (l && l.offsetParent !== null) { k = l; return true; } return false; });
   if (k) { _tilbageSelv = true; try { k.click(); } finally { _tilbageSelv = false; } }
 });
+/* ⭐⭐ 7.2.1 · SKIFTET SPØRGER FØRST (ejerens ord 2/1: «man får en advarsel når man skifter imellem spiller og træner»). Kun efter et tryk, og kun for en, der er inde. Ligger uden for appens skærm, så en ny tegning ikke lukker det. */
+function skiftLuk(){ var e = document.getElementById("sai-skift"); if (e) e.remove(); return !!e; }
+function skiftSpoerg(o){
+  skiftLuk(); var fra = document.activeElement, b = document.createElement("div"); b.id = "sai-skift"; b.setAttribute("role", "alertdialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "sai-skift-t");
+  b.style.cssText = "position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,8,15,.78)";
+  b.innerHTML = '<div style="width:100%;max-width:340px;padding:26px 20px 20px;border-radius:22px;text-align:center;background:#141F35;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.6)"><div style="font-size:12px;font-weight:800;letter-spacing:1.4px;color:#F0CF61"></div><div id="sai-skift-t" style="margin:8px 0 20px;font-size:21px;line-height:1.25;font-weight:800;color:#EDF2FA"></div><button class="knap" style="display:block;width:100%;min-height:50px;font-size:16px;background:var(--grus)"></button><button class="knap valg" id="sai-skift-bliv" style="display:block;width:100%;min-height:50px;margin-top:10px;font-size:16px"></button></div>';
+  var k = b.firstChild, kn = b.querySelectorAll("button"); k.children[0].textContent = o.nu; k.children[1].textContent = o.t; kn[0].textContent = o.ja; kn[1].textContent = o.nej;
+  var luk = function(){ skiftLuk(); try { fra && fra.focus && fra.focus(); } catch (_e) {} };
+  kn[0].addEventListener("click", function(){ skiftLuk(); o.goer(); }); kn[1].addEventListener("click", luk); b.addEventListener("click", function(e){ if (e.target === b) luk(); });
+  b.addEventListener("keydown", function(e){ if (e.key === "Escape") luk(); else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === kn[1] ? kn[0] : kn[1]).focus(); } });
+  document.body.appendChild(b); kn[1].focus();
+}
 function tilSpiller(){   /* ⭐ v6.39.0 · i appen er mappen StreakTennis/ roden: spillerens app er ./index.html, og tp-skal-side bliver «spiller» lige før (K2 + K4) */
   if (PLATFORM.app) { try { localStorage.setItem("tp-skal-side", "spiller"); } catch (_e) {} try { window.location.href = "./index.html"; } catch (_e) {} return; }
   try { window.location.href = "StreakTennis/"; } catch (_e) {} }
@@ -5574,11 +5586,11 @@ var _anmodTid = 0;
 function anmodLaas(){ S.anmodLaas = Date.now() + 800; setTimeout(function(){ if (anmodPaa()) render(); }, 850); }   /* ⭐ v7.1.9 · kortene flyttede sig under fingeren: knapperne holder en pause, som koblKort */
 /* ⭐ v7.1.9 · et ja er givet: er spilleren med i klubben, men ikke på telefonens liste endnu, hentes listen — så lander navnet i truppen ad den kendte vej */
 async function anmodLand(){
-  var v = S.anmodVent; if (!v || !v.length || !anmodPaa() || !(await budSendteHent())) return;
+  var v = S.anmodVent; if (!v || !v.length || !(anmodPaa() || skanPaa()) || !(await budSendteHent())) return;
   var inde = function(h2){ return (S.tilmeldinger || []).some(function(x){ return x && x.haandtag === h2; }); };
   var med = (S.budSendte || []).filter(function(b){ return b && b.status === "taget" && b.mine === true && b.haandtag && v.indexOf(b.brugernavn) >= 0; });
   if (med.some(function(b){ return !inde(b.haandtag); })) hentTilmeldinger();
-  S.anmodVent = v.filter(function(n){ return !med.some(function(b){ return b.brugernavn === n && inde(b.haandtag); }); });
+  S.anmodVent = (S.anmodVent || []).filter(function(n){ return !med.some(function(b){ return b.brugernavn === n && inde(b.haandtag); }); });
 }
 async function anmodHent(){
   var noegle = lager.hent("klubkode", ""); if (!noegle || S.anmodHenter || S.anmodSender) return;
@@ -7089,7 +7101,7 @@ var _skanHenter = null;
 function skanPaa(){ return S.tab === "indst" && S.indstVisning === "adgang-skan" && !!lager.hent("klubkode", ""); }
 function skanHent(){
   if (window.SaiSkan && window.jsQR) return Promise.resolve();
-  if (!_skanHenter) _skanHenter = new Promise(function(ja, nej){ var s = document.createElement("script"); s.src = (PLATFORM.app ? "" : "StreakTennis/") + "skan.js?v=7.2.0"; s.onload = function(){ window.SaiSkan && window.jsQR ? ja() : nej(new Error("skan")); }; s.onerror = function(){ s.remove(); nej(new Error("skan")); }; document.head.appendChild(s); }).catch(function(e){ _skanHenter = null; throw e; });
+  if (!_skanHenter) _skanHenter = new Promise(function(ja, nej){ var s = document.createElement("script"); s.src = (PLATFORM.app ? "" : "StreakTennis/") + "skan.js?v=7.2.1"; s.onload = function(){ window.SaiSkan && window.jsQR ? ja() : nej(new Error("skan")); }; s.onerror = function(){ s.remove(); nej(new Error("skan")); }; document.head.appendChild(s); }).catch(function(e){ _skanHenter = null; throw e; });
   return _skanHenter;
 }
 function skanVagt(){   /* kaldes, når skærmen er tegnet: kameraet tændes, når rummet åbnes, og slukkes af sig selv, når pladsen er væk */
@@ -7102,27 +7114,29 @@ function skanVagt(){   /* kaldes, når skærmen er tegnet: kameraet tændes, nå
 }
 function skanNavn(t){   /* kun spillerens eget kort: https://tennis.sportsainalytics.com/…#ven=<brugernavn> */
   var m = /^https:\/\/tennis\.sportsainalytics\.com\/[^#]*#(?:.*&)?ven=([^&]+)/.exec(String(t || "")); if (!m) return "";
-  try { var n = decodeURIComponent(m[1]).trim(); return /^[A-Za-z0-9_\-]{3,20}$/.test(n) ? n : ""; } catch (_e) { return ""; }
+  try { var n = decodeURIComponent(m[1]).trim(); return /^[A-Za-zÆØÅæøå0-9_\-]{3,20}$/.test(n) ? n : ""; } catch (_e) { return ""; }
 }
 function skanSig(t, godt){ try { window.SaiSkan.besked(T(t), godt); } catch (_e) {} }
 async function skanFundet(tekst){
   var n = skanNavn(tekst); if (!n) { skanSig("Det er ikke en spillers kort", false); return; }
 
   var l = S.skan.liste, kendt = l.find(function(x){ return x.n.toLowerCase() === n.toLowerCase(); });
-  if (kendt) { skanSig(kendt.ok ? kendt.n + " er allerede i klubben" : kendt.n + " er allerede inviteret", true); return; }
+  if (kendt && skanStand(kendt) === "ja") { skanSig(kendt.n + " er allerede i klubben", true); return; }   /* ⭐ v7.2.1 · efter et «Nej tak», eller når invitationen er trukket tilbage, spørges der på ny */
+  if (kendt && (S.budSendte || []).some(function(b){ return b && b.status === "afventer" && String(b.brugernavn || "").toLowerCase() === n.toLowerCase(); })) { skanSig(kendt.n + " er allerede inviteret", true); return; }
+  var ind = function(ok){ S.skan.liste = S.skan.liste.filter(function(x){ return x.n.toLowerCase() !== n.toLowerCase(); }); S.skan.liste.unshift({ n: n, ok: ok }); };
   var noegle = lager.hent("klubkode", ""); S.skan.sender = true; var r = await budKald("inviter", { brugernavn: n, navn: String(S.traener || "").slice(0, 40) }); S.skan.sender = false;
   if (!skanPaa() || lager.hent("klubkode", "") !== noegle) return;
-  if (r && r.bud) { n = r.bud.brugernavn || n; l.unshift({ n: n, ok: false }); skanSig(n + " er inviteret", true); }
-  else if (r && r.fejl === "bud-findes") { l.unshift({ n: n, ok: false }); skanSig(n + " er allerede inviteret", true); }
-  else if (r && r.fejl === "allerede-i-klubben") { l.unshift({ n: n, ok: true }); skanSig(n + " er allerede i klubben", true); }
-  else { skanSig(r && r.fejl === "ingen" ? "Det er ikke en spillers kort" : budFejltekst(r).replace(/\.$/, ""), false); return !(r && (r.fejl === "netvaerk" || r.status >= 500)); }
+  if (r && r.bud) { n = r.bud.brugernavn || n; ind(false); S.budSendte = [{ id: r.bud.id, brugernavn: n, status: "afventer", mine: true, t: r.bud.t }].concat(S.budSendte || []); S.anmodVent = (S.anmodVent || []).filter(function(q){ return q !== n; }).concat([n]); skanSig(n + " er inviteret", true); }
+  else if (r && r.fejl === "bud-findes") { ind(false); skanSig(n + " er allerede inviteret", true); }
+  else if (r && r.fejl === "allerede-i-klubben") { ind(true); skanSig(n + " er allerede i klubben", true); }
+  else { skanSig(r && r.fejl === "ingen" ? "Det er ikke en spillers kort" : T(budFejltekst(r)).replace(/\.$/, ""), false); return !(r && (r.fejl === "netvaerk" || r.status >= 500)); }
   render(); S.skan.tid = Date.now(); try { budSendteHent(); } catch (_e) {}
 }
 function skanStand(x){   /* svaret står i klubbens invitationer: det nyeste på brugernavnet */
   var b = (Array.isArray(S.budSendte) ? S.budSendte : []).filter(function(q){ return q && String(q.brugernavn || "").toLowerCase() === x.n.toLowerCase(); }).sort(function(a, c){ return String(c.t).localeCompare(String(a.t)); })[0];
   return x.ok || (b && b.status === "taget") ? "ja" : b && b.status === "afvist" ? "nej" : "venter";
 }
-setInterval(function(){ try { if (!document.hidden && skanPaa() && Date.now() - S.skan.tid > 5500 && S.skan.liste.some(function(x){ return skanStand(x) === "venter"; })) { S.skan.tid = Date.now(); budSendteHent(); } } catch (_e) {} }, 2000);
+setInterval(function(){ try { if (!document.hidden && skanPaa() && Date.now() - S.skan.tid > 5500 && S.skan.liste.some(function(x){ return skanStand(x) === "venter"; })) { S.skan.tid = Date.now(); if ((S.anmodVent || []).length) anmodLand(); else budSendteHent(); } } catch (_e) {} }, 2000);   /* ⭐ v7.2.1 · et ja lander i truppen med det samme, også mens kameraet kører */
 document.addEventListener("visibilitychange", function(){ try { if (!document.hidden && skanPaa() && S.skan.igang && window.SaiSkan && !window.SaiSkan.koerer()) { S.skan.igang = false; skanVagt(); } } catch (_e) {} });
 function skanValg(v){ return !S.linkFast || S.linkTil !== true ? '' : '<div class="skan-valg" role="group"><button data-act="indst-vis" data-v="adgang-inviter" aria-pressed="' + (v === 0) + '">Vis min kode</button><button data-act="indst-vis" data-v="adgang-skan" aria-pressed="' + (v === 1) + '">Scan spiller</button></div>'; }
 function skanKortet(){
@@ -8015,7 +8029,7 @@ function indstKonto(){   /* v6.8.0 · 👤 din konto — log ud · skift klub ·
         '<button class="knap valg' + (S.skiftAaben ? ' til' : '') + '" style="flex:none;padding:8px 12px;font-size:12.5px" data-act="skift-aabn">' +
         (S.skiftAaben ? '\u2715 Luk' : '\ud83d\udd04 Skift klub') + '</button></div>' +
         skiftKlubKort(_k);
-      h += '<div class="raekke" style="margin-top:9px"><button class="knap valg" style="flex:none;padding:8px 12px;font-size:12.5px" data-act="til-spiller">🎾 Skift til spiller · åbn StreakTennis</button></div>';   /* ⭐ v6.36.0 · gitteret i ⚙ Indstillinger er urørt */
+      h += '<div class="raekke" style="margin-top:9px"><button class="knap valg" style="flex:none;padding:8px 12px;font-size:12.5px" data-act="til-spiller" data-v="skift">🎾 Skift til spiller · åbn StreakTennis</button></div>';   /* ⭐ v6.36.0 · gitteret i ⚙ Indstillinger er urørt */
     } else {
       h += '<p class="lille" style="margin:7px 0 0">' + (PLATFORM.app ? "Der er ingen konto p\u00e5 denne telefon. Alt, du laver her, bliver p\u00e5 telefonen \u2014 og forsvinder, hvis appen slettes." : "Der er ingen konto p\u00e5 denne telefon. Alt, du laver her, bliver p\u00e5 enheden \u2014 og forsvinder, hvis browseren ryddes.") + '</p>';   /* ⭐ v6.39.0 */
     }
@@ -8214,7 +8228,7 @@ function indstOversigt(){   /* v6.8.0 · fliserne — hver bærer sin status, s�
     (((S.minRolle || lager.hent("minrolle", "")) === "admin") ? prgFlise("indst-vis", "aftale", "🏷️", "Klubbens aftale", aftaleFliseStatus(), (S.aftale && S.aftale.d && S.aftale.d.over) ? "dev-kant-guld" : "dev-kant-staal") : "") +   /* ⭐ v6.24.0 · kun admin */
     (beskKendt() ? prgFlise("indst-vis", "beskeder", "💬", "Beskeder", "sendte beskeder · ny besked om et pas", "dev-kant-staal") : "") +   /* ⭐ v6.33.0 */
     (scoreKendt() ? prgFlise("indst-vis", "score", "🎯", "Trænerens score", scoreFliseStatus(), "dev-kant-staal") : "") +   /* ⭐ v6.34.0 · alle trænere ser den — kun admin ændrer */
-    prgFlise("til-spiller", "", "🎾", "Skift til spiller", "åbn StreakTennis", "dev-kant-staal") +   /* ⭐ v6.37.2 · den sidste flise, for alle roller */
+    prgFlise("til-spiller", "skift", "🎾", "Skift til spiller", "åbn StreakTennis", "dev-kant-staal") +   /* ⭐ v6.37.2 · den sidste flise, for alle roller */
     '</div>';
   if (S.syncBesked) h += '<p class="lille" style="margin:10px 0 0;color:' + (S.syncBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.syncBesked.t) + '</p>';
   return h;
@@ -9295,7 +9309,7 @@ document.addEventListener("click", function(e){
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, v = t.dataset.v;
   if (S.slet && String(act).indexOf("slet-") !== 0 && act !== "sprog-saet") { if (S.slet.henter) return; sletSlut(); }   /* ⭐ v6.40.0 · kodeordet glemmes, når trinnet forlades */
-  if (act==="til-spiller"){ tilSpiller(); return; }   /* ⭐ v6.36.0 · skiftet til spillerens app — dørens knap og knappen under Din konto */
+  if (act==="til-spiller"){ if (v === "skift") skiftSpoerg({ nu: T("DU ER TRÆNER NU"), t: T("Skift til spillerens side?"), ja: T("Skift til spiller"), nej: T("Bliv som træner"), goer: tilSpiller }); else tilSpiller(); return; }   /* ⭐ v6.36.0 · skiftet til spillerens app — dørens knap og knappen under Din konto */
   if (t.dataset.goerNu !== undefined) S.vejTilbage = S.tab;   /* ⭐ v6.25.4 · døren: en knap fra HJEM eller Gør nu husker, hvor den stod — ← går dertil */
   else if (act === "tab") S.vejTilbage = null;   /* bundbaren, fliserne og ← selv starter forfra — ← går til HJEM som før */
   if ((act==="boks-hent" || act==="boks-send") && S.tab === "indst" && kontoHar()) {   /* ⭐ v6.37.0 · de to valg i advarslen spørger først */

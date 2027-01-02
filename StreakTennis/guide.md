@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.8
+Passer til: StreakTennis v7.2.0
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -272,7 +272,7 @@ Under **TEAMET** står **Forlad teamet**.
 ## 10 · Din klub
 
 ### Sådan kommer du med i din klub
-Scan din træners QR-kode, og sig **Ja tak**. Du kan også selv spørge: Tryk **Indstillinger** → **DIN KLUB**, vælg din klub, og tryk **Bed om at komme med**. Siger træneren ja, er du med. Klubben kan også invitere dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Din træner har ét link til alle sine spillere. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
+Scan din træners QR-kode med telefonens kamera, eller tryk **Indstillinger** → **DIN KLUB** → **Scan din træners kode**, og tag imod. Du kan også selv spørge: Tryk **Indstillinger** → **DIN KLUB**, vælg din klub, og tryk **Bed om at komme med**. Siger træneren ja, er du med. Klubben kan også invitere dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Din træner har ét link til alle sine spillere. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
 
 ### Hvad ser klubben?
 Klubbens trænere ser dine egne kampe og din træning og det fulde navn fra din profil. Hele listen står under **Betingelser & privatliv** (kapitel 12).
@@ -324,10 +324,10 @@ Tryk **Slet min konto** under DIN KONTO, skriv dit kodeord og bekræft. Alt om d
 ## 12 · Profil, notifikationer, håndbog og hjælp
 
 ### Din profil
-Under **Indstillinger** → **DIN PROFIL** står dine navne, din avatar og et par ord om dig. Kaldenavnet er det, venner ser; brugernavnet er din faste adresse.
+Under **Indstillinger** → **DIN PROFIL** står dit kort øverst: tryk **Vis min QR-kode**, og lad en ven scanne den. Under kortet trykker du på den linje, du vil rette: kaldenavn, fulde navn til din træner, årgang, et par ord om dig, avatar og forbillede. Kaldenavnet er det, venner ser; brugernavnet er din faste adresse.
 
 ### Din hånd
-Nederst under **DIN PROFIL** vælger du hånden med fliserne **Højre hånd** og **Venstre hånd**. Appen husker valget, også når den er lukket helt. Hånden følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen.
+Nederst under **DIN PROFIL** vælger du hånden: **Højre** eller **Venstre**. Appen husker valget, også når den er lukket helt. Hånden følger profilen: din egen profil har sin, og hvert team, du er med på, har sin egen.
 
 ### Notifikationer
 Under **Indstillinger** → **NOTIFIKATIONER** trykker du **Slå notifikationer til** og vælger selv hvilke: når din streak er ved at falde, når en ven eller træneren skriver, venneanmodninger, når din analyse er klar, og når en ven spiller live. Der kommer intet mellem 21 og 07. I appen fra App Store er du klar, når du har sagt ja. Bruger du StreakTennis i en browser på iPhone eller iPad, så hent appen i App Store, og log ind med dit brugernavn. Dine data følger din konto.

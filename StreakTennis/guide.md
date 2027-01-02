@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.1.7
+Passer til: StreakTennis v7.1.8
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -37,7 +37,7 @@ Tryk **Glemt kodeord** ved log ind. Har du kampe på en anden telefon, så åbn 
 Alle herinde er nogen, man kender. Åbn **KAMP**, skriv dit fornavn og gerne en linje om, hvem du er, og tryk **Bed om at komme ind**. Én person får dit fornavn og din linje og siger ja. Imens står der «Du står på listen», og dine træninger og din streak tæller allerede. Tryk **Tjek igen** for at se, om du er lukket ind.
 
 ### Er du i en klub?
-Så inviterer klubben dig: på dit brugernavn eller med et link fra din træner — se kapitel 10.
+Så kom med i klubben: med et link fra din træner, med trænerens QR-kode, eller bed selv om at komme med — se kapitel 10.
 
 ### Er du træner i en klub?
 Trænere bruger StreakCoach. Knappen **Er du træner? Åbn StreakCoach** står nederst på forsiden: tryk på den, og trænersiden åbner.
@@ -246,7 +246,7 @@ Et rum er en flok venner samme sted. Under **RUM** i Beskeder trykker du **Lav e
 Tryk **Del StreakTennis** i Beskeder.
 
 ### Dit kort
-Øverst til højre i **Beskeder** står knappen **Mit kort**. Den viser dit navn, din streak og en QR-kode. Den, der scanner koden, kan bede om at blive din ven — du siger selv ja til hver ven. Tryk **Del** for at sende linket.
+Øverst til højre i **Beskeder** står knappen **Mit kort**. Den viser dit navn, din streak og en QR-kode. Den, der scanner koden, kan bede om at blive din ven — du siger selv ja til hver ven. Tryk **Del** for at sende linket. På iPhone kan du lægge kortet i Apple Wallet: Tryk på mærket under knappen **Del**, og tryk **Tilføj**.
 
 ---
 
@@ -272,7 +272,7 @@ Under **TEAMET** står **Forlad teamet**.
 ## 10 · Din klub
 
 ### Sådan kommer du med i din klub
-Klubben inviterer dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Din træner har ét link til alle sine spillere. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
+Scan din træners QR-kode, og sig **Ja tak**. Du kan også selv spørge: Tryk **Indstillinger** → **DIN KLUB**, vælg din klub, og tryk **Bed om at komme med**. Siger træneren ja, er du med. Klubben kan også invitere dig på dit brugernavn. Invitationen står under **Venter på dig** øverst på HJEM og under **Indstillinger** → **DIN KLUB**: tryk **Ja tak** eller **Nej tak**. Invitationen kan også komme som et link fra din træner. Har du ikke appen endnu, så hent den, og tryk på linket igen: når du opretter dig, står der, hvem der inviterer, og knappen hedder **Ja tak · opret mig**. Vil du oprette dig uden klubben, trykker du **Opret uden klub**. Har du allerede en konto, åbner linket **DIN KLUB**: tryk **Tag imod som @** og dit brugernavn, eller **Nej tak**. Står du i en anden klub, siger kortet det, før du flytter. Din træner har ét link til alle sine spillere. Siger du ja, deler du træning og kampe med klubbens trænere. Betaler din klub for sine spillere, har du Fuld adgang gennem klubben. Har du en plads fra din klub, har du Fuld adgang til og med en fast dato — datoen står under Din konto.
 
 ### Hvad ser klubben?
 Klubbens trænere ser dine egne kampe og din træning og det fulde navn fra din profil. Hele listen står under **Betingelser & privatliv** (kapitel 12).
@@ -342,7 +342,7 @@ Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før **HÅNDBOG & H
 Under **Indstillinger** → **HÅNDBOG & HJÆLP** står også **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
 
 ### Skift til StreakCoach
-Flisen **ER DU TRÆNER?** står sidst under **Indstillinger** på din egen side. Ser du et team, skifter du først til din egen spiller under **SKIFT VISNING**. Tryk på den for at skifte til StreakCoach, trænernes side.
+Flisen **ER DU TRÆNER?** står sidst under **Indstillinger** på din egen side. Ser du et team, skifter du først til din egen spiller under **SKIFT VISNING**. Tryk på **ER DU TRÆNER?** for at skifte til StreakCoach, trænernes side.
 
 ---
 

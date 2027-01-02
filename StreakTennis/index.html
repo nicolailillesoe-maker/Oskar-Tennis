@@ -656,7 +656,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.1.7 · 1. januar 2027";
+const VERSION = "v7.1.8 · 2. januar 2027";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -1610,7 +1610,7 @@ function _streakVenner(EN) {
 }
 function _streakHale() { const n = minStreak().streak; return n > 0 ? " · 🔥 " + n + (S.sprog === "en" ? " in a row" : " i træk") : ""; }
 function minStreak() {
-  return _streakDage(S.fysLog, S.ttLog, new Date().toISOString().slice(0,10));
+  return _streakDage(S.fysLog, S.ttLog, dkDato(0));
 }
 // ⭐⭐ v4.112.0 · DET, SERVEREN HAR AF PAS, KOMMER HJEM — begge veje.
 //   Oskar 7/9: «Hvorfor er den væk?» — 0 i Streak Zone, mens serveren havde
@@ -1652,7 +1652,7 @@ function ugeMaal(fysLog) {
   const MAAL = 3;
   const taelling = {};
   fysLog.forEach((e) => { const n = ugeNoegle(e.d); taelling[n] = (taelling[n] || 0) + 1; });
-  const nuISO = new Date().toISOString().slice(0, 10);
+  const nuISO = dkDato(0);
   const nu = ugeNoegle(nuISO);
   const denneUge = taelling[nu] || 0;
   // Streak: sammenhængende uger med målet nået — bagud fra sidste uge, + denne uge hvis nået
@@ -5036,6 +5036,75 @@ function klubBudFejltekst(r) {
   if (k === "format") return EN ? "That is not a code from a club." : "Det er ikke en kode fra en klub.";
   if (k === "kraever-spillernoegle") return EN ? "A club is joined by the player — not from the team view." : "En klub tilknyttes af spilleren selv — ikke fra team-visningen.";
   return EN ? "No connection — try again." : "Ingen forbindelse — prøv igen.";
+}
+/* ⭐⭐⭐ 7.1.8 · SPILLEREN BEDER SELV OM AT KOMME MED (ejerens ord 1/1 og 2/1: «Han vil have spillerne skal kunne tilføje sig selv til klubben/træneren.. så de kan requeste
+   det» · «hvorfor skal man nu have en kode sendt rundt?»). Motoren klub-anmod: spilleren vælger klubben, træneren siger ja, og appen tager selv imod gennem
+   klub-bud — samme vej som en invitation. Kodefeltet er væk. På telefonen står kun mærket sai-anmod («der er bedt»), aldrig hvem eller hvor. */
+const ANMOD_URL = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/klub-anmod";
+function _anmodKan() { try { return VISNING !== "team" && S.rolle !== "familie" && !!S.spillerNoegle && String(S.spillerNoegle).indexOf("fam-") !== 0 && iDetDelteLag(); } catch (_e) { return false; } }
+function _anmodIKlub() { return !!S.klubKode && !_tlKodeDoed(); }
+function _anmodBedt() { return lager.hent("sai-anmod") === "1"; }
+function _anmodS() { if (!S.anmod || S.anmod.noegle !== S.spillerNoegle) S.anmod = { noegle: S.spillerNoegle, klubber: null, min: null, hentet: false, fejl: false, valgt: null, sender: false, besked: null }; return S.anmod; }
+async function anmodKald(handling, krop) {
+  const st = new AbortController(), ur = setTimeout(function () { st.abort(); }, 12000);
+  try {
+    const r = await fetch(ANMOD_URL, { method: "POST", signal: st.signal, headers: { "content-type": "application/json", "x-spiller-noegle": S.spillerNoegle }, body: JSON.stringify(Object.assign({ handling: handling }, krop || {})) });
+    const d = await r.json().catch(function () { return {}; });
+    return r.ok ? d : { fejl: d.kode || "netvaerk" };
+  } catch (_e) { return { fejl: "netvaerk" }; } finally { clearTimeout(ur); }
+}
+function _anmodMin(o, m) { o.min = m && m.klub ? m : null; if (o.min && o.min.status !== "nej") lager.gem("sai-anmod", "1"); else if (_anmodBedt()) lager.slet("sai-anmod"); }
+let _anmodHenter = false, _anmodUr = null;
+/* rum = DIN KLUB er åben. Ellers spørges der kun, når der er bedt fra denne telefon. Er svaret et ja, tager appen selv imod — men kun, hvis spilleren ikke er
+   kommet i en klub imens; så står det som en almindelig invitation. */
+async function anmodHent(rum) {
+  if (_anmodHenter || !_anmodKan() || (_anmodIKlub() && !_anmodBedt()) || (!rum && !_anmodBedt())) return;
+  _anmodHenter = true; const o = _anmodS(), foer = JSON.stringify([o.min, o.klubber, o.fejl, o.hentet]);
+  try {
+    const m = await anmodKald("min"); if (S.anmod !== o || o.noegle !== S.spillerNoegle || o.sender) return;
+    if (m && "anmod" in m) { _anmodMin(o, m.anmod); o.fejl = false; } else o.fejl = true;
+    if (o.min && o.min.status === "ja") {
+      if (_anmodIKlub()) { _anmodMin(o, null); return; }
+      if (o.min.bud && !S.klubBudSvarer) { await A.klubBudSvar(o.min.bud, true); if (_anmodIKlub()) _anmodMin(o, null); }
+      return;
+    }
+    if (rum && !o.fejl && (!o.min || o.min.status === "nej")) { const k = await anmodKald("klubber"); if (S.anmod !== o) return; if (k && Array.isArray(k.klubber)) o.klubber = k.klubber.map(String); else o.fejl = true; }
+    o.hentet = true;
+  } finally {
+    _anmodHenter = false; clearTimeout(_anmodUr);
+    if (S.anmod === o && S.opsAaben === "klub" && S.tab === "opsaet") {
+      if (foer !== JSON.stringify([o.min, o.klubber, o.fejl, o.hentet])) render();
+      if (o.min && o.min.status !== "nej") _anmodUr = setTimeout(function () { if (S.opsAaben === "klub" && S.tab === "opsaet" && document.visibilityState === "visible") anmodHent(true); }, 15000);   /* træneren står måske lige ved siden af */
+    }
+  }
+}
+function _anmodFejl(k, EN) {
+  if (k === "loft") return EN ? "You have asked several times today. Try again tomorrow." : "Du har spurgt flere gange i dag. Prøv igen i morgen.";
+  if (k === "uden-konto") return EN ? "Choose a username under Your profile first." : "Vælg et brugernavn under Din profil først.";
+  if (k === "bud-findes") return EN ? "The club has already invited you. The invitation is here." : "Klubben har allerede inviteret dig. Invitationen står her.";
+  if (k === "allerede-i-klubben") return EN ? "You are already in the club." : "Du er allerede med i klubben.";
+  if (k === "ukendt-klub") return EN ? "The club cannot be found any more." : "Klubben kan ikke findes længere.";
+  return EN ? "That did not work. Try again in a moment." : "Det lykkedes ikke. Prøv igen om lidt.";
+}
+/* spilleren er med i en klub: navnet og det, trænerne ser */
+function klubMedHtml(EN) { return '<div style="text-align:center;padding:6px 4px 14px"><div style="font-size:36px;line-height:1.1">🏛</div><b style="display:block;font-size:17px;margin-top:8px;text-wrap:balance">' + (S.minKlub ? esc(S.minKlub) : (EN ? "You are in a club" : "Du er med i en klub")) + '</b><p class="lille" style="margin:5px 0 0;text-wrap:balance">' + (EN ? "The coaches can see your matches and your training." : "Trænerne kan se dine kampe og din træning.") + '</p></div>'; }
+function anmodHtml(EN) {
+  const qr = '<p class="lille" data-anmod="qr" style="margin:14px 0 0;text-align:center;text-wrap:balance">' + (EN ? "Got your coach’s QR code? Scan it, and you’re in." : "Har du trænerens QR-kode? Scan den, så er du med.") + '</p>';
+  const top = function (ikon, t, u) { return '<div style="text-align:center;padding:6px 4px 0"><div style="font-size:36px;line-height:1.1">' + ikon + '</div><b style="display:block;font-size:17px;margin-top:8px;text-wrap:balance">' + t + '</b>' + (u ? '<p class="lille" style="margin:5px 0 0;text-wrap:balance">' + u + '</p>' : '') + '</div>'; };
+  const o = _anmodKan() ? _anmodS() : null, tom = top("🏛", EN ? "You are not in a club yet" : "Du er ikke i en klub endnu", EN ? "If your coach invites you, it shows up here." : "Inviterer din træner dig, står det her.") + qr;
+  if (!o) return tom;
+  const bes = o.besked ? '<p class="lille" style="margin:10px 0 0;text-align:center;color:var(--tabt)">' + esc(o.besked) + '</p>' : '', ro = o.sender ? ' disabled' : '';
+  if (o.min && o.min.status === "ja") return top("🎾", esc(o.min.klub) + (EN ? " said yes" : " har sagt ja"), EN ? "One moment …" : "Et øjeblik …");
+  if (o.min && o.min.status === "afventer") return top("⏳", esc(o.min.klub) + (EN ? " has your message" : " har fået din besked"), EN ? "The answer comes here." : "Svaret kommer her.") + bes +
+    '<button class="knap valg" data-a="anmodFortryd"' + ro + ' style="display:block;width:auto;min-height:44px;margin:16px auto 2px;padding:0 26px">' + (EN ? "Undo" : "Fortryd") + '</button>';
+  if (o.valgt) return top("🏛", esc(o.valgt), EN ? "The coaches get your full name and username. If they say yes, they can see your matches and your training." : "Trænerne får dit fulde navn og brugernavn. Siger de ja, kan de se dine kampe og din træning.") + bes +
+    '<button class="knap" data-a="anmodSend"' + ro + ' style="width:100%;min-height:50px;margin-top:16px;background:var(--grus)">' + (o.sender ? "⏳ …" : EN ? "Ask to join" : "Bed om at komme med") + '</button>' +
+    '<button class="knap valg" data-a="anmodVaelg" data-v=""' + ro + ' style="width:100%;min-height:44px;margin-top:8px">' + (EN ? "Back" : "Tilbage") + '</button>';
+  const nej = o.min && o.min.status === "nej" ? '<p class="lille" style="margin:0 0 12px;text-align:center;text-wrap:balance">' + (EN ? "It did not work out this time. Talk to the coach at " : "Det blev ikke til noget denne gang. Tal med træneren i ") + esc(o.min.klub) + '.</p>' : '';
+  if (o.klubber && o.klubber.length) return nej + '<b style="display:block;font-size:17px;text-align:center;margin:4px 0 12px">' + (EN ? "Find your club" : "Find din klub") + '</b>' +
+    o.klubber.map(function (k) { return '<button class="kort dev-kant dev-kant-grus vb" data-a="anmodVaelg" data-v="' + esc(k) + '"><span style="font-size:24px">🏛</span><span style="flex:1;min-width:0"><b>' + esc(k) + '</b></span><span class="dev-pil">→</span></button>'; }).join("") + bes + qr;
+  if (!o.hentet && !o.fejl) return top("🏛", EN ? "Finding the clubs …" : "Finder klubberne …", "") + qr;
+  return nej + tom;
 }
 async function teamBudKald(handling, krop, noegle) {
   const sn = noegle || egenNoegle();
@@ -8629,6 +8698,35 @@ function _kortStilling() {
   if (!_liveDone && (sh.length || g !== "0-0")) sh.push(g);
   return sh.join(" · ");
 }
+/* ⭐⭐ 7.1.8 · KORTET I APPLE WALLET (ejerens ja 1/1: «bygget ind i appen»). Motoren wallet-kort laver spillerens kort — fornavn, klub og venne-linket, det samme
+   som «Mit kort» viser — og svarer med et link, der gælder i 10 minutter. Det hentes, når «Mit kort» åbner, så trykket er et almindeligt link, telefonen selv
+   åbner. Knappen tegnes kun på iPhone og iPad og kun, når motoren har sagt ja; et nej og en fejl giver ingen knap og ingen besked. Intet gemmes på telefonen. */
+const WALLET_TIL = true;
+const WALLET_URL = "https://dihzphfsffritfszqkko.supabase.co/functions/v1/wallet-kort";
+const WALLET_MAERKE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATkAAABiCAYAAAAr36RxAAAyQklEQVR42u2dd3gVZdq47ymnpJ4kREINEELoVWpoUlUwdBSx7NpxLbuugp8ddtfPAmJbP9e27rq4FkDUFUQEpCgiiBQFEmqAQKQmOUlOm/L+/ghnfukEElwhc1/XuS7InJlzzjszzzz9kYQQVMXq1avZs2cP0dHRAJimiSzLSJKEEAJJkjAMw6UoSoIkSamGYbSVZbm5oijNFUWJA6JkWY6WJMkphFAkSVKq+zwbG5t6gZAkyQAMIURICFEkhCgyDOOUYRiHDMM46HQ6t5umeVDTtFNRUVG6EILi4mJUVcUwDOLi4gDwer2YpomiKACMGjWKmJiYMh+m1vbbSpLUWgiRBnQEWkuS1FSW5aayLHskSYqUZTlKkiQHIIeFo42Njc1pIaeZplkshCgWQuSZptkUaGaaZgMhRCaQCeyrzYecq5DzAL8BRjocjl6KojR0OByYpkl+fj55eXkUFxcTDAYJhULouo5pmmUEnC3sbGzqF5IkWf8+bREqqqoqbrfb7XQ6G0RHRycnJCR09Xg8mKaJruvIsnxA1/WNpmkukSTpn4B5voVcQ0mSHnS5XFcJIdJ8Ph8HDx4kKyuLXbt2kZubi9/vx+fzEQqFMAyjjICzBZuNjU1Y4EmShCzLqKqKqqq4XC4iIyOJiIigefPmtG3blrS0tBZJSUktnE7nJFVV/6Bp2vtCiBckSfKfDyE3xel0PhUREdEyNzeXbdu2sXTpUg4dOoTf77fPmo2NTY0JKzyGYaBpGgCFhYXW9qysLFasWEFkZCRpaWmMHDmSDh06dLnkkku6eL3eSbquz5BleUWdCDlJkiINw/hrXFzcTcXFxXzyySf85z//ITc31z5TNjY251UQFhcXs3nzZjZv3kzr1q0ZP348AwcO7CGEWF5YWPikLMuPmqZ57kJOUZRWQoh/xsfHD8zKyuKdd95h8+bN9urb2Nj84uzdu5c5c+awbt06brrpJpo0afKI1+ttDUwDCqpU1NasWVPhj6clY+v8/PxPhRAdNm3axEsvvYTX67VX2sbG5r9OUlISDzzwAO3bt6ewsHCpJEmTgOLKUkiUwYMHk5eXV+Z18uRJV35+/r/dbnefFStW8MILL9h+Nxsbm18NxcXFbNiwgebNm9OqVavUUCjUWJKkT9q0aYPL5SrzXjkyMpLyr4iIiFeTkpKGb9y4kTfeeANd1+1VtbGx+VVRUFDAK6+8wu7du4mJiblJ07RHw4ULZTS5yZMnlzdVr/Z4PE/u2rWL2bNnU1xcbK+mjY3NrxK/38+PP/5I79698Xg8g4PB4NLi4uLDpS3T8oGHS5xO5+zi4mLefPNNCgoK7FW0sbH5VXPkyBHmzZvH/fffr2zbtu15l8t1GaBZ5qqu6+i6jmEYCCFmOJ3O5C+//JLt27fbq2djY3NB8NVXX7F+/XoSExPTVVW9OSoqynK/yeFsY0mSPE6nc8rRo0f55JNP7FWzsbG5oPj4448pKChAUZRbdF2XwgqcHBsbi8fjweVy3WiaZrPNmzdz9OhRe8VsbGwuKH766Sf27NkD0DUQCIzSNA1N05CLioooKiqSdV3PCAQCfPnll/Zq2djYXJCsWLGCUCjkVFV1vMPhwOFwIAeDQUcgEGgFdM3NzWXfvn32StnY2FyQbN26FZ/PhxCiu6Zp0ZqmIbtcrgSn09lJUZSGWVlZVrGsjY2NzYVGYWEhBw4cQJbldoZhtDUMI1IWQqSZptnJ4XCQlZVlr5KNjc0Fi2EYZGZmoqpqpKIobVVVTVQNw2gjhEgRQvDzzz/bq2RjY3NBc/jw4XA79BbAAVWW5RaSJDXLz8/H5/PZK2RjY3NBc+rUqfAcmuZAS1VRlGayLDc5derUeRVysqLQqmUysbGxuF1OZEVBlmSQLuLVFqDpGgF/gKKiYo4eO0ZhYZF9FdrYnEdOZ4wgy3JTIURzVZKkREVRGvh8vvMWdOjcqQMZGVdyaY9uNGrUiKgoN06HE0WRuVgbokuAKSAYDOIt8HLyVB579+7jy+Vf8cWylfXiYlMUBcMw7LvO5hdF0zSKi4vxeDweIUScKklSNBAZHjhTl0RERnDNpPHc9btbaZOaSnFRIZg6CBOE4KIf+SBBrDuKS+JiaN2qBQMHpDNxwjhe+b/XefmV1wkGg3X+kREREaSkpHDkyBHy8vJqdaxmzZrx4osvomkat956K0VFNddCW7ZsyWuvvcaOHTt4/PHHy7S2trE5n+i6TiAQID4+PkoIEaNKkuSWJMkdDAbr9KkbGRnBtGk3c9stNxEfF0veyWP4NUF2EXhDYAguWi2uNKoMCS5o7A4R6fejOJzcf/89aFqIl/76ep0P93n88ce56aab2LZtG5MnT65Vk4W4uDgmTJgAwF133XVWQi4hIYGRI0fSrl07nnzySVvI2fyimlwgEECSpCggWpUkySlJkiNcpF9XdOrUgasnTSA6MoKgr4hDRYKPD5hkF0LILBFw9UHIyUCUCo0jYGAjmR6JISThZOLEsXzx5Up27d6HWUfrHh8fz5133onH42HEiBF069aN1atX1/qJGAwGOVMf/couNIDjx4+f1b7PP/88Y8eO5c477+SLL76w71gbzmU2xOlrThVCKKokSaokSXL5uai1HTfWs0c3EuI8mKbOcb/JJwcF3xwD0wRZrl+LftQPB4rhRNAk1inTNUIjMaEB/fr2IedwLkV1FIy48sor8Xg8hEIhnE4n119/fa2E3H+Dli1b0qpVK2tCuo1NLcceSrIQQgGoSyHndDpp36EdsiwR0nUyTwm+PVZybKcCqgQqot68nEqJ1vpjHqw/bhLQdKIiXXTr0olIt7vOTuq0adMQQvDwww+zbds2rr32Who0aFDj/WNjY8tqoWfxNCrfV7/0IGHOMvwPcOzYMWoa3Cj/vW1sTmt0khBCUsNDXusSp1MlISEeRZEpCpkcKjYxDIEs//95i9SbQdMlayuLEuF+sEgiP2iSFO0mMbEBqqrWyaekpqYycOBADh06xPPPP0+XLl3o0qUL48aN46233qr2aXfPPfeQkZFBcnIyxcXFbN++nUcffZTjx49X++BzOp1Mnz6dkSNHkpSURGFhIT/88AMPPPAA+fn5Z/X9X375ZVJTU+natSsAc+fO5dChQzgcDp555hlWrVpV5v0ZGRncfPPNtGzZksjISE6ePMmmTZt49dVX2bFjh32H2+YqkiTJkiTJ6vn4EFlWiImKQkJCNwVeTSCEQVBTCOhOjNP3jSTqh4xTZIFTMpBlkyINgrrAocrExsYil2Rm15obb7wRgGXLlmGaJl988QU33ngjt956a5VCzu12M2/ePCZOnFjm7927d2fkyJE88sgj5OXlERUVVan/74MPPmDEiBFl/t6zZ0969+7N7Nmzz9rUbt26tfX/bt260a1bNwDee++9Mu999tlnmT59eoVj9OvXj+uuu45p06bx4Ycf2nd7PRZyQggkSVIART1ftrDqcBBWEA0TCoJOIs0C0pSDOOUAshAl6s1FrsOZQqbIjOaY0ZB84tAMExBIkoRDVepEi5ZlmYyMDADeffddAJYsWUJeXh69e/embdu2ldYl33///UycOBHDMHj44Yd54403CAQC9O/fn5dffplXX30VSZIq7S84Y8YMRowYgdfrZcaMGSxYsAC/38/w4cOZM2cOb7/9dplJ6Weic+fOREZG8tprrzFx4kR++9vf8uGHHxIREVEmqjthwgSmT5+OaZo88sgjzJs3j5MnT5KWlsbjjz/OhAkTeO655/j22285dOiQfcfXYyEnhJAAST2v6f6nrdKgBi3I5LaEd7ksZiNxSiGKZCDVg/iqLlRy9UvYXNyOBQVXUBjqiyHcSEggSXVS8DFo0CC6dOlCTk4O4Tm6+fn5fP7550ydOpVrr72WmTNnUn5u5T333GP58t58801r2/Lly0lPT+f7778nJSWFUChUZt+0tDTuvvtuTNNk6tSpLF682Nr26aefsmnTJrZu3XpW/kC/34/f7ycQCFjfP/y3MB6Ph6eeegqAu+++m1dffZXSLXYmTpzIZ599xujRo7nvvvv44x//aN/xNsjnW5fRTYUkKZfHEp9nUuJSEp0nURUNSTJK7NWL/KUqIZq7DjMmcQV/bvQsXdUtFBkRiDp0g1511VXIsszf/va3MmlAb7zxBgBjxozBXS7AMWHCBJKSkti5c2cZARcmLy+P5557zvK9lWbcuHFER0ezbNmyMgKOUgXSc+bMOWetFKjUVzl48GDS0tLYuXMn77zzTqX7/+UvfwHg6quvpnHjxvYdbnN+hZxARpV0urm3kx69+XRynEzJHS6fNugu8lf49xrQwnWcITHrUNHQRd0o0YmJiYwbNw7TNPn444/LbFu7di379u2je/fu9OvXr8y2Vq1aWe+pik2bNiGEqCAgO3XqZG2virBGWZd06dIFgA0bNlQ5KnPfvn14vV6aNm1Ks2bN7DvcBvX8CjkJtxyktTsbuViAKWECUr2JrEKJY1KyTPNU1wFOqflowlMnh+/duzetW7dG13WeeOIJfD4fDocD0zQxTdPSwq644gq++uoryqd8VNde68SJEwQCgXDbGkoHHcLaXlWEt8l1mBTp8XisocJVYZomOTk5dOjQoYJwtrGF3HnxyjkkjQQ1D9ME0xRIZknNqqgnJQ+SLBByibBTJEGcq4CAHMSkbqKq4eHgqqpSflB4+fc988wzVh5a2M9W2cTxMFFRUTgcjgo1tmG/WWRkJNXV0J5N4KEmhL9zdZ+rKIolhOu6FtvGFnKVanISIJkGegikIBQImQLJgVZPcuQcGMQLjUhJIBTAbVCiz9ae5s2bM3nyZHw+H/fccw+7d+/G4XBQukuq2+1m9uzZdO7cmQEDBvDpp58CJQN5ASsvrTLatGmDqqoVAg/79+8HoEWLFlXu27Zt21oJucpKwfbu3QuUVEXIslzpezweD40bN6a4uNgS6Da2kDuvKRQCkDSDUwFYFNOCbVGJaJJMfTFYZQGRpkZKIJ9hRTm0DtRdfXBGRgZRUVF8/vnn/P3vf6fqOuJOzJkzh6lTp1pC7uuvv8Y0TQYNGkSPHj344YcfKux33XXXldHcwnzxxRdMnz6d8ePH8/TTT4fHwJXhd7/7Xe0uzEoCD6tXryYYDDJgwAAGDBhQqd9v6tSpQMmw4bBQtLGF3HlFMQUnTCcL4lvyVVxLNElBQSBRH/Q4gUDCALIi4tjriuC3oQia6DpGHSzATTfdBHDGMZKrVq1CCMGECRNo2rQphw8f5ptvvmHx4sVkZGTw8ssvc8MNN1iT2qKjo7n33nsZP358pdrS119/zVdffcWQIUOYO3cu06ZNszTD+Ph4Hn30UQYMGHBOv8nr9QIwfPhwPvvsszIpJHv37uWll15i+vTpzJkzh5tuuont27fD6cTmcePG8dhjjwElFRS2uWrzC2hyAh2J7e54vnM1wiUMokwDUQ8X2gAyI+P5xhHLWEnGXUtfVd++fenZsyemaVraWVVs27aNdevW0b9/f6ZMmWKlhsyaNYv+/fuTnp7Opk2b+PDDDyksLOTyyy+nU6dOvPLKK1xzzTUkJSWVSVoOBoM8/PDDrFq1ioyMDLp3786SJUvw+XxMmDCB5ORkXn/9dW6//XZiYmLOKuH5m2++4Y477uD222+nbdu27Nixg5deeonMzEygpEtJRkYGvXr14vvvv2fhwoUcPnyYHj16MHz4cEvALVu2zL67bX4BIScgqCgcdEWhByQkwzxd0iXqWzuEEq0WkxxnNF7FQZSonV9u7NixACxcuPCMZpmmacyfP58+ffpw5ZVXWkJu06ZNjBo1ikceeYSMjAxuv/12oCTPbdq0afzrX/9iyJAhaJpWQaNbv349V1xxBY8++ijDhg2z9t27dy8TJkxg7dq1TJ06lRMnTpxVC6/58+eTmprKjTfeyODBgxk8eDD//ve/re25ubmMGDGCWbNmMW7cOMukBvjxxx/5xz/+wdy5c+072+aX88kZQJGsYggTU5gYpoGJOF23LuqBySohSQoyEpJkUCwphCSl1gmKf//73/nkk08q9YdVxuuvv87XX39docX9d999x5gxY+jVqxeXXHIJgUCAzMxMy/ycPHkyQohKm16uWrWKdevW0atXLzweDz6fjx07dlgdRNLT0/H5fGfVMDMQCPDEE0/w1ltv0aRJE4LBoKXFhcnJyeGWW27h6aefJjk5GafTSWFhIVlZWRw/fty+q21+WZ+cAAwkfEYIw9CJK1ZQDQnZrB/anJAh4DApdhuYikBTRZ2I9t27d7N7927OpmyquuTdjRs3Vvr3M3X0CIVCfPPNN5Vu+/HHH8/59x08eJCDBw/W6RrY2ELuPN3lEj4ziFwU5PKcBvQ4FUeMrqCYUr0IPuiS4JQrRFZsEWsbnqSwcaBe/G4bm/oh5CTQJBOn3+DWnU2YejgZU5YwJIGoJ345CQnVlBj1s6DP0VgWRcgUNNWQ7WvPxuYCF3ICTEAWgp7HPVx2pBE+xUSXTaR6pssIWaCaEgNOJhDIcSK1E+hyScmHsK9BG5sLUciVZIgZpkFESCLNG4kwTTQ0ELVpsCSdLpWSyv6ljjsbl87SF+F+UbWMCutCUCyZpBbEUeRXCcTrGMIWcTY2F6iQExiGgWHqoBm4C4LoBfklE2wk+RxFW4kwk2QJVBXJ5QJFseSbXEeCTgiBkCUwBULTEaEQGAaitrNihYlpGLgLovCHDDTTxDQNTMO0r0IbmwtNyEmShK7peAsKMfx+Qp54fCmpIEvnrr8JwDBA11CKfCj5p1AkCdntRlZUS7uTJKm0WKyxUBanNTVTgNA1jGIfhtOJEROLcLkQTieoaq36wEmmgZbQAF8ghJaXh6EZuN0u+yq0sbkQfXKq04Hb5UR3KJi9++Dv26+WTYYFGDoEgkj5+Sg5B1EPZOPIzUXV/KguN7J8uq3RWQoi87R6ZhomZjBISAhC7dqjp6RgXtIQER0DbjeojhLTuJZKo8s0iFBlHA5HnQ8Ruljp0KEDHTp0oKioiI0bN3Ly5El7UTi7QeG9e/cmJiaG3bt3s23btgrb09PTcTqdZGVlsXPnTlvIncnkc6gqsbGxJcmnkoSo7c0sTicQeyRo3BjatUM+nIP641acO37C5Q+iuCKQZQn5bExiITAxEaZAMw10pwM6d0HqPxBnYmLJoFjLJ1cni4OMIDoqGlVVCQSC5+XEtm/fnrS0NPx+P5s3b77gk2Rvv/127r33Xnw+HxkZGWV64/1StGvXjrZt2+L3+/npp5+shGmq6XLco0cPGjduTFFREevWravQtqo80dHR9OvXD4fDQX5+PuvWrauT756WlsYHH3yAx+Ph7bff5pZbbqnw2xYtWoSiKLz44ovcf//9tpCriaAzDOOsSnrOpkQKWcZs3AQjKhpdkhHffovT70d1uzDkmvvohCkwTYFh6GjBEIEOHQkNGAyxsRAM/f/RiXUYJBCShGEYCCFOa591i8Ph4I033qBv374YhsFTTz1VYcbDhUZkZCSSJFk97v4bXH755bzwwgtomsZzzz3HQw89xJlaYS1YsICmTZsSDAaZNGkSS5curXafgQMH8vHHHyNJEh988EGdCTlFUayB3ZVNX1NV1WqwWl2/Puz25/wSo3hKXoZREhCIjUUfMIhAx47ogQCmrp8OEIiaBRkQGLqGFgwQTG5BaMgwiIsHXS+lxV1YUdBBgwbRv39/FEXB6XQyduzYC75LbrinnaZpdf/grCFbtmwpsVIcjhp1WenUqRMtWrRAVVWioqIYOXLkGffp06cPTqcTh8PB119/XWff3TRNfD4fQKXaZOna5PL9A+uSpKQkrrnmGq6++mratWtnC7kaCTxdh8gItKHDCCY1IhQIYhg6phCWr60qN58QAkPX0YMhQp74EgGXlARa6IJelquuuory4/6GDRtmO6ZqyXfffWf13WvVqtUZB+UMHDiQ8nNhq8PlcpGeng6UNDz9b5jk55v09HTef/99PvjgA6upgy3kaoKmQ2JDAiOvIBgTjVbkwwiE4PScAxH2qZ3WysITto1gkJDXS9DjITRsBGaLVmVN1AuQhg0bWm3Q16xZQ15eHoqiVBB8NmdPIBBg69atADRu3Jj+/ftXa16XH7ydlpZG+/btqz13YSH3/fffn7F290KkdH/A0vN0bSFXI0EXQqS1JTj8CvwNGxIKBQl5C9ADfkxNK+l+YpgYuo4RCKB7Cwj5igk0a05w5BWYae2QDKNEM7yA6d+/P02bNgVg7ty51iT50aNH06hRI1tS1ZJwM4JwUKEqkpOTre179+4lEAiQkJBQQbujXLAo7C9bsWJFhY7MFwNhk7myjtNcsAX6vxSmiaRpiI6dCCU2wNi6BXVXJs7CYmSfH8nUEMggKxgOBSMqBi0tDb1ff2jQAAyzJEXlAk/pmDJlClDSd23FihV4vV7uuOMOmjdvTr9+/Vi0aFG1+3fr1o2hQ4cC8NFHH5GdnQ2UzDzt2rUrrVq1IhgMsmvXLr7//vsKqQiUmxExduxYq7FnuC1UeBh2y5YtEUKQmZnJpk2b2LJlC3UVWe7Zsydt27YlNjaW/Px8MjMz2bhxY627lqxcuZK8vDzi4+Ot0YxVPWzCzJw5kz/+8Y90796dnj178vrrr59xn2+//bbKY/fq1YuePXuSmpqK0+nk2LFj7NixgzVr1vwiUXSPx0O/fv3o3LkzTZo0Qdd19u/fz48//ljliMuRI0fSrFkz+vbtS+k5uvn5+bjdbg4dOsTHH39coRWYLeQqEXQIAYkN0S8bgtGhE/ruXahHDoOvCCQFIiIwGjRAb9MWmieDQy0JYogL/+e3bNnSMksXLlxIUVERmzdv5tixYzRs2JDrr7+eTz75pNKW5qUvxmeeeQYoaYypqirPP/98peZucXExr7zyCjNnzixjhlDKiT579mwAdu7ciaZpzJ49u9KpYoFAgH/84x88+uij55wDFx0dzYMPPsidd95JgwYNKmw/evQof/3rX3n66afPuTV6dnY2WVlZ9O3bl65du9KyZUvrQVCaK664AoBdu3axcOFCRo0aRffu3enbty8ej6fSsYqDBw8GSkZBhtu6U2440H333ccdd9xBVR2gX3zxxWrnfdSWCRMmMGPGDPr06VPp9gULFvD4449XyLO77777rDUpfa2FgzH79u1j6dKltpCjxvl0EpLDBU2aoideghGOlEqUlJUpCjidICtgGhdN787Jkydb4f/PP/8cgPz8fN5//33uvfderrrqKlq1alVtJ+GwOVFUVMTAgQOZMmUK3bp1swTVqVOnSE1NJSkpiaioKGbMmEHHjh257rrrKty4YXNE0zTat2/PnDlz6NChg3Xz//zzz7Rp04bGjRvjdruZNm0aXbp0YeLEidXOg62MhIQE3n///TJ+sAMHDnDw4EHS0tJISkoiKSmJP//5z3Ts2JEbb7zxnG+olStX0rdvX5KTk+nUqVMFIRcdHW351tasWYPf72f16tVce+21dOzYkR49elQIKjRs2NAanr127VoOHDhQZnv37t1ZtGiRNSFN0zQyMzPx+Xy0adOGhIQEunTpwltvvUXHjh3PS57b3Xffzcsvv1zmIbdt2zY8Ho91XidNmkT//v0ZO3ZsmR6FX331Faqqlvmd2dnZ7NmzB5fLxaZNm86LgLu4fHLlBd1p7UxyR0CsB+LjS1JDYj0QGVlilhol6SYXC1dffTUAmZmZZcydL774AgCn08nEiRNrdCyXy8Wf/vQnunXrxsqVK0lPT2fgwIFceeWV9OjRg9tuu80aID169Gj+/Oc/U12O1syZM+nQoQMbNmxg8ODB9O/fn9GjR3PppZcydepUDh8+DJRE3/73f//3rH/77NmzLQH3ww8/cNlll9GnTx9GjRpFjx49mDx5spW8O2XKFGbMmHHO67xixQpKR66pJILYpEkToCQiGxZ2JXmRMt27d69U6w3nsW3cuLGMtq0oCrNnz7YE3AcffEDHjh257LLLGDlyJF27dmXatGmWNv3HP/6xRukqZ8Pw4cMtAefz+Zg+fTodOnTg8ssvZ9CgQXTu3JkFCxYAJUGZN954o8xM3xdeeIExY8Ywa9Ys62/vv/8+Y8aMYdSoUTz00ENnTJS2hVwVRfHoGoSCEDz9CgVB00o0u4uIPn360LFjxzJ+ozAbNmwgKyvLetJSw4Rip9PJ2rVrmTBhAt9++y0nT56ksLCQI0eO8OabbzJp0iTr6XvzzTdX6YiXZZmYmBgyMzPJyMhgzZo1nDhxgqKiInJzc3nvvfcYM2aMNanrpptuOmO6RWmGDBnCzTffDJTksg0bNozVq1dz9OhRioqKOHLkCAsWLGDUqFGWKXz33XfTsmXLc1rrzZs3c+LECQAuvfRSZLnsbRRO1ykoKLBy3fbv38/mzZst31v5ffr3748kSZimWWE85IABA6xjrl+/nilTprB7925OnTqF1+slJyeH1157jZkzZ1rCccyYMXV2bTmdTp588klLg5w0aRJz5szh4MGDFBYWcvLkSX766ScmT57M/PnzgZJ5vqWrKkKhEH6/v4y27/P58Pv9FBUVEQgE6nQQef0RcheCxllHTJ06lYiICEKhEJ988kmZbSdOnLCmV3Xt2rXG4wI1TeN//ud/KvUfhYXpW2+9BZRk0YdnnlaGYRg89thj1vyH8vzwww88/fTTZX5PTet6wxqsaZr8/ve/Jz8/v9L3bd26lRdffBGARo0aWdO9zpaCggJLmxs4cKCltZXW5MKfF55PEQgEWLJkiSWUwxHw0g8pgKysLNavX19m288//8xjjz3GzJkzuffee6v8Xu+9957125s1a1Zn19bAgQPp3bs3AK+++qrlCqmMWbNmWUO9r7nmmkothNIPUi7kFBLzdMqtZDf7rjYZWdRR8XXYPNmxY0cZcyrMp59+SjAYxOl0cv3119fouEuXLj1jWdGrr75qaWA9e/asdCh0WMMKmzNVMW/ePOsGGTFiRKXlR+Vp0KABgwYNAkpmSlQ2cLq8IAhrDKUjfWdbPbB8+XLLl5aSkkLpiHI46lq+YiHsh4uPj7f8UuFjtGnTxhKM5R8qWVlZ/OUvf2HWrFlVzuIAOHTokOUHdblcddb84corr7T+HU5Jqort27dbs0RatmxJcnIyF2ftqgDTOD1fVap/EwhrqsUZZt2UjA0bNox27dohhGDBggWVlj0tX76czZs307dvX4YNG0ZCQoIlUKri+++/P+Nn//TTTxw/fpzY2FiaN29Oo0aNyMnJobLI35k4efIkmZmZpKenk5KSQlxc3BkTRhs1amQJCF3XufvuuzFNs4I5GNZM4+Pj0XUdh8NBcnIyLpfrnHxBpdemd+/elnAdPHgwcXFxmKZZoU51+/btHDhwgBYtWjB06FAWL14MlFRChLXBmtSqxsTEEB8fT8uWLfF4PMTExBATE0NSUhKxsbEVyrRqS9gNEggEGDVqFO3bt6+yTNDr9ZKYmAiUpJqkpKT815Oaz4uQM4WJrmm2cDtD3WxIC9WJHyIcmjdNk7i4OK699toyZgGURFnDN3NqaipDhw49o2ZVkwinaZocP36c1q1bExMTg8fjqVTI7d+/n5okih44cID09HRkWSYhIaHSY5UmIiLCMnsuvfRSLr300hqvW6tWrYiIiDgnIbd//362bdtGly5d6N+/P3PmzLG0WSiZNlbe7Dx69Chr1qzhhhtuYOjQoSiKgmEY9OjRA0mS8Pl8rFy5kurSe66//noGDhx4zv7EcyEhIQEAt9vNww8/zNk0VQgLvIuy1ZLfH7AnGFB1U1FDmPj9gWrra2tC8+bNycjIAEqicA888AA1rW89k5CrqTYQfp8kSVWaSDUtqg+/TwhRI3Or9HtycnLYvXt3lZqcJElWdxxZlsnMzDznfLmCggJWr15Nly5d6Nu3L7Iso6qq5btavXp1pSkRX3/9NTfccINVvL9v3z66du0KwJ49eyrNj/N4PPzf//1fGZ+nYRgcOXKEwsJCfD4fXq8XTdMYPHhwnTdjCK+l3+9ny5YtFBQUVHiIlrm2T59D0zTJzc29OIWcrusUFhZhmqZ1YdmUEwy6Tn5+/jnfZGGGDh1KUlISUJK3VFxcXOkNHiY+Ph5FURg3bhwpKSns27eP6kqTqEEUNlyo7vV6Lf8clVQ/UINk3rB/SwhRo6Rgv99vCbXvvvuuxtHjumD9+vXcc889NGrUyDIdwykl//nPf6rcx+v1EhsbS//+/Tl+/LiVh7hq1apK93nooYcsAZednc0zzzzD1q1byc3NtYRcOH0kJyenQlCjtoTdGrquM23atBq5HrjY+8kFgxrHjh1HmAJZsQO4VJI3Fgpp5OYeRdfOXcipqmpd/IZhMG7cOPbu3VutBnTLLbfw8MMP4/F4GDZsWLVCrrqyJUpl4Yfzu3JycqpsJFmTY8XHx1vtd7Kzs6uMklIucpydnU1KSsov1ronzKZNmzhx4gSJiYkMGTIEwzBQVRWv11vtwO1wHl/v3r3Zvn27lf/25ZdfVnh/kyZNrEDR0aNHGTt2bJVCJikp6by01Nq1axcjR44kJiaGSy655LwMjKprS6m0ZSGfn+oqg1279yJJMoqi2JpcJUJO03V+2r4Tf8B/zsdJTU210iBWrlzJ8uXL2b9/P/v27avy9fbbb1vn4+qrr0ZRlCqPP2bMmDJRwMq4+eabiY+PB0oc61Vppl26dOHyyy+v9lgTJ060/D9r1qyhuLj4jGvw888/s2HDBqCky8eZ0mMcDgfjxo1j8uTJ1RbY14SsrCxL4FxzzTVWWdbatWurrCEVQljft0+fPowfP97SgiuLnDZq1MgKSvzwww/ValGDBg3C4/HU+fVaWsMcN24cNWkSMWXKFK666iqrEWdl7gXzPOaqnrYgTSGEed7UrM2bt3H8+AkkiWrNp/oq5I4eO8Z3G77H7w/UqowrvLYfffRRjfY5ePCglf4wdOhQ2rZtW+33rK76oGvXrmXSUf71r39RXULpX/7ylyp9OSkpKUyfPp3S2fA1fTiGE1AdDgcvvvhitaknf/rTn1i0aBEffvjhOefJldfmoCT3LewbXbp0abU+yJUrV6LrOpdeeil33XUXUNLdJJxgXN4cD0eYmzdvXq2pP3PmzCpTeGrDF198YZWu3XHHHdU+rHr06MGSJUt47733mDt3boV1KN15pCYpQucq4E7fFyZgyuJ0f7W6Hqiya/ce5i9cRHGxv8oLm3oadDBNk48/WUxu7s+1EpThjiN5eXnVRuUo12E3nOsky7J1DKoIAowePZrPPvusTE6Z2+1m6tSpLFq0yDJf3nnnnWo7ZwQCAXr27MmyZcu47LLLyvyOa665hiVLllgay6effnrGfLfSLFmyxEpQ7dGjB8uWLatwI6ampvLcc8/x4IMPWubwP//5z1qfzzVr1hAKhVBVlQYNGqDrerXrEN4nOzsbWZYtLfjLL7+sVDBmZ2dbpWGdOnXizTffrJDoO3r0aJYvX24N+imvMdWWoqIiK6rqcDiYN28e999/v5WuAiVR7uuuu44PP/zQ+vusWbMq/Ka8vDyrPnrMmDHnJY8ubKaGNTlVkiQjfLHJslxnraU1TWPJ4mVc2q07gy/rj6oq6LpRzwVcSZLmzp1Z/OezpdR23kC4KHr58uXs2rXrrMyPU6dOkZCQwHXXXceTTz5ZaRrFU089xZAhQxg9ejQjRoxgy5Yt+Hw+GjRoUKZmc+3atfz+97+vNvr6t7/9jX79+jFo0CBWrlzJxo0bKSoqIiEhwXK8h02y3/72txVacIc1VkVRKtzAgUCA3/zmNyxevJhevXqRnp7O0qVLWb9+PcXFxbhcLlJTU61+etnZ2YwePZqjR4/W+pyuXr2aI0eOWCkdW7dutUroqCZY8t1335Gamkr5PnWVvfeJJ56gV69eeDwebrnlFkaMGGGd76SkJOtc/OEPf2DSpEkMGDCggvUkSZLlmqgq8lx+rSmXRN2tWzdmzJhBYmIic+bM4bbbbuPw4cNIkkRSUpJ1PQI8+OCDvPvuuxWOs3PnTrZs2UJ6ejpt27Zl7dq17N69m61bt/LII4/UaY85SZKEJElCFkJoQghDluU61+b2HzjAv9/7kAPZB4mKiqrX4/ckScIdEUFIC/Gvee+TnX2gVsebNm2a9e/KHNbVsWfPHktTSklJqdLPsmHDBq666ipWr16N0+mkd+/eXHbZZdZN5fV6eeeddxg7dmy1QQJZltm8eTNjxoxh2bJlSJJE7969GTp0qCXgiouLWbhwIePGjStTd1taewwfqzI/4vHjx8nIyOCtt96yooHhxOcBAwbQqFEjioqKmD9/PmPHjmXHjh11cl4LCwut0q2wwK9Jx9tw04SwC6G6zjDr1q3jtttus/rxJScnM3z4cIYPH07nzp0pLCzkrrvu4sUXX7R8cuWH0SiKYllUERERlVoGVFJ6VZpwG6twM4W2bdsydOhQhgwZYgm47du3c8MNN/Dss89WKbTnzJljnePk5GSGDRvGxIkTq/UPU8voagjQFUVR6tp3pmk6y1Z8hTvSxUP/8wBt2qRw8sQpdMOoN8VeQghcLicxMTEUeAt58613+GD+oloLzPXr1+Pz+cjOzrYy58+Gl156CZ/Ph8/nqzJYEBcXR35+PkOGDGH8+PEMGzaMpk2bYhgG+/btY/78+ZYTnRqUXx07dozLL7+c0aNHc8UVV9CsWTNM02Tv3r0sWbKkyhQKgMWLF6OqKidOnKgyInz06FFuvfVWnn/+ecaPH0/79u3xeDz4/X727t3LwoULqy2LOldeeuklDhw4QFRUFP/+979rtM+yZcuYO3cuDRs2ZMWKFWdMl5k/fz5ffvklkydPpnPnziQnJ1v9At9//31L8MybN89q5VTap5mTk8OcOXO45JJLKn0oHjp0iL/+9a+43e5qJ4r97W9/Y/78+YwePZr09HSSkpKQZZljx46xatUq5s+ff8ZBOIsWLWLPnj1cffXVtGzZkvj4eL766qs660ISzlk0TVMTQoSkjz/+eLksyz23bNnieeaZZ2oU0ToXel7anWl33MwVV4wgOioSvz+ApoUwdKNk6MxF0BUk7AsIOz4dqkpkZAQnTp7iu+82sWjRpyz8+D+/6t9QumfYb37zG955551zPtakSZOsoMD999/P3LlzbaesDb/EnJNZs2bRsGHDDUKI71TTNAsAr9Pp9JwvdRHg+02bmfa7+7h85FDatWtDixbJJDdrRkKDeKKiInG73MiKgixduA1FNF1HCwXxBUMUeovIzf2ZHdt3smHjJn74YRtFxUX2FWhjc55xOBy4XC6EEEWmaRappmkeA45HR0c3P99RUF3XWbxkGYuXLKNBYgIN4uOJiorC5XaiKg4kWTot5KQLsq2IYRroho4W0gkEg+TnF3D48BH7qrOx+QVxOkvcQ4ZhnASOq4ZhHDJNs2mDBg16VOaQPF+cPHGKkydO2WeEX18OX3VRtnOpeSx/XBub80lMTAxRUVHk5+cfBg6qhmEcApI9Hk+ZdsU2NrWNhpfevz5H1m1+WRITE9F1nYiIiEOqqu5XY2Jidui6nqjrOs2bN6+z0LrNhclHH31EVlYWkZGRFVoFcQ7lQBMmTCAQCNjXlc0vRosWLdA0jejo6GyXy3VEdTgce4UQ8aFQiHbt2rFs2TK71rQec+jQIQ4dOlQnxzp69OgZ57za2FDHQYd27dphmubJ/Pz8HZIknZJPnDhR4PV6txuGcbBNmzbnpYuBjY2NDb9Qg88mTZoghNghhNhrmmZIjo2NFR6PJ1dRlI2JiYk1aoljY2Nj82skPT09PN9iY0REhBYREYHcsGFDGjZsiMvlWqAoilF6OK+NjY3NhYKqqgwYMABVVYt8Pt+/w01c1XAff03TFsiy/GiHDh06pqWlnVXBt42Njc2vQYtr1KgRHo9n7dChQzeF/y4HAgECgQCmaeq6rr+ekJDA5MmT7RWzsbG5YHC73YwbNw6Xy4Vpmq9ERkYSfqnlalVfDQQCU/r27dtv6NChNe5RZmNjY/PfZMKECXTo0AGv1zvv1KlTi0sPaZJ27txJud5cfbKzs9fl5+fLjz/+eJ2lE9jY2NicD3r16hXuKn3MNM0ekiQdLr1dKp8TZ5om77777oz4+Phn9u/fz5NPPlknzQVtbGxs6pq0tDQeeeQRYmNjMU1zosvl+qi8TKtQnHh6pN2zXq/3lVatWvGHP/zBakttY2Nj82uhQ4cO3HfffcTFxeH3+x90uVwfORwOVFUt86quAvsPxcXF73fu3JlHHnnkFx/3ZmNjY0M1kdQHH3yQJk2a4Pf7n1UU5VnTNDFNk/DcGmt+TXnVrrCwkE8//RRJklBVVRZCPBcZGfmHgoIC5s+fz9KlS8/Y+dPGxsbmfBAfH09GRgYZGRnhoVAPKIrynKZpREZG4nA4KpSlVivkFEVBVVWEEHfKsvxsZGRk9ObNm/n888/55ptvLopuvjY2Nr9+XC4Xw4YNY+TIkbRt2xav15sTFxf3O+A/hYWF6LpepZBTa9Iux+FwvFpYWLjKNM0nu3btOiY1NVUZM2YM33zzDevXr6egoAC/32+fCRsbG+qqzVdkZCSJiYkMGDCA3r1706xZMyIiIgKBQODtUCj055iYmNzi4uIzNhRRazqMxTTNndHR0RP8fv8kSZJuTktLS2/RooVn4sSJ/Pzzz2RmZpKTk8PJkycpKChA0zQ0TUPX9TL2sY2NjU3pWSjhAIHT6SQ+Pp7ExERatGhBu3btSEhIwOFw4Ha7cwsLC9cmJia+1q1bt5WfffaZJVuowbSus/1yCwzDWODz+fqqqjrJ7XZ3SklJ6dqiRYtGUDLJW9d1fD4fgUCAYDBIaYdgacFpY2NTP5uwhkegKoqC2+3G5XIRGRlpDV83DANN0/YrirJNluVtPp/vXcMwssKCkbMcScg5jtpb73A41pumidfrbZeSktLO7XY32rlzZzOn09lMUZTY6OjoqJiYmCjAIZX8Qtk+1fUa+/zXY4QQQpIkIYRAkiRDlGg6mhCiyDCM4qKiorzTibw5pmkeMU1zh8fjyXY6nfh8vnNWkNS6+PKGYeyPjIwsiI6OjhNCtACaCyHihBDRQDTgEELIpSfU2O2w69+D/MKcUGRTlzOITws2IYQwAfO0kPMCxUKIU7IsHwQOAF7gZF1YfP8P0lY+PUtTSoIAAAAASUVORK5CYII=";   /* Apples eget mærke, uændret */
+function _walletKan() { try { return WALLET_TIL && erIOS() && _kortKan() && !!S.spillerNoegle && String(S.spillerNoegle).indexOf("fam-") !== 0; } catch (_e) { return false; } }
+function _walletKlar() { const w = S.wallet; return !!(w && w.url && w.til > Date.now() && w.noegle === S.spillerNoegle && w.en === (S.sprog === "en")); }
+let _walletUr = null;
+async function walletHent() {
+  if (!_walletKan() || _walletKlar() || S.walletHenter) return;
+  const noegle = S.spillerNoegle, en = S.sprog === "en", st = new AbortController(), ur = setTimeout(function () { st.abort(); }, 9000);
+  S.walletHenter = true; S.wallet = null; let d = null;
+  try {
+    const r = await fetch(WALLET_URL, { method: "POST", signal: st.signal, headers: { "content-type": "application/json", "x-spiller-noegle": noegle }, body: JSON.stringify({ handling: "billet", sprog: en ? "en" : "da" }) });
+    d = r.ok ? await r.json() : null;
+  } catch (_e) {} finally { clearTimeout(ur); S.walletHenter = false; }
+  if (!d || d.kode !== "ok" || !/^\?t=[A-Za-z0-9_-]{40,2000}$/.test(String(d.sti || "")) || noegle !== S.spillerNoegle) return;
+  const sek = Math.max(0, Math.min(3600, Number(d.sekunder) || 0) - 30);
+  S.wallet = { url: WALLET_URL + d.sti, til: Date.now() + sek * 1000, noegle: noegle, en: en };
+  clearTimeout(_walletUr); _walletUr = setTimeout(_walletFrisk, sek * 1000 + 200);
+  if (S.tab === "mitkort") render();
+}
+function _walletFrisk() { if (S.tab === "mitkort" && document.visibilityState === "visible" && !_walletKlar()) { render(); walletHent(); } }
+try { document.addEventListener("visibilitychange", function () { try { _walletFrisk(); } catch (_e) {} }); } catch (_e) {}
+function _walletKnap(EN) {
+  if (!_walletKan() || !_walletKlar()) return "";
+  return '<a id="mk-wallet" href="' + esc(S.wallet.url) + '"' + (PLATFORM.app || paaHjemmeskaerm() ? ' target="_blank" rel="noopener"' : '') + ' aria-label="' + (EN ? "Add to Apple Wallet" : "Læg i Apple Wallet") + '" style="display:block;width:max-content;margin:14px auto 0;line-height:0"><img src="' + WALLET_MAERKE + '" alt="" width="153" height="48" style="display:block"></a>';
+}
 function _mitKortHtml(EN) {
   const live = !!(S.liveAktiv && S.foelgekode);
   const kamp = live && S.kortVis !== "ven";
@@ -8655,6 +8753,7 @@ function _mitKortHtml(EN) {
   /* «Del» deler den QR, der vises — med appens to eksisterende delinger, uændret (liveKopier · appDel) */
   h += '<div class="raekke mk-knapper"><button class="knap" style="min-height:48px;background:var(--grus)" data-a="' + (kamp ? "liveKopier" : "appDel") + '">📤 ' + (EN ? "Share" : "Del") + '</button>' +
     (live ? '<button class="knap valg" style="min-height:48px" data-a="liveStop">■ ' + (EN ? "Stop sharing" : "Stop deling") + '</button>' : '') + '</div>';
+  if (!kamp) h += _walletKnap(EN);   /* ⭐ 7.1.8 */
   const b = kamp ? null : S.delAppBesked;   /* S.liveBesked vises ikke på kortets skærm */
   if (b && b.t) h += '<p class="lille" style="margin:8px 0 0;text-align:center;color:' + (b.fejl ? "var(--tabt)" : "var(--vundet)") + '">' + esc(b.t) + '</p>';
   return h;
@@ -9254,7 +9353,7 @@ const A = {
       render(); return;
     }
     S.passBesked = null;
-    S.fysLog.unshift({ id: nytPasId(), d: new Date().toISOString().slice(0, 10), m: S.fyMin, k: S.fyKval, t: S.fyType, n: (S.fyNote || "").trim() });
+    S.fysLog.unshift({ id: nytPasId(), d: dkDato(0), m: S.fyMin, k: S.fyKval, t: S.fyType, n: (S.fyNote || "").trim() });
     if (S.klubKode && S.spillerNoegle) setTimeout(function(){ A.synkroniser(); }, 400);   // auto-transport 19/8
     lager.gem("sai-fysisk-log", JSON.stringify(S.fysLog)); gemTraening();   /* ⭐ v5.12.5 · FUND: døren fandtes, men ingen gik igennem den */
     S.fyKval = 0; S.fyNote = "";
@@ -9280,7 +9379,7 @@ const A = {
       render(); return;
     }
     S.passBesked = null;
-    S.ttLog.unshift({ id: nytPasId(), d: new Date().toISOString().slice(0, 10), m: S.ttMin, k: S.ttKval, t: S.ttType, n: (S.ttNote || "").trim() });
+    S.ttLog.unshift({ id: nytPasId(), d: dkDato(0), m: S.ttMin, k: S.ttKval, t: S.ttType, n: (S.ttNote || "").trim() });
     if (S.klubKode && S.spillerNoegle) setTimeout(function(){ A.synkroniser(); }, 400);   // auto-transport 19/8
     lager.gem("sai-tennis-log", JSON.stringify(S.ttLog)); gemTraening();   /* ⭐ v5.12.5 · FUND: døren fandtes, men ingen gik igennem den */
     S.ttKval = 0; S.ttType = 0; S.ttNote = ""; S.ttEks = null;
@@ -9642,7 +9741,7 @@ const A = {
   // opstart. (Slette-reglen gælder Nicolais filer, ikke en engangskode
   // i én telefons eget lager.)
   /* ⭐ 5.23.0 · MIT KORT: knappen i Streak Zones titelrække åbner kortet · «Kampen»/«Venner» lever kun i skærmens tilstand · «Fortsæt i browseren» viser døren præcis som før */
-  mitKortAabn: () => { if (!_kortKan()) return; S.tab = "mitkort"; S.kortVis = "kamp"; S.delAppBesked = null; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
+  mitKortAabn: () => { if (!_kortKan()) return; S.tab = "mitkort"; S.kortVis = "kamp"; S.delAppBesked = null; render(); walletHent(); try { window.scrollTo(0, 0); } catch (_e) {} },
   kortVis: (v) => { S.kortVis = v === "ven" ? "ven" : "kamp"; S.delAppBesked = null; render(); },
   kortVidere: () => { S.kortN5 = false; render(); try { window.scrollTo(0, 0); } catch (_e) {} },
   invitRyd: () => {
@@ -10099,7 +10198,7 @@ const A = {
   start: () => {
     S.wiz = 1; S._doneVist = false;
     S.aktiv = { modstander: (S.nyMod || "").trim() || "Ukendt modstander", turnering: (S.nyTur || "").trim(),
-      dato: new Date().toISOString().slice(0,10), oskarFirst: true, serverValgt: false, mtb: S.nyMtb, saetTil: S.nyFormat === 4 ? 4 : 6, noAd: S.nyFormat === 4 && S.nyNoAd, point: [], justeringer: [], stempel: Date.now() };   /* ⭐ v5.9.0 · serveren vælges på banen · ⭐ 7.0.4 · stemplet: kampen er den samme på alle telefoner */
+      dato: dkDato(0), oskarFirst: true, serverValgt: false, mtb: S.nyMtb, saetTil: S.nyFormat === 4 ? 4 : 6, noAd: S.nyFormat === 4 && S.nyNoAd, point: [], justeringer: [], stempel: Date.now() };   /* ⭐ v5.9.0 · serveren vælges på banen · ⭐ 7.0.4 · stemplet: kampen er den samme på alle telefoner */
     { const _pl = krPlanRens(S.krPlan); if (_pl) S.aktiv.plan = _pl; S.krPlan = null; S.krPlanRum = false; S.krUdkast = null; }   /* ⭐ 5.25.0 · planen fra kampstarten følger kampen — gemAktiv herunder: den overlever en genstart midt i kampen */
     S.noteAaben = false; S.noteUdkast = ""; S.noteBesked = null; S.noteSletter = null; S.udenGemSpoerg = false;   /* ⭐ v5.17.0 · ⭐ 5.18.1 */
     _nvKampNul();   /* ⭐ 5.20.3 · ALLE: en ny kamp begynder uden et halvt point */
@@ -10374,7 +10473,6 @@ const A = {
   },
   nyNoegleAabn: () => { S.nyNoegleAaben = !S.nyNoegleAaben; S.noegleUdkast = ""; S.visNoegle = false; render(); },
   visSkift: (v) => { S[v] = !S[v]; render(); },
-  nyKodeAabn: () => { S.nyKodeAaben = !S.nyKodeAaben; S.kodeUdkast = ""; render(); },
   // ── STREAK-STIGEN · tilvalget er forældrenes handling og bor i Indstillinger.
   stigeSkift: (v) => {
     const til = v === "til";
@@ -10436,8 +10534,27 @@ const A = {
   // Motoren `klub-bud` v1: `mine` · `svar` · `indloes` på spillerens egen nøgle (aldrig en fam-nøgle).
   // ⭐ Siger spilleren ja, danner SERVEREN klubnøglen og sender den KUN til denne app — den
   //   gemmes præcis som en tastet nøgle, så alt bag den virker uændret. Intet menneske ser den.
+  /* ⭐ 7.1.8 · spilleren beder selv om at komme med */
+  anmodVaelg: (v) => { if (!_anmodKan()) return; const o = _anmodS(); if (o.sender) return; o.valgt = v ? String(v) : null; o.besked = null; render(); },
+  anmodSend: async () => {
+    if (!_anmodKan() || _anmodIKlub() || _tlLuft()) return; const o = _anmodS(), klub = o.valgt; if (o.sender || !klub) return;
+    o.sender = true; o.besked = null; render();
+    const r = await anmodKald("anmod", { klub: klub }); o.sender = false; if (S.anmod !== o) return;
+    if (r && r.anmod) { o.valgt = null; _anmodMin(o, r.anmod); }
+    else if (r && r.fejl === "venter") { o.valgt = null; lager.gem("sai-anmod", "1"); }
+    else { o.besked = _anmodFejl(r && r.fejl, S.sprog === "en"); if (r && r.fejl === "bud-findes") { o.valgt = null; A.klubBudHent(true); } }
+    render(); anmodHent(true);
+  },
+  anmodFortryd: async () => {
+    if (!_anmodKan()) return; const o = _anmodS(); if (o.sender) return; o.sender = true; o.besked = null; render();
+    const r = await anmodKald("fortryd"); o.sender = false; if (S.anmod !== o) return;
+    if (r && r.fortrudt === true) _anmodMin(o, null); else if (!r || r.fejl) o.besked = _anmodFejl("", S.sprog === "en");
+    render(); anmodHent(true);   /* false = træneren nåede at svare: svaret hentes */
+  },
   klubBudHent: async (stille) => {
     if (S.klubBudHenter || !S.spillerNoegle || S.rolle === "familie" || !iDetDelteLag()) return;
+    const _bedt = _anmodBedt(), _an = anmodHent(S.opsAaben === "klub" && S.tab === "opsaet").catch(function () {}); if (_bedt) await _an;   /* ⭐ 7.1.8 · er svaret et ja, tages det, før invitationerne hentes */
+    if (S.klubBudHenter) return;
     S.klubBudHenter = true;
     const r = await klubBudKald("mine", {});
     S.klubBudHenter = false;
@@ -14105,7 +14222,7 @@ const A = {
        har telefonen ingen klubkode, sendes intet (knappen siger «kræver Fuld adgang»); ellers afgør motoren det. */
     if (_rivalBasis()) { S.rivalBesked = { fejl: true, t: rivalFejltekst("kraever-plan", 402, EN, true) }; render(); return; }
     const _medSpiller = !!S.spillerNoegle;
-    if (!_medSpiller && !S.klubKode) { S.kodeAaben = true; S.rivalBesked = { fejl: true, t: EN ? "You are not in a club yet — your club invites you by username." : "Du er ikke med i en klub endnu — din klub inviterer dig på dit brugernavn." }; render(); return; }
+    if (!_medSpiller && !S.klubKode) { S.rivalBesked = { fejl: true, t: EN ? "You are not in a club yet — your club invites you by username." : "Du er ikke med i en klub endnu — din klub inviterer dig på dit brugernavn." }; render(); return; }
     const grupper = {};
     S.gemte.forEach(function(k){ (grupper[k.modstander] = grupper[k.modstander] || []).push(k); });
     if (!navne.every(modKendt)) return;
@@ -14785,7 +14902,7 @@ const A = {
     const _mod0 = k.modstander, _gammel = nyt === true ? k.analyse || "" : "", _res = String(k.resultat || "\u2013").slice(0, 40);   /* ⭐ 7.0.5 · 🔄 · pladsen gives tilbage FØRST; den gamle tekst står, til den nye er her */
     // ⭐ v4.7.9: klubkoden er ikke laengere den eneste vej ind. Har man
     // hverken klubkode ELLER spillerkode, er der stadig ingen adgang.
-    if (!S.klubKode && !S.spillerNoegle) { S.kodeAaben = true; S.kodeUdkast = ""; S.hentBesked = { i: n, fejl: true, t: EN ? "You are not in a club yet \u2014 your club invites you by username." : "Du er ikke med i en klub endnu \u2014 din klub inviterer dig p\u00e5 dit brugernavn." }; render(); return; }
+    if (!S.klubKode && !S.spillerNoegle) { S.hentBesked = { i: n, fejl: true, t: EN ? "You are not in a club yet \u2014 your club invites you by username." : "Du er ikke med i en klub endnu \u2014 din klub inviterer dig p\u00e5 dit brugernavn." }; render(); return; }
     if (S.henter !== null) return;
     S.henter = n; S.hentBesked = null; render(); analysePulsStart();
     const nyttelast = byggAnalysePayload(k);
@@ -14847,8 +14964,6 @@ const A = {
       render();
     });
   },
-  klubKodeAabn: () => { S.kodeAaben = !S.kodeAaben; S.kodeUdkast = ""; S.hentBesked = null; render(); },
-  klubKodeGem: () => { if (_tlLuft()) return; const v = (S.kodeUdkast || "").trim(); if (!v) return; lager.slet("sai-inv-svar"); S.klubKode = v; lager.gem("sai-klubkode", v); S.kodeAaben = false; S.nyKodeAaben = false; S.kodeUdkast = ""; S.hentBesked = { i: -1, fejl: false, t: S.sprog === "en" ? "The club's code is saved on this device." : "Klubbens kode er gemt p\u00e5 denne enhed." }; render(); },
   klubKodeRyd: () => { if (_tlLuft()) return; const k = _tlMangler(); if (k) lager.gem("sai-inv-svar", k + "." + _tlMaerke() + ".nej"); S.klubKode = ""; lager.gem("sai-klubkode", ""); S.kodeAaben = false; S.nyKodeAaben = false; S.kodeUdkast = ""; render(); },
   eksport: (i) => { S.eksport = lavEksport(S.gemte[+i]); S._sf = S._sf || {}; S._sf["1"] = true; render();
     setTimeout(function(){ var b = document.getElementById("eksport-boks"); if (b) b.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); },
@@ -15277,7 +15392,7 @@ function _rumSkaerm(EN) {
     (_fra
       ? '<button class="knap valg" data-rum-tilbage="1" data-rum-fra="' + esc(_fra) + '" style="flex:none;min-height:40px;margin:0;padding:6px 14px" data-a="doerTilbage" data-v="' + esc(r.id) + '">\u2039 ' + esc(_rumFaneNavn(_fra, EN)) + '</button>'   /* v5.16.4 · tilbage til døren ind */
       : '<button class="knap valg" data-rum-tilbage="1" style="flex:none;min-height:40px;margin:0;padding:6px 14px" data-a="' + r.a + '" data-v="' + (r.v || "") + '">' + r.tilbage + '</button>') +
-    '<span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--grus)">' + r.titel + '</span></div>' +
+    '<span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--gruslys)">' + r.titel + '</span></div>' +
     r.html + '</div></div>';
 }   /* ⭐ v5.10.4 · det åbne rum (titel + indhold) — tegnes som egen skærm af _kontoRumSkaerm() */
 /* ⭐⭐⭐ v5.12.5 · DINE DATA — APPEN ER ET SPEJL (Nicolai 11/10: «Hvad nu hvis vi altid bare gemmer? Det er standard og app'en er i
@@ -15507,7 +15622,7 @@ function _kontoRumSkaerm(EN) {
     (_fra
       ? '<button class="knap valg" data-kontorum-tilbage="1" data-rum-fra="' + esc(_fra) + '" style="flex:none;min-height:40px;margin:0;padding:6px 14px" data-a="doerTilbage" data-v="konto-' + esc(r.rum) + '">\u2039 ' + esc(_rumFaneNavn(_fra, EN)) + '</button>'
       : '<button class="knap valg" data-kontorum-tilbage="1" style="flex:none;min-height:40px;margin:0;padding:6px 14px" data-a="kontoRum" data-v="">‹ ' + (EN ? "Your account" : "Din konto") + '</button>') +
-    '<span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--grus)">' + r.titel + '</span></div>' +
+    '<span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--gruslys)">' + r.titel + '</span></div>' +
     (r.raa ? r.html : '<div class="kort dev-kant dev-kant-is" style="padding:14px">' + r.html + '</div>') +   /* v5.12.1 · raa */
     '</div></div>';
 }
@@ -18857,7 +18972,7 @@ function _tegn() {
            og åd farven (målt på skærmbilledet 11/10: klassen stod der, farven gjorde ikke) */
         return '<button class="dev-flise dev-kant ' + (_opsKant[id] || "dev-kant-grus") + '" data-a="opsFold" data-v="' + id + '" style="min-height:84px">' +
             '<span class="dev-ikon">' + ikon + '</span>' +
-            '<b style="font-size:11px;letter-spacing:1.4px;color:var(--grus)">' + titel + '</b>' +
+            '<b style="font-size:11px;letter-spacing:1.4px;color:var(--gruslys)">' + titel + '</b>' +
             '<small style="margin:0;color:' + statusFarve + '">' + status + '</small>' +
           '</button>';
       };
@@ -19672,55 +19787,16 @@ function _tegn() {
         //   arve det der er fra ham.» Serveren kender spillerens klub gennem
         //   team-nøglen, og analyser hentes på hans adgang (analyse-lov v4).
         //   Ingen kode at taste — og ingen advarsel om at taste den.
-        _kKlub = '<p class="lille" style="margin:0 0 6px">' + (EN
-            ? "Follows the player. The club comes along from the player — matches, training and analyses run on <b>the player’s</b> access. Nothing to enter here."
-            : "Følger spilleren. Klubben følger med fra spilleren — kampe, træning og analyser kører på <b>spillerens</b> adgang. Du skal ikke taste noget her.") + '</p>' +
-          '<p class="lille" style="margin:0;opacity:.7">' + (EN
-            ? "Not in the team view yet: opponent analyses — they still need the club’s key."
-            : "Endnu ikke i team-visningen: modstander-analyser — de kræver stadig klubbens nøgle.") + '</p>';
-      } else if (S.klubKode && !S.nyKodeAaben) {
-        _kKlub = '<p class="lille" style="margin:0 0 8px">' + (EN
-            ? "Connected. Analyses and the coach layer are on — the terms at the bottom say exactly what the club sees."
-            : "Forbundet. Analyser og trænerlaget er slået til — betingelserne nederst siger præcis, hvad klubben ser.") + '</p>' +
-          '<div class="raekke"><button class="knap valg" style="min-height:44px;padding:8px 15px" data-a="nyKodeAabn">' + (EN?"Change":"Skift") + '</button>' +
-          '<button class="knap valg"' + _tlLuftKnap("flex:none;min-height:44px;padding:8px 13px;font-size:12px;color:var(--daempet)") + ' data-a="klubKodeRyd">' + (EN?"Disconnect":"Fjern klub") + '</button></div>';
+        _kKlub = '<p class="lille" style="margin:0">' + (EN ? "The club comes along from the player." : "Klubben følger med fra spilleren.") + '</p>';
+      } else if (S.rolle === "familie") {
+        _kKlub = '<p class="lille" style="margin:0">' + (EN ? "The club comes along from the player." : "Klubben følger med fra spilleren.") + '</p>';
+      } else if (S.klubKode && !_tlKodeDoed()) {
+        _kKlub = klubMedHtml(EN) +
+          '<div class="raekke" style="justify-content:center">' +
+          '<button class="knap valg"' + _tlLuftKnap("flex:none;min-height:44px;padding:8px 18px;font-size:13px;color:var(--daempet)") + ' data-a="klubKodeRyd">' + (EN?"Disconnect":"Fjern klub") + '</button></div>';
       } else {
-        _kKlub = '<p class="lille" style="margin:0 0 8px">' + (S.klubKode
-            ? (EN?"Enter the new code from the club.":"Indtast den nye kode fra klubben.")
-            : (EN
-               // ⛔⛔ v4.89.0 · TO FEJL I ÉN SÆTNING.
-               //   Den gamle tekst: «Uden klubkode kører appen for sig selv
-               //   og sender ingenting.»
-               //   ⛔ ① USANDT — målt: fornavn og træningslog sendes uden
-               //     klubkode, og venner, beskeder og rum virker uden klub.
-               //     Samme fejl som fodnoten og forældresamtykket havde.
-               //   ⛔⛔ ② Og den sagde ikke, HVAD en klubkode gør.
-               //     Nicolai 31/8, efter at have tastet en anden klubs kode
-               //     ind i sin egen app: «Det er præcis dér, forvekslingen
-               //     ligger. Det var jeg klar over — men kan også ske for
-               //     andre.»
-               //     **En klubkode melder DIG ind i en klub.** Den giver
-               //     ikke adgang til en anden spillers data. Tastes en vens
-               //     eller et barns kode ind, sendes ens EGNE kampe til
-               //     DERES klubs trænerlag. Det stod ingen steder.
-               ? "Optional. <b>Your club invites you by username</b> — the invitation shows up in the app, and one tap says yes. Then your own matches and training are shared with the club’s coaches; it does <b>not</b> give you access to another player’s data. Without a club the app still works, and only your first name and training streak leave the phone (for friends). Has the club given you a code instead? Enter it here."
-               : "Frivillig. <b>Din klub inviterer dig på dit brugernavn</b> — invitationen dukker op i appen, og ét tryk siger ja. Så deles dine egne kampe og din træning med klubbens trænere; det giver <b>ikke</b> adgang til en anden spillers data. Uden klub virker appen stadig, og kun dit fornavn og din træningsstreak forlader telefonen (til vennerne). Har klubben givet dig en kode i stedet? Tast den her.")) + '</p>' +
-          (S.rolle === "familie"
-            // v4.90.0: i TEAM-visningen er det PRAECIS spillerens klubkode,
-            // der skal ind her — advarslen ville forbyde det rigtige.
-            ? '<p class="lille" style="margin:-4px 0 8px;padding:8px 10px;background:rgba(230,176,69,.10);border-radius:8px">' + (EN
-              ? "Here you enter <b>the player's own code from the club</b>, so the team phone can share with the player's club."
-              : "Her sættes <b>spillerens egen kode fra klubben</b> ind, så team-telefonen kan dele med spillerens klub.") + '</p>'
-            : '<p class="lille" style="margin:-4px 0 8px;padding:8px 10px;background:rgba(230,176,69,.10);border-radius:8px">' + (EN
-              ? "⚠️ Got a code from a friend or your child? <b>Do not enter it here.</b> That would move you into their club. Use ❤️ friends instead."
-              : "⚠️ Har du fået en kode af en ven eller dit barn? <b>Tast den ikke her.</b> Så flytter du dig selv over i deres klub. Brug ❤️ venner i stedet.") + '</p>') +
-          '<div style="display:flex;gap:6px;align-items:stretch">' +
-          '<input class="felt" style="flex:1;min-width:0;-webkit-text-security:' + (S.visKode?"none":"disc") + '" data-felt="kodeUdkast" value="' + esc(S.kodeUdkast||"") +
-          '" placeholder="' + (EN?"code from the club":"kode fra klubben") + '" autocapitalize="off" spellcheck="false" autocomplete="off">' +
-          '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px;font-size:13px" data-a="visSkift" data-v="visKode">' + (S.visKode ? "🙈" : "👁") + '</button></div>' +
-          '<div class="raekke" style="margin-top:7px">' +
-          '<button class="knap"' + _tlLuftKnap("min-height:44px;background:var(--grus)") + ' data-a="klubKodeGem">' + (EN?"Save":"Gem") + '</button>' +
-          (S.klubKode ? '<button class="knap valg" style="flex:none;min-height:44px;padding:8px 12px;font-size:12px" data-a="nyKodeAabn">' + (EN?"Cancel":"Annullér") + '</button>' : '') + '</div>';
+        /* ⭐⭐ 7.1.8 · teksten, advarslen, kodefeltet og «Gem» er væk (ejerens ord 2/1) */
+        _kKlub = (S.klubKode ? '<p class="lille" style="margin:0 0 12px;color:var(--is)">' + esc(klubKodeDoedTekst(EN)) + '</p>' : '') + anmodHtml(EN);
       }
       // ⭐ FAMILIEN (v4.2, "byg 4"): mor og far taster og ser data — aldrig
       // beskeder. Noeglen vises EN gang; kun hash paa serveren.
@@ -19809,7 +19885,7 @@ function _tegn() {
       var _stigeKrop = "";
       if (S.klubKode && S.rolle !== "familie") {
         _stigeKrop = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--linje)">' +
-          '<div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--grus);margin-bottom:4px">\ud83e\ude9c ' + (EN ? "THE TEAM LADDER" : "HOLDETS STIGE") + ' \u00b7 <span style="color:' + (S.stigeTilvalgt ? "var(--guld)" : "var(--daempet)") + '">' + (S.stigeTilvalgt ? (EN?"on":"til") : (EN?"off":"fra")) + '</span></div>' +
+          '<div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--gruslys);margin-bottom:4px">\ud83e\ude9c ' + (EN ? "THE TEAM LADDER" : "HOLDETS STIGE") + ' \u00b7 <span style="color:' + (S.stigeTilvalgt ? "var(--guld)" : "var(--daempet)") + '">' + (S.stigeTilvalgt ? (EN?"on":"til") : (EN?"off":"fra")) + '</span></div>' +
           '<p class="lille" style="margin:0 0 8px">' + (EN
             ? "Shares your training streak on the club ladder \u2014 first name and one number. OFF by default. Opting out again deletes it at the club."
             : "Deler din tr\u00e6ningsstreak p\u00e5 holdets stige \u2014 fornavn og \u00e9t tal. FRA som standard. V\u00e6lger du fra igen, slettes det hos klubben.") + '</p>' +
@@ -19819,12 +19895,13 @@ function _tegn() {
       /* ⭐ v5.1.0 · KLUBBENS INVITATION — sende-reglen anvendt på klubben: ingen kode mellem mennesker */
       var _kBud = _tlKort(EN);   /* ⭐ 7.1.0 · trænerens link øverst */
       if (_tlVed() || (_kBud && !S.klubKode)) _kKlub = "";   /* ⭐ 7.1.0 · står der en invitation (eller et dødt link), tegnes teksten, kodefeltet, advarslen om koder og «Gem» ikke under den */
-      if (S.rolle !== "familie") (S.klubBud || []).forEach(function(b){ _kBud += klubBudKort(b, EN); });   /* ⭐ 7.1.4 */
+      if (S.rolle !== "familie") (S.klubBud || []).forEach(function(b){ _kBud += klubBudKort(b, EN); });
+      if (S.rolle !== "familie" && !S.klubKode && (S.klubBud || []).length) _kKlub = "";   /* ⭐ 7.1.8 · står der en invitation, spørges der ikke om klubben */   /* ⭐ 7.1.4 */
       if (S.klubBudBesked) _kBud += '<p class="lille" style="margin:0 0 8px;color:' + (S.klubBudBesked.fejl ? 'var(--tabt)' : 'var(--vundet)') + '">' + esc(S.klubBudBesked.t) + '</p>';
       var _budN = ((S.rolle !== "familie" && S.klubBud) ? S.klubBud.length : 0) + ((S.rolle !== "familie" && _tlVed()) ? 1 : 0);   /* ⭐ 7.1.0 */
       if (VISNING !== "team") _kort.klub = _opsKort("klub", "\ud83c\udfdb", (EN?"YOUR CLUB":"DIN KLUB"),
-        (_portTekst ? _portTekst : (S.klubKode ? ((S.klubKodeDoed && S.klubKodeDoed === S.klubKode) ? (S.klubKodeGrund === "spaerret" ? (EN?"the code is blocked":"koden er sp\u00e6rret") : (EN?"the club no longer knows the code":"klubben kender ikke koden")) : S.minKlub ? esc(S.minKlub) + " \u2713" : (EN?"connected ✓":"forbundet ✓")) : (_budN ? (_budN + (EN ? " invitation" : " invitation") + (_budN > 1 ? (EN ? "s" : "er") : "")) : (EN?"no club":"ingen klub")))),
-        (_portFarve ? _portFarve : (S.klubKode ? ((S.klubKodeDoed && S.klubKodeDoed === S.klubKode) ? "var(--tabt)" : "var(--vundet)") : (_budN ? "var(--guld)" : "var(--daempet)"))), _kBud + _portStribe + _kKlub + _stigeKrop);
+        (_portTekst ? _portTekst : (S.klubKode ? ((S.klubKodeDoed && S.klubKodeDoed === S.klubKode) ? (S.klubKodeGrund === "spaerret" ? (EN?"the code is blocked":"koden er sp\u00e6rret") : (EN?"the club no longer knows the code":"klubben kender ikke koden")) : S.minKlub ? esc(S.minKlub) + " \u2713" : (EN?"connected ✓":"forbundet ✓")) : (_budN ? (_budN + (EN ? " invitation" : " invitation") + (_budN > 1 ? (EN ? "s" : "er") : "")) : (S.anmod && S.anmod.min && S.anmod.min.status === "afventer" ? (EN ? "waiting for an answer" : "venter på svar") : (EN?"no club":"ingen klub"))))),
+        (_portFarve ? _portFarve : (S.klubKode ? ((S.klubKodeDoed && S.klubKodeDoed === S.klubKode) ? "var(--tabt)" : "var(--vundet)") : (_budN || (S.anmod && S.anmod.min && S.anmod.min.status === "afventer") ? "var(--guld)" : "var(--daempet)"))), _kBud + _portStribe + _kKlub + _stigeKrop);
 
       /* v4.151.0 · DINE DATA-kortet er væk — det, appen deler, står i betingelserne, og de har nu en knap nederst i Indstillinger */
       // 🏛 JERES KLUB udgik i v4.146.0 (Nicolai 12/9: «Enig») — klubbens navn
@@ -19901,7 +19978,7 @@ function _tegn() {
       if (VISNING !== "team")   /* ⭐ 7.1.7 · ikke, når man ser et team: træner er man som sig selv */
       if (STREAKCOACH_URL) h += '<button class="dev-flise dev-kant dev-kant-grus" data-a="tilStreakCoach" style="min-height:84px">' +
           '<span class="dev-ikon">\ud83e\uddd1\u200d\ud83c\udfeb</span>' +
-          '<b style="font-size:11px;letter-spacing:1.4px;color:var(--grus)">' + (EN ? "ARE YOU A COACH?" : "ER DU TRÆNER?") + '</b>' +
+          '<b style="font-size:11px;letter-spacing:1.4px;color:var(--gruslys)">' + (EN ? "ARE YOU A COACH?" : "ER DU TRÆNER?") + '</b>' +
           '<small style="margin:0;color:var(--is)">' + (EN ? "Switch to StreakCoach" : "Skift til StreakCoach") + '</small>' +
         '</button>';
       h += '</div>';   // ⭐ v4.83.0 · indstillings-gitteret lukkes
@@ -21017,17 +21094,8 @@ const _pv = function(x,y){ if (st.tb) return String(x); if (x>=3&&y>=3){ if(x===
     //   spørger om spillernøglen er kendt og `status === "godkendt"` — og
     //   den læser ikke engang `plan`. Sætningen fortalte hver familie uden
     //   klub, at de manglede noget. Betingelses-reglen, brudt indad.
-    //   ⚠️ `S.kodeAaben`-panelet nedenfor BLIVER STÅENDE: modstander-
-    //     analyser kræver stadig klubkoden, og `hentRival` åbner panelet
-    //     selv i det øjeblik, koden faktisk skal bruges. Klubkoden har
-    //     desuden sit eget kort i Indstillinger — chippen var en dublet.
+    //   ⭐ 7.1.8 · panelet til klubkoden er også væk: ingen taster en kode mere.
     else { /* ingen chip: klubkoden har intet med kampanalyser at gøre */ }
-    if (S.kodeAaben) {
-      h += '<div class="kort" style="border-color:var(--guld)"><p class="lille" style="margin:0 0 6px">'+(EN?"Your password opens your names and notes.":"Dit kodeord åbner dine navne og noter.")+'</p>';
-      h += '<input type="password" autocomplete="off" data-felt="kodeUdkast" placeholder="'+(EN?'Password':'Kodeord')+'" value="'+esc(S.kodeUdkast)+'">';
-      h += '<div class="raekke" style="margin-top:6px"><button class="knap"' + _tlLuftKnap("background:var(--grus)") + ' data-a="klubKodeGem">💾 '+(EN?"Save":"Gem")+'</button>'+(S.klubKode?'<button class="knap"' + _tlLuftKnap("") + ' data-a="klubKodeRyd">'+(EN?"Remove":"Fjern")+'</button>':'')+'</div>';
-      h += '</div>';
-    }
     if (S.hentBesked && S.hentBesked.i === -1) h += '<p class="lille" style="color:var(--vundet)">'+esc(S.hentBesked.t)+'</p>';
     // ══════════════════════════════════════════════════════════════
     // ⭐⭐⭐ v4.83.0 · AFVIKLEDE KAMPE SOM FLISER.

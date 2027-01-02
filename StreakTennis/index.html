@@ -665,7 +665,7 @@ const PROFIL_EN = { fordeling: "", bagved: "", foran: "" };
 // ---------- Adgangslås: Kamp + Guide er åbne, resten kræver kode ----------
 // v4-LINJEN: udviklingslinjen. Pilotlinjen (klub/index.html m.fl.)
 // er FROSSET paa v3.0.23 — princip 26 gaelder nu PR. LINJE.
-const VERSION = "v7.2.0 · 2. januar 2027";
+const VERSION = "v7.2.1 · 2. januar 2027";
 /* ⭐ v5.12.3 · bundlinjen på engelsk: måneden oversættes (kortet 11/10: «11. oktober 2026» stod på den engelske skærm) */
 const VERSION_EN = VERSION.replace(/(\d+)\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/, function (_m, d, mo) {
   return d + " " + ({ januar: "January", februar: "February", marts: "March", april: "April", maj: "May", juni: "June", juli: "July", august: "August", september: "September", oktober: "October", november: "November", december: "December" })[mo];
@@ -5103,7 +5103,7 @@ function klubMedHtml(EN) { return '<div style="text-align:center;padding:6px 4px
 let _skanHenter = null;
 function skanHent() {
   if (window.SaiSkan && window.jsQR) return Promise.resolve();
-  if (!_skanHenter) _skanHenter = new Promise(function (ja, nej) { const s = document.createElement("script"); s.src = "skan.js?v=7.2.0"; s.onload = function () { window.SaiSkan && window.jsQR ? ja() : nej(new Error("skan")); }; s.onerror = function () { s.remove(); nej(new Error("skan")); }; document.head.appendChild(s); }).catch(function (e) { _skanHenter = null; throw e; });
+  if (!_skanHenter) _skanHenter = new Promise(function (ja, nej) { const s = document.createElement("script"); s.src = "skan.js?v=7.2.1"; s.onload = function () { window.SaiSkan && window.jsQR ? ja() : nej(new Error("skan")); }; s.onerror = function () { s.remove(); nej(new Error("skan")); }; document.head.appendChild(s); }).catch(function (e) { _skanHenter = null; throw e; });
   return _skanHenter;
 }
 function skanKan() { try { return MIT_KORT_TIL && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_e) { return false; } }
@@ -9733,7 +9733,7 @@ const A = {
   // i én telefons eget lager.)
   /* ⭐ 5.23.0 · MIT KORT: knappen i Streak Zones titelrække åbner kortet · «Kampen»/«Venner» lever kun i skærmens tilstand · «Fortsæt i browseren» viser døren præcis som før */
   /* ⭐ 7.2.0 · «Vis min QR-kode» på DIN PROFIL: Mit kort, og «←» fører tilbage til profilen */
-  profilKort: () => { A.mitKortAabn(); if (S.tab === "mitkort") { S._doer = { fra: "opsaet", til: "mitkort" }; render(); } },
+  profilKort: () => { A.mitKortAabn(); if (S.tab === "mitkort") { S._doer = { fra: "opsaet", til: "mitkort" }; S.kortVis = "ven"; render(); } },   /* ⭐ 7.2.1 · altid spillerens egen kode, også mens en kamp deles live */
   skanStart: () => { skanStart(); },
   skanLuk: () => { skanLuk(); render(); },
   mitKortAabn: () => { if (!_kortKan()) return; S.tab = "mitkort"; S.kortVis = "kamp"; S.delAppBesked = null; render(); walletHent(); try { window.scrollTo(0, 0); } catch (_e) {} },
@@ -14820,7 +14820,8 @@ const A = {
   indLuk: () => { S.indAaben = false; S.indBesked = null; render(); },
   betingelser: () => { S.betingelser = !S.betingelser; render(); try { window.scrollTo(0, 0); } catch (_e) {} if (S.betingelser && SPILLER && PLATFORM.betaling !== "apple") { try { A.betalStatus().then(function () { if (S.betingelser) render(); }, function () {}); } catch (_e) {} } },   /* ⭐ 5.24.1 · på web spørges der, hvor abonnementet er købt, når Betingelser åbnes — kun med en spiller på telefonen (før login sendes intet); svaret tegner «Vejen ud» om · ⭐ 5.24.2: også når intet i aftalen er ændret */
   postkasseAabn: () => { location.href = "./forbedringer.html"; },   /* ⭐ 5.21.2 · flisen POSTKASSEN under HJÆLP: samme side i samme vindue som linket før */
-  tilStreakCoach: () => { if (STREAKCOACH_URL) location.href = STREAKCOACH_URL; },   /* ⭐ 5.22.0 · den ene vej til trænersiden: knappen på døren og flisen under Indstillinger går begge herigennem (samme vindue) */
+  tilStreakCoach: (v) => { if (!STREAKCOACH_URL) return; const gaa = function () { location.href = STREAKCOACH_URL; }, EN = S.sprog === "en"; if (v !== "skift") { gaa(); return; }
+    skiftSpoerg({ nu: EN ? "YOU ARE A PLAYER NOW" : "DU ER SPILLER NU", t: EN ? "Switch to the coach side?" : "Skift til trænersiden?", ja: EN ? "Switch to coach" : "Skift til træner", nej: EN ? "Stay as player" : "Bliv som spiller", goer: gaa }); },   /* ⭐ 5.22.0 · den ene vej til trænersiden: knappen på døren og flisen under Indstillinger går begge herigennem (samme vindue) */
   // ── Klubbens identitet: navn + logo. Begge kun lokalt, begge kan fjernes igen.
   klubAabn: () => { S.klubAaben = !S.klubAaben; S.klubUdkast = KLUB; S.klubBesked = null; render(); },
   klubNavnGem: () => {
@@ -16381,6 +16382,18 @@ function doerRo() {
   if (!n || n !== _doerSidst.n) { _doerSidst = { n: n, t: nu }; return; }
   try { document.getElementById("app").getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName) a.currentTime = nu - _doerSidst.t; }); } catch (_e) {}   /* en browser uden getAnimations tegner som før */
 }
+/* ⭐⭐ 7.2.1 · SKIFTET SPØRGER FØRST (ejerens ord 2/1: «man får en advarsel når man skifter imellem spiller og træner»). Kun efter et tryk, og kun for en, der er inde. Ligger uden for appens skærm, så en ny tegning ikke lukker det. */
+function skiftLuk(){ var e = document.getElementById("sai-skift"); if (e) e.remove(); return !!e; }
+function skiftSpoerg(o){
+  skiftLuk(); var fra = document.activeElement, b = document.createElement("div"); b.id = "sai-skift"; b.setAttribute("role", "alertdialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "sai-skift-t");
+  b.style.cssText = "position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,8,15,.78)";
+  b.innerHTML = '<div style="width:100%;max-width:340px;padding:26px 20px 20px;border-radius:22px;text-align:center;background:#141F35;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.6)"><div style="font-size:12px;font-weight:800;letter-spacing:1.4px;color:#F0CF61"></div><div id="sai-skift-t" style="margin:8px 0 20px;font-size:21px;line-height:1.25;font-weight:800;color:#EDF2FA"></div><button class="knap" style="display:block;width:100%;min-height:50px;font-size:16px;background:var(--grus)"></button><button class="knap valg" id="sai-skift-bliv" style="display:block;width:100%;min-height:50px;margin-top:10px;font-size:16px"></button></div>';
+  var k = b.firstChild, kn = b.querySelectorAll("button"); k.children[0].textContent = o.nu; k.children[1].textContent = o.t; kn[0].textContent = o.ja; kn[1].textContent = o.nej;
+  var luk = function(){ skiftLuk(); try { fra && fra.focus && fra.focus(); } catch (_e) {} };
+  kn[0].addEventListener("click", function(){ skiftLuk(); o.goer(); }); kn[1].addEventListener("click", luk); b.addEventListener("click", function(e){ if (e.target === b) luk(); });
+  b.addEventListener("keydown", function(e){ if (e.key === "Escape") luk(); else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === kn[1] ? kn[0] : kn[1]).focus(); } });
+  document.body.appendChild(b); kn[1].focus();
+}
 function render() {
   if (S.skan && !(S.tab === "opsaet" && S.opsAaben === "klub")) skanLuk();   /* ⭐ 7.2.0 · rummet er forladt */
   if (S.tab === "rutiner") S.tab = "hb-hjem";   /* ⭐ 5.20.3 · fanen er taget ud (ejeren 28/11): den, der husker den, lander i Håndbog */
@@ -16399,7 +16412,7 @@ function render() {
     if (r) { _rPos = r.scrollTop; _rNed = (r.scrollHeight - r.scrollTop - r.clientHeight) < 48; }
   }
   var _stRul = null;   /* ⭐ v5.13.0 · STATS' rum beholder rullen, så længe det er SAMME rum */
-  { const q = document.getElementById("rum-skaerm"); const id = q ? (q.getAttribute("data-rum-skaerm") || "") : ""; if (id.indexOf("stat-") === 0 || id === "traen-saeson") _stRul = { id: id, top: q.scrollTop, y: _saesonY(q), luft: !!q.querySelector("[data-saeson-luft]") }; }
+  { const q = document.getElementById("rum-skaerm"); const id = q ? (q.getAttribute("data-rum-skaerm") || "") : ""; if (id.indexOf("stat-") === 0 || id === "traen-saeson" || id === "ops-spillerprofil") _stRul = { id: id, top: q.scrollTop, y: _saesonY(q), luft: !!q.querySelector("[data-saeson-luft]") }; }
   _tegn();
   doerRo();   /* ⭐ 7.0.2 · de indledende skærme spiller deres animation én gang */
   _tlAdrPas();   /* ⭐ 7.1.0 · «uden appen»: koden står i adressen, så længe skærmen står */
@@ -19972,7 +19985,7 @@ function _tegn() {
       h += [_kort.spillerprofil, _kort.konto, _kort.klub, _kort.familie, _kort.beskeder, nvFliseHtml(_opsKort, EN), stilFliseHtml(_opsKort, EN), _kort.spoerg, _kort.hjaelp].filter(Boolean).join("");   /* ⭐ 5.19.0 · Banen — flisen findes kun med lov · ⭐ 5.20.0 · flisen bærer niveau-vælgeren */
       /* ⭐ 5.22.0 · sidst i gitteret: skiftet til StreakCoach. Flisen er _opsKort's egen (samme klasser og stil som naboerne); trykket går til A.tilStreakCoach og åbner intet rum */
       if (VISNING !== "team")   /* ⭐ 7.1.7 · ikke, når man ser et team: træner er man som sig selv */
-      if (STREAKCOACH_URL) h += '<button class="dev-flise dev-kant dev-kant-grus" data-a="tilStreakCoach" style="min-height:84px">' +
+      if (STREAKCOACH_URL) h += '<button class="dev-flise dev-kant dev-kant-grus" data-a="tilStreakCoach" data-v="skift" style="min-height:84px">' +
           '<span class="dev-ikon">\ud83e\uddd1\u200d\ud83c\udfeb</span>' +
           '<b style="font-size:11px;letter-spacing:1.4px;color:var(--gruslys)">' + (EN ? "ARE YOU A COACH?" : "ER DU TRÆNER?") + '</b>' +
           '<small style="margin:0;color:var(--is)">' + (EN ? "Switch to StreakCoach" : "Skift til StreakCoach") + '</small>' +

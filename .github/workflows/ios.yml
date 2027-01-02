@@ -1,6 +1,8 @@
 # StreakTennis · iOS-skallen bygges og sendes til TestFlight fra en Mac i skyen.
 # Kører KUN, når man trykker «Run workflow» under Actions (aldrig af sig selv ved upload).
 #
+# v17 (2/1-2027) — VAGT: kameraets fil (skan.js) maales i den pakkede app. Intet andet er ændret.
+#
 # v16 (2/1-2027) — KAMERAETS TEKST nævner nu også, når du scanner et kort. Intet andet er ændret.
 #
 # v15 (25/12-2026) — Trinnet med de fire tekster bærer ikke længere et versionsnummer i sit navn. Intet andet er ændret.
@@ -438,6 +440,9 @@ jobs:
             codesign -d --entitlements :- build/App.xcarchive/Products/Applications/App.app 2>/dev/null | grep -q "aps-environment" \
               && echo "⭐ arkivets app bærer aps-environment" || { echo "⛔ arkivets app bærer IKKE aps-environment"; exit 1; }
           fi
+          # v17 · vagt: kameraets fil skal ligge i appen, byte for byte som i repoet
+          S=$(md5 -q StreakTennis/skan.js); P=$(md5 -q build/App.xcarchive/Products/Applications/App.app/public/skan.js || true)
+          [ "$S" = "$P" ] && echo "⭐ arkivets app bærer skan.js (md5 $P)" || { echo "⛔ arkivets app bærer IKKE skan.js som i repoet"; exit 1; }
           # v7 · vagt: arkivets app skal BÆRE applinks:-domænet — ellers åbner linket stadig Chrome
           codesign -d --entitlements :- build/App.xcarchive/Products/Applications/App.app 2>/dev/null | grep -q "applinks:tennis.sportsainalytics.com" \
             && echo "⭐ arkivets app bærer applinks:tennis.sportsainalytics.com" || { echo "⛔ arkivets app bærer IKKE applinks:-domænet"; exit 1; }

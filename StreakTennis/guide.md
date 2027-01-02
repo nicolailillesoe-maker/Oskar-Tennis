@@ -1,6 +1,6 @@
 # Sådan virker StreakTennis
 
-Passer til: StreakTennis v7.2.0
+Passer til: StreakTennis v7.2.1
 
 Til spilleren og teamet omkring spilleren. Hvert navn med fed står præcis, som det står på skærmen. Guiden følger appens egne skærme: de fire faner nederst, fliserne på HJEM og rummene under Indstillinger.
 
@@ -342,7 +342,7 @@ Under **Indstillinger** står flisen **SPØRG GUIDEN**, lige før **HÅNDBOG & H
 Under **Indstillinger** → **HÅNDBOG & HJÆLP** står også **POSTKASSEN** — her skriver du en idé eller noget, der driller — og **BETINGELSER & PRIVATLIV**, hvor der står, hvad vi gemmer, hvad klubben ser, og hvad en ven ser.
 
 ### Skift til StreakCoach
-Flisen **ER DU TRÆNER?** står sidst under **Indstillinger** på din egen side. Ser du et team, skifter du først til din egen spiller under **SKIFT VISNING**. Tryk på **ER DU TRÆNER?** for at skifte til StreakCoach, trænernes side.
+Flisen **ER DU TRÆNER?** står sidst under **Indstillinger** på din egen side. Ser du et team, skifter du først til din egen spiller under **SKIFT VISNING**. Tryk på **ER DU TRÆNER?** for at skifte til StreakCoach, trænernes side. Appen spørger først: tryk **Skift til træner**.
 
 ---
 
